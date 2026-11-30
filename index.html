@@ -84,6 +84,7 @@
   <link rel="stylesheet" href="css/resumo-telas.css">
   <link rel="stylesheet" href="css/minha-visao.css">
   <link rel="stylesheet" href="css/telas-novas.css">
+  <link rel="stylesheet" href="css/tela-inicio.css">
   <link rel="stylesheet" href="css/voz.css">
   <link rel="stylesheet" href="css/marca.css">
   <link rel="stylesheet" href="css/cabecalho.css">
@@ -291,15 +292,17 @@
       <div class="w-modal-corpo"></div>
     </dialog>
 
-    <!-- Telas sem mapa: num painel sobre o mapa esmaecido. -->
+    <!-- Telas sem mapa: num painel sobre o mapa esmaecido (no Início, sem mapa nenhum). -->
     <section id="sobre" class="sobre vidro" aria-label="Tela" hidden>
       <button type="button" id="sobre-expandir" class="btn-expandir sobre-expandir btn-vidro" data-expandir="tela" aria-pressed="false" title="Expandir para a tela inteira" aria-label="Expandir para a tela inteira"><i class="ti ti-arrows-maximize" aria-hidden="true"></i><i class="ti ti-arrows-minimize" aria-hidden="true"></i></button>
-      <button type="button" id="sobre-fechar" class="sobre-fechar btn-vidro" title="Voltar ao mapa (Esc)"><i class="ti ti-x" aria-hidden="true"></i><span class="sobre-fechar-rotulo">Voltar ao mapa</span></button>
+      <button type="button" id="sobre-fechar" class="sobre-fechar btn-vidro" title="Voltar ao início (Esc)"><i class="ti ti-x" aria-hidden="true"></i><span class="sobre-fechar-rotulo">Voltar ao início</span></button>
       <div id="esqueleto" class="esqueleto" aria-hidden="true" hidden>
         <div class="esq-linha"><i></i><i></i><i></i><i></i></div>
         <div class="esq-bloco grande"></div>
         <div class="esq-linha dupla"><i></i><i></i></div>
       </div>
+      <!-- Início: hub de ações (js/tela-inicio.js), a tela de abertura no lugar do mapa. -->
+      <div id="tela-inicio" class="tela tela-rolagem" hidden></div>
       <div id="tela-relatorios" class="tela tela-rolagem" hidden></div>
       <div id="tela-alertas" class="tela tela-rolagem" hidden></div>
       <div id="tela-cruzamento" class="tela tela-rolagem" hidden></div>
@@ -621,6 +624,7 @@
   <script src="js/tela-orcamento.js"></script>
   <script src="js/orcamento-oficio.js"></script>
   <script src="js/tela-publicacoes.js"></script>
+  <script src="js/tela-inicio.js"></script>
   <script src="js/tela-fontes.js"></script>
   <script src="js/tela-governanca.js"></script>
   <script src="js/tela-indicadores.js"></script>
