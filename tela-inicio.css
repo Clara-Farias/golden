@@ -1,0 +1,110 @@
+/* Início (js/tela-inicio.js): hub de ações no lugar do mapa. Fundo liso, cartões brancos, um tom só (Egeu);
+   cor forte só na situação de cada ação (crítico, atenção). */
+
+/* Na tela Início o mapa sai de cena: fundo liso, sem o painel de vidro nem os botões de fechar e expandir. */
+body.no-inicio .palco .mapa { visibility: hidden; }
+body.no-inicio .esmaecer { background: var(--fundo); cursor: default; pointer-events: none; }
+body.no-inicio .sobre { background: transparent; box-shadow: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; }
+body.no-inicio .sobre-fechar, body.no-inicio .sobre-expandir { display: none; }
+body.no-inicio .sobre .tela > :first-child { padding-right: 0; }
+body.no-inicio .sobre .tela { padding-right: 0; }
+@media (max-width: 720px) { body.no-inicio .sobre { left: 12px; right: 12px; } }
+/* Nas outras telas, o mapa fica bem mais apagado atrás do painel (menos mapa, mais conteúdo). */
+body.tela-aberta:not(.no-inicio) .esmaecer { background: color-mix(in srgb, var(--fundo) 88%, transparent); }
+
+.ini { width: 100%; min-width: 0; max-width: 1080px; margin: 0 auto; padding: 6px 4px 28px; display: flex; flex-direction: column; gap: 22px; color: var(--texto); }
+.ini h3 { margin: 0 0 10px; font: 700 15px/1.3 var(--fonte-titulo); color: var(--titulo); display: flex; align-items: center; gap: 8px; }
+.ini h3 .ti { font-size: 18px; color: var(--acao); }
+
+/* ---- saudação e Maia ---- */
+.ini-ola { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; border-radius: var(--raio-painel, 20px); background: var(--cartao); box-shadow: var(--elev-1); }
+.ini-data { margin: 0; font-size: 13px; color: var(--suave); }
+.ini-ola h2 { margin: 0; font: 800 28px/1.15 var(--fonte-titulo); color: var(--titulo); letter-spacing: -0.01em; }
+.ini-maia { display: flex; align-items: center; gap: 10px; margin-top: 4px; padding: 6px 6px 6px 12px; border-radius: 999px; border: 1.5px solid var(--ia-borda); background: var(--ia-fundo); }
+.ini-maia:focus-within { border-color: var(--ia); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ia) 18%, transparent); }
+.ini-maia .maia-rosto { width: 30px; height: 30px; flex: none; }
+.ini-maia input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: var(--texto); padding: 8px 0; }
+.ini-maia input::placeholder { color: var(--suave); }
+.ini-maia .btn-sec.principal { border-radius: 999px; padding: 9px 16px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; background: var(--ia); border-color: var(--ia); color: #fff; }
+.ini-maia .btn-sec.principal:hover { filter: brightness(1.08); }
+.ini-sugestoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); }
+.ini-sugestoes > span { margin-right: 2px; }
+.ini-chip { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--borda-forte); background: var(--cartao); color: var(--texto); cursor: pointer; }
+.ini-chip:hover { border-color: var(--ia); color: var(--ia); }
+
+/* ---- agora e próximos 30 dias ---- */
+.ini-listas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.ini-bloco { padding: 16px 18px; border-radius: var(--raio-cartao, 16px); background: var(--cartao); box-shadow: var(--elev-1); }
+.ini-linhas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ini-linha { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--borda); }
+.ini-linha:first-child { border-top: 0; padding-top: 2px; }
+.ini-linha-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: var(--sup-3); color: var(--suave); }
+.ini-linha.tom-critico .ini-linha-ic { background: var(--critica-fundo); color: var(--critica-texto); }
+.ini-linha.tom-atencao .ini-linha-ic { background: var(--media-fundo); color: var(--media-texto); }
+.ini-linha.tom-ok .ini-linha-ic { background: var(--positivo-fundo); color: var(--positivo); }
+.ini-linha-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ini-linha-txt b { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.ini-linha-txt small { font-size: 12px; color: var(--suave); }
+.ini-linha-ir { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; color: var(--acao); text-decoration: none; white-space: nowrap; padding: 6px 8px; border-radius: 8px; }
+.ini-linha-ir:hover { background: var(--sup-3); }
+.ini-linha-ir .ti { font-size: 15px; }
+.ini-vazio { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--suave); }
+.ini-vazio .ti { color: var(--positivo); font-size: 18px; }
+
+/* ---- cartões de ação ---- */
+.ini-grupo h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave); margin-bottom: 8px; }
+.ini-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.ini-cartao { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 16px; border-radius: var(--raio-cartao, 16px);
+  background: var(--cartao); box-shadow: var(--elev-1); color: var(--texto); text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; min-height: 96px; }
+.ini-cartao:hover { transform: translateY(-2px); box-shadow: var(--elev-2); }
+.ini-cartao:focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; }
+.ini-cartao-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; color: var(--acao); background: color-mix(in srgb, var(--acao) 11%, transparent); }
+.ini-cartao-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ini-cartao-txt b { font-size: 15.5px; font-weight: 700; line-height: 1.3; color: var(--titulo); }
+.ini-cartao-txt small { font-size: 13px; line-height: 1.4; color: var(--suave); }
+.ini-cartao > .ti { font-size: 18px; color: var(--suave); transition: transform 0.15s, color 0.15s; }
+.ini-cartao:hover > .ti { transform: translateX(3px); color: var(--acao); }
+.ini-st:empty { display: none; }
+.ini-st { margin-top: 4px; }
+.ini-status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--sup-3); color: var(--texto-2); }
+.ini-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.8; }
+.ini-status.tom-critico { background: var(--critica-fundo); color: var(--critica-texto); }
+.ini-status.tom-atencao { background: var(--media-fundo); color: var(--media-texto); }
+.ini-status.tom-ok { background: var(--positivo-fundo); color: var(--positivo); }
+
+/* Faixa do mapa: discreta, no fim. */
+.ini-mapa { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 12px 16px; border-radius: var(--raio-cartao, 16px);
+  border: 1px dashed var(--borda-forte); color: var(--texto); text-decoration: none; background: transparent; transition: background 0.15s, border-color 0.15s; }
+.ini-mapa:hover { background: var(--cartao); border-color: var(--acao); }
+.ini-mapa:focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; }
+.ini-mapa .ini-cartao-ic { background: var(--sup-3); color: var(--suave); }
+.ini-mapa .ini-cartao-txt b { font-size: 14.5px; }
+.ini-mapa .ini-st { margin: 0; }
+.ini-mapa > .ti { font-size: 18px; color: var(--suave); }
+@media (max-width: 640px) { .ini-mapa { grid-template-columns: 40px minmax(0, 1fr) auto; } .ini-mapa .ini-st { display: none; } }
+
+/* Escuro: os fundos claros de situação viram tons do próprio cartão. */
+[data-tema="escuro"] .ini-linha.tom-critico .ini-linha-ic, [data-tema="escuro"] .ini-status.tom-critico { background: color-mix(in srgb, var(--critica) 20%, var(--cartao)); color: #fca5a5; }
+[data-tema="escuro"] .ini-linha.tom-atencao .ini-linha-ic, [data-tema="escuro"] .ini-status.tom-atencao { background: color-mix(in srgb, var(--media) 18%, var(--cartao)); color: #fde68a; }
+[data-tema="escuro"] .ini-linha.tom-ok .ini-linha-ic, [data-tema="escuro"] .ini-status.tom-ok { background: color-mix(in srgb, var(--positivo) 20%, var(--cartao)); color: #86efac; }
+[data-tema="escuro"] .ini-maia .btn-sec.principal { color: #120b26; }
+
+@media (max-width: 860px) {
+  .ini-listas { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .ini { gap: 16px; padding: 0 0 20px; }
+  .ini-ola { padding: 16px; }
+  .ini-ola h2 { font-size: 23px; }
+  .ini-maia { padding-left: 10px; }
+  .ini-maia .btn-sec.principal span { display: none; }
+  .ini-maia .btn-sec.principal { padding: 9px 11px; }
+  .ini-cartao { min-height: 0; padding: 13px 14px; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; }
+  .ini-cartao-ic { width: 40px; height: 40px; font-size: 20px; }
+  .ini-bloco { padding: 14px; }
+  .ini-linha { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; }
+  .ini-linha-ic { width: 30px; height: 30px; font-size: 16px; }
+}
+/* Foco (Minha visão): uma coluna também aqui. */
+.arr-foco .ini-listas { grid-template-columns: minmax(0, 1fr); }
+.arr-foco .ini-cartoes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
