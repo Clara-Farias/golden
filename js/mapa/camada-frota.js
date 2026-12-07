@@ -9,7 +9,7 @@
     // ======================= Frota (garagem, bases do SAMU e linhas de ônibus) =======================
     // Linhas: traço pelos centros dos bairros, na cor da espera nos pontos; garagem e bases: pino com
     // "operando / necessários". Tudo liga/desliga junto pelo controle "Frota".
-    const COR_LINHA = { critica: '#dc2626', atencao: '#eab308', ok: '#2563eb' };
+    const COR_LINHA = { critica: '#e5484d', atencao: '#f2c94c', ok: '#4a68e8' }; // v2: --g-alta, --g-baixa, --andamento (a legenda em js/foco.js)
     let frotaVisivel = false;
     let frotaAtual = GC.frota ? GC.frota.resumo() : null;
     function geoLinhas(r) {

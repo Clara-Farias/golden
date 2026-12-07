@@ -10,7 +10,7 @@
   function numeros(k) {
     const itens = [
       ['critica', k.criticas, 'críticas ativas'],
-      ['alerta', k.estouradas, 'com prazo estourado'],
+      ['alerta', k.estouradas, 'fora do prazo'],
       ['andamento', k.emAndamento, 'equipes em campo'],
       ['bom', `${k.satisfacaoPct}%`, 'satisfação'],
       ['', `${k.noPrazoPct}%`, 'resolvidas no prazo (30 dias)'],

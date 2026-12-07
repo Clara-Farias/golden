@@ -53,16 +53,28 @@
     const emCurso = s.emCurso.map((t) => cartao(t, t.situacao === 'pico' ? 'No pico' : 'Em curso')).join('');
     const preparo = s.emPreparo.map((t) => cartao(t, `Começa ${quando(t)}`)).join('');
     const depois = s.proximas.length ? `<p class="w-saz-depois">Depois: ${s.proximas.map((t) => `<b>${esc(t.nome)}</b> ${quando(t)}`).join(' · ')}</p>` : '';
+    // No cartão, uma linha por temporada (em curso e a preparar); as ações, as metas e o "depois" ficam no
+    // "Ver detalhes" (.w-det), que também leva ao calendário do ano.
+    const linha = (t, rotulo) => {
+      const atrasadas = t.acoes.filter((a) => a.meta && a.meta.atrasada).length;
+      return `<li class="${t.situacao}"><span class="w-saz-tag">${esc(rotulo)}</span>
+        <span class="nome">${ic(t.icone)} ${esc(t.nome)}<small>${esc(nomeArea(t.area))} · ${esc(GC.sazonal.periodo(t))}</small></span>
+        ${atrasadas ? `<span class="w-saz-atraso">${plural(atrasadas, 'atrasado', 'atrasados')}</span>` : ''}</li>`;
+    };
+    const resumo = [...s.emCurso.map((t) => linha(t, t.situacao === 'pico' ? 'No pico' : 'Em curso')), ...s.emPreparo.map((t) => linha(t, `Começa ${quando(t)}`))].join('');
     return `<div class="w-saz">
       <p class="w-saz-mes">${ic('calendar-month')} <b>${esc(s.nomeMes[0].toUpperCase() + s.nomeMes.slice(1))}</b>
         · ${plural(s.emCurso.length, 'temporada em curso', 'temporadas em curso')} · ${s.emPreparo.length} para preparar agora</p>
       ${alerta}
       ${faixa(s)}
-      <div class="w-saz-colunas">
-        <section><h4>Em curso</h4>${emCurso || '<p class="w-saz-vazio">Nenhuma temporada agora.</p>'}</section>
-        <section><h4>Preparar agora</h4>${preparo || '<p class="w-saz-vazio">Nada para preparar este mês.</p>'}${depois}</section>
+      ${resumo ? `<ul class="w-saz-resumo">${resumo}</ul>` : ''}
+      <div class="w-det">
+        <div class="w-saz-colunas">
+          <section><h4>Em curso</h4>${emCurso || '<p class="w-saz-vazio">Nenhuma temporada agora.</p>'}</section>
+          <section><h4>Preparar agora</h4>${preparo || '<p class="w-saz-vazio">Nada para preparar este mês.</p>'}${depois}</section>
+        </div>
+        <a class="w-saz-abrir" href="#/sazonal">Abrir o calendário do ano</a>
       </div>
-      <a class="w-saz-abrir" href="#/sazonal">Abrir o calendário do ano →</a>
     </div>`;
   }
 

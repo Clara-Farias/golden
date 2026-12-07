@@ -24,7 +24,7 @@
       if (u.ocorrenciaId && aoDetalhar && instante === null) {
         const b = document.createElement('button');
         b.className = 'btn-detalhes';
-        b.textContent = 'Ver alerta →';
+        b.textContent = 'Ver alerta';
         b.onclick = (e) => {
           e.stopPropagation();
           soltarFoco(); // o foco passa para a gaveta

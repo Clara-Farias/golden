@@ -14,19 +14,21 @@
     if (!r) return '';
     const o = r.onibus;
     const a = r.ambulancias;
-    const cartao = (titulo, f, linhasExtra, id) => `<div class="w-frota-cartao">
-        <h4>${titulo}${id ? ` <button type="button" class="btn-sec" data-camada="frota" data-id="${id}">📍 Ver no mapa</button>` : ''}</h4>
-        <div class="w-frota-disp"><b>${f.operando}</b> de ${f.necessarios} rodando <span class="${f.disponibilidadePct >= (f.metaDisponibilidadePct || 95) ? 'bom' : 'ruim'}">${f.disponibilidadePct}% de disponibilidade</span></div>
+    // Identidade v2: as duas frotas são colunas do mesmo cartão (sem cartão dentro de cartão), o número grande,
+    // a disponibilidade em pílula e os quatro estados em 2 × 2; o aviso do contrato ocupa a largura toda embaixo.
+    const cartao = (titulo, sub, f, linhasExtra, id) => `<div class="w-frota-cartao">
+        <h4><span>${titulo}<small>${sub}</small></span>${id ? `<button type="button" class="btn-sec" data-camada="frota" data-id="${id}">📍 Ver no mapa</button>` : ''}</h4>
+        <div class="w-frota-disp"><b>${f.operando}</b> de ${f.necessarios} rodando <span class="${f.disponibilidadePct >= (f.metaDisponibilidadePct || 95) ? 'bom' : 'ruim'}">${f.disponibilidadePct}% disponível</span></div>
         <ul class="w-frota-estados">
           <li><b>${f.corretiva}</b>em manutenção</li>
-          <li><b>${f.preventiva}</b>em preventiva hoje</li>
-          <li class="${f.preventivaVencida ? 'ruim' : ''}"><b>${f.preventivaVencida}</b>com preventiva vencida</li>
+          <li><b>${f.preventiva}</b>preventiva hoje</li>
+          <li class="${f.preventivaVencida ? 'ruim' : ''}"><b>${f.preventivaVencida}</b>preventiva vencida</li>
           <li><b>${f.reserva}</b>na reserva</li>
         </ul>
         ${linhasExtra}
       </div>`;
     const contrato = o.foraDoContrato
-      ? `<p class="w-frota-cobrar">📣 Abaixo do contrato: disponibilidade ${o.disponibilidadePct}% (meta ${o.metaDisponibilidadePct}%) e viagens ${o.viagensPct}% (meta ${o.metaViagensPct}%). Cabe notificar a ${esc(o.operadora)}; multa estimada de R$ ${o.multaEstimadaMil} mil no mês.</p>`
+      ? `<p class="w-frota-cobrar"><b>Ônibus abaixo do contrato.</b> Disponibilidade ${o.disponibilidadePct}% (meta ${o.metaDisponibilidadePct}%) e viagens ${o.viagensPct}% (meta ${o.metaViagensPct}%). Cabe notificar a ${esc(o.operadora)}; multa estimada de R$ ${o.multaEstimadaMil} mil no mês.</p>`
       : '<p class="w-frota-ok">✅ Concessionária dentro das metas do contrato.</p>';
     const linhas = r.linhas.map((x) => `<li><button type="button" data-camada="frota" data-id="${x.id}" title="Ver o trajeto no mapa">
         <span class="sit ${x.situacao}">${SIT_LINHA[x.situacao]}</span>
@@ -36,10 +38,11 @@
     const garagem = r.garagens[0];
     const piorBase = r.bases.slice().sort((x, y) => x.disponibilidadePct - y.disponibilidadePct)[0];
     return `<div class="w-frota">
-      <div class="w-seg-colunas">
-        ${cartao(`🚌 Ônibus · ${esc(o.operadora)} (concessão)`, o, `<p class="w-frota-nota">${o.viagensRealizadas.toLocaleString('pt-BR')} de ${o.viagensProgramadas.toLocaleString('pt-BR')} viagens hoje (${o.viagensPct}%) · ${o.acimaIdade} ônibus acima de ${o.idadeMaxAnos} anos (troca)</p>${contrato}`, garagem && garagem.id)}
-        ${cartao('🚑 Ambulâncias · SAMU', a, `<p class="w-frota-nota">⏱ Tempo de resposta <b class="${a.tempoRespostaMin > a.metaTempoRespostaMin ? 'ruim' : 'bom'}">${a.tempoRespostaMin} min</b> (meta ${a.metaTempoRespostaMin}) · ${a.chamadosHoje} chamados hoje</p>`, piorBase && piorBase.id)}
+      <div class="w-seg-colunas w-frota-colunas">
+        ${cartao('🚌 Ônibus', `${esc(o.operadora)} · concessão`, o, `<p class="w-frota-nota">${o.viagensRealizadas.toLocaleString('pt-BR')} de ${o.viagensProgramadas.toLocaleString('pt-BR')} viagens hoje (${o.viagensPct}%) · ${o.acimaIdade} ônibus acima de ${o.idadeMaxAnos} anos (troca)</p>`, garagem && garagem.id)}
+        ${cartao('🚑 Ambulâncias', 'SAMU', a, `<p class="w-frota-nota">Tempo de resposta <b class="${a.tempoRespostaMin > a.metaTempoRespostaMin ? 'ruim' : 'bom'}">${a.tempoRespostaMin} min</b> (meta ${a.metaTempoRespostaMin}) · ${a.chamadosHoje} chamados hoje</p>`, piorBase && piorBase.id)}
       </div>
+      ${contrato}
       <div class="w-seg-colunas w-det">
         <div><h4>Linhas · espera nos pontos</h4><ul class="w-edu-lista w-frota-linhas">${linhas}</ul></div>
         <div><h4>Agenda de manutenção</h4><ul class="w-frota-agenda">${agenda}</ul></div>

@@ -18,7 +18,7 @@
     const g = GC.grafismo;
     if (!g) return '';
     const w = 400; const h = 160;
-    return g.fundo(g.curvas({ w, h, cor: '#ffffff', op: 0.16, semente: 23, esp: 1, niveis: 12,
+    return g.fundo(g.curvas({ w, h, cor: '#ffffff', op: 0.12, semente: 23, esp: 1, niveis: 12,
       morros: [{ x: w * 1.05, y: -h * 0.15, s: h * 0.9, a: 1.2 }, { x: w * 0.7, y: -h * 0.4, s: h * 0.6, a: 0.6 }] }), w, h, 'tn-relevo');
   }
 
@@ -27,7 +27,7 @@
     id: 'numeros',
     ordem: 10,
     nome: 'A cidade agora',
-    descricao: 'Críticas, prazo estourado, equipes no local e tempo médio, com o que mudou desde a volta anterior',
+    descricao: 'Críticas, fora do prazo, equipes no local e tempo médio, com o que mudou desde a volta anterior',
     abertura: true,
     montar({ dados, fila, memoria }) {
       const at = dados.ativas || [];
@@ -42,7 +42,7 @@
       const num = (valor, texto, classe, chave) => `<div class="tn-num ${classe}${valor ? '' : ' zero'}"><b>${valor}</b><span>${texto}</span>${variacao(v[chave], antes[chave])}</div>`;
       const itens = [
         num(v.criticas, plural(v.criticas, 'crítica', 'críticas'), 'critica', 'criticas'),
-        num(v.estouradas, 'com prazo estourado', 'atrasada', 'estouradas'),
+        num(v.estouradas, 'fora do prazo', 'atrasada', 'estouradas'),
         num(v.emCampo, 'com equipe no local', 'campo', 'emCampo'),
       ];
       if (typeof v.tempoH === 'number') itens.push(`<div class="tn-num tempo"><b>${decimal(v.tempoH)} h</b><span>tempo médio de resposta (30 dias)</span>${variacao(v.tempoH, antes.tempoH)}</div>`);

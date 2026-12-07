@@ -23,6 +23,7 @@
       return elementoDe(`<span class="sev predio-${p.situacao}">${SIT[p.situacao]}</span>
         <h3>🔧 ${esc(p.nome)}</h3>
         <div class="linha">📍 ${esc(nomeBairro(p.bairroId))} · usado por ${esc(p.pastaNome)} · manutenção da Infraestrutura</div>
+        ${p.tipo === 'cras' && GC.textoAgendamentosUnidade && GC.textoAgendamentosUnidade(p.id) ? `<div class="linha"><i class="ti ti-calendar-time" aria-hidden="true"></i> ${esc(GC.textoAgendamentosUnidade(p.id))}</div>` : ''}
         <h4 class="predio-tit">Chamados abertos</h4>
         ${chamados ? `<ul class="predio-chamados">${chamados}</ul>` : '<p class="predio-vazio">Nenhum chamado aberto.</p>'}
         <h4 class="predio-tit">Vistorias</h4>

@@ -21,7 +21,7 @@
     if (pode.includes('cobrar')) acoes.push({ rotulo: `📣 Cobrar ${area(o.area).secretaria.nome}`, tipo: 'agir', payload: { ocorrenciaId: o.id, acao: 'cobrar' } });
     else if (pode.includes('priorizar')) acoes.push({ rotulo: '⚡ Priorizar', tipo: 'agir', payload: { ocorrenciaId: o.id, acao: 'priorizar' } });
     acoes.push({ rotulo: 'Ver no mapa', tipo: 'focarOcorrencia', payload: { ocorrenciaId: o.id } });
-    const estourada = GC.estourada && GC.estourada(o) ? ' (prazo estourado)' : '';
+    const estourada = GC.estourada && GC.estourada(o) ? ' (fora do prazo)' : '';
     return {
       texto: `Comece por ${o.titulo} (${bairro(o.bairroId).nome}). É ${SEVERIDADE[o.severidade]}, está aberta há ${horas(o.abertaHaMin || 0)}${estourada} e afeta cerca de ${(o.afetados || 0).toLocaleString('pt-BR')} pessoas. Está com a ${area(o.area).secretaria.nome}.${o2 ? ` Depois: ${o2.titulo} (${bairro(o2.bairroId).nome}).` : ''}`,
       acoes,

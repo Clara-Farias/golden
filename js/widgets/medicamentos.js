@@ -14,7 +14,7 @@
     const previsao = r.vaoFaltar.map((x) => {
       const porque = x.motivoIA ? ` · consumo previsto +${Math.round((x.fatorIA - 1) * 100)}% (${esc(x.motivoIA)})` : '';
       const acao = x.pedido ? `pedido de ${n(x.pedido)} chega em ${x.chegaEmDias} dias: antecipar a entrega` : `comprar ${n(x.compraSugerida)} (${esc(x.apresentacao)})`;
-      return `<li><b>${esc(x.nome)}</b> acaba em ~${n(Math.floor(x.dias))} dias${porque}. 👉 ${acao}</li>`;
+      return `<li><b>${esc(x.nome)}</b> acaba em ~${n(Math.floor(x.dias))} dias${porque}.<span class="w-med-acao">${acao[0].toUpperCase() + acao.slice(1)}</span></li>`;
     }).join('');
     const remanejar = r.remanejamentos.map((x) => `<li data-camada="farmacias" data-id="${x.paraId}">🔄 ${n(x.qtd)} (${esc(x.apresentacao)}) de <b>${esc(x.medicamento)}</b>: ${esc(x.de)} → ${esc(x.para)}</li>`).join('');
     const maxDias = 90;
@@ -27,12 +27,12 @@
     return `<div class="w-med">
       <div class="w-numeros">
         <div class="w-num ${r.rupturas ? 'critica' : 'bom'}"><b>${r.rupturas}</b><small>itens em falta em ${r.ubsComRuptura.length} UBS</small></div>
-        <div class="w-num ${r.vaoFaltar.length ? 'alerta' : 'bom'}"><b>${r.vaoFaltar.length}</b><small>itens vão faltar na rede antes da reposição (previsão da IA)</small></div>
+        <div class="w-num ${r.vaoFaltar.length ? 'alerta' : 'bom'}"><b>${r.vaoFaltar.length}</b><small>itens vão faltar antes da reposição (previsão da Maia)</small></div>
         <div class="w-num"><b>${r.remanejamentos.length}</b><small>remanejamentos sugeridos entre UBS</small></div>
         <div class="w-num"><b>${r.excesso.length}</b><small>itens sobrando (mais de 60 dias)</small></div>
       </div>
       <div class="w-med-ia">
-        <h4>✨ Previsão da IA</h4>
+        <h4 class="w-med-ia-cab"><span class="maia-orbe w-med-orbe" aria-hidden="true"><i class="ic-maia"></i></span><span>A Maia prevê<small>pelo consumo previsto e o estoque de cada UBS</small></span></h4>
         ${previsao ? `<ul>${previsao}</ul>` : '<p>Nenhum item deve faltar antes da reposição.</p>'}
         ${remanejar ? `<div class="w-det"><h4>Remanejar antes de comprar</h4><ul class="w-med-reman">${remanejar}</ul></div>` : ''}
       </div>

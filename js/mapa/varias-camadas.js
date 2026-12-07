@@ -19,9 +19,14 @@
     let reduzido = false;
 
     // Zoom da cidade inteira na tela de agora (o enquadramento inicial muda com o tamanho da janela).
+    // Guardado até o fim da tarefa: as margens medem a tela (layout forçado), e uma troca chamava duas vezes.
+    let zoomGuardado = null;
     const zoomCidade = () => {
+      if (zoomGuardado != null) return zoomGuardado;
       const cam = mapa.cameraForBounds(limites, { padding: ctx.margens(30) });
-      return cam && typeof cam.zoom === 'number' ? cam.zoom : mapa.getZoom();
+      zoomGuardado = cam && typeof cam.zoom === 'number' ? cam.zoom : mapa.getZoom();
+      queueMicrotask(() => { zoomGuardado = null; });
+      return zoomGuardado;
     };
     const escondidoPorAtencao = (el) => elemento.classList.contains('so-atencao') && el.classList.contains('pino-em-dia') && !el.classList.contains('pino-aberto');
     // Pinos de camada no mapa agora (sem os que o "Só o que pede atenção" esconde).

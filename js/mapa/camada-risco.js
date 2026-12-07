@@ -25,9 +25,9 @@
       mapa.addSource('risco', { type: 'geojson', data: geoRisco(riscoAtual), promoteId: 'id' });
       mapa.addLayer({ id: 'risco-preenchimento', type: 'fill', source: 'risco', layout: { visibility: vis },
         paint: { 'fill-color': cor, 'fill-opacity': ['match', ['get', 'nivel'], 'alto', 0.22, 'medio', 0.18, 0.12] } }, 'bairros-rotulo');
-      // Hachura a 16° por cima da cor (manual, Acessibilidade): a área se lê sem depender da cor.
+      // Hachura a 16° por cima da cor (identidade-visual/proposta-v2.md, acessibilidade): a área se lê sem depender da cor.
       if (GC.grafismo) {
-        Object.entries({ alto: COR_RISCO.alto, medio: '#17262b', baixo: COR_RISCO.baixo }).forEach(([k, c]) => {
+        Object.entries({ alto: COR_RISCO.alto, medio: '#14161c', baixo: COR_RISCO.baixo }).forEach(([k, c]) => {
           const nome = `ga-hachura-${k}`;
           if (!mapa.hasImage(nome)) { const img = GC.grafismo.hachuraImagem(c); if (img) mapa.addImage(nome, { width: img.width, height: img.height, data: img.data }, { pixelRatio: img.pixelRatio }); }
         });

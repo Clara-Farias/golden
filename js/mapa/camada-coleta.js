@@ -9,7 +9,7 @@
     // ======================= Coleta de lixo (rotas e caminhões) =======================
     // Rota tracejada na cor da situação de hoje (atrasada, em andamento, normal; cinza se não passa hoje) e o
     // caminhão onde está agora (parado, se atrasado). Liga/desliga pelo controle "Coleta de lixo".
-    const COR_COLETA = { atrasada: '#dc2626', em_andamento: '#eab308', agendada: '#15803d', concluida: '#15803d', sem_coleta_hoje: '#8fa0a4' };
+    const COR_COLETA = { atrasada: '#e5484d', em_andamento: '#f2c94c', agendada: '#2fbf94', concluida: '#2fbf94', sem_coleta_hoje: '#a3a7b3' }; // v2: --g-alta, --g-baixa, --g-ok, --apagado
     const ROTULO_COLETA = { atrasada: 'Atrasada', em_andamento: 'Em andamento', agendada: 'Hoje, mais tarde', concluida: 'Concluída', sem_coleta_hoje: 'Não passa hoje' };
     let coletaVisivel = false;
     const coletaAtual = GC.coleta ? GC.coleta.resumo() : null;
@@ -24,7 +24,7 @@
       mapa.addLayer({ id: 'coleta', type: 'line', source: 'coleta', layout: { visibility: coletaVisivel ? 'visible' : 'none', 'line-cap': 'round', 'line-join': 'round' },
         ...(ctx.soAtencao() ? { filter: GC.mapaLogica.filtroAtencao('coleta', 'status', true) } : {}),
         paint: {
-          'line-color': ['match', ['get', 'status'], ...Object.entries(COR_COLETA).flat(), '#8fa0a4'],
+          'line-color': ['match', ['get', 'status'], ...Object.entries(COR_COLETA).flat(), '#a3a7b3'],
           'line-width': ['match', ['get', 'status'], 'atrasada', 5, 'em_andamento', 4.5, 3],
           'line-dasharray': [2, 1.5],
           'line-opacity': ['match', ['get', 'status'], 'sem_coleta_hoje', 0.55, 0.9],

@@ -47,7 +47,7 @@
       ${numeros}
       <h4>Próximas</h4>${listaProx}
       <h4>Precisam de atenção</h4>${listaAt}
-      <a class="w-ent-abrir" href="#/entregas">Abrir a agenda de entregas →</a>
+      <a class="w-ent-abrir" href="#/entregas">Abrir a agenda de entregas</a>
     </div>`;
   }
 

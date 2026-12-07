@@ -10,7 +10,7 @@
     const SIT = { critica: 'Pede atenção', atencao: 'Plano pendente', ok: 'Plano pronto', realizado: 'Realizado' };
     const SIT_FRENTE = { pronto: 'pronto', pendente: 'pendente', atrasado: 'atrasado' };
     const EMOJI = { mobilidade: '🚌', saude: '🚑', limpeza: '🧹', seguranca: '🛡' };
-    const COR = { critica: '#dc2626', atencao: '#eab308', ok: '#15803d', realizado: '#5b6b70' }; // as mesmas de tokens.css (--critica, --media, --positivo, --suave)
+    const COR = { critica: '#e5484d', atencao: '#f2c94c', ok: '#2fbf94', realizado: '#6b7080' }; // v2: --g-alta, --g-baixa, --g-ok, --suave
     const num = (x) => Number(x).toLocaleString('pt-BR');
     const dataCurta = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 

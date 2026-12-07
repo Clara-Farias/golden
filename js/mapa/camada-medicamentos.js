@@ -10,6 +10,8 @@
     // Pino na cor da pior situação do estoque; o número é de itens em falta. O popup lista o que falta, o que
     // está acabando (dias de cobertura com o consumo previsto pela IA) e o remanejamento sugerido.
     const SIT_FARMACIA = { critica: 'Medicamento em falta', atencao: 'Estoque baixo', ok: 'Estoque em dia' };
+    // Agendamentos do Portal do Cidadão (js/agendamentos.js): só a contagem do dia, nunca quem marcou.
+    const agendaPortal = (id) => { const t = GC.textoAgendamentosUnidade ? GC.textoAgendamentosUnidade(id) : ''; return t ? `<div class="linha"><i class="ti ti-calendar-time" aria-hidden="true"></i> ${esc(t)}</div>` : ''; };
     function conteudoFarmacia(f) {
       const r = GC.medicamentos.resumo();
       const linha = (x) => `<li class="${x.situacao}"><span>${esc(x.nome)}</span><b>${x.situacao === 'ruptura' ? 'em falta' : `${x.dias.toLocaleString('pt-BR')} dias`}</b></li>`;
@@ -20,7 +22,7 @@
         <h3>💊 Farmácia da ${esc(f.nome)}</h3>
         <div class="linha">📍 ${esc(nomeBairro(f.bairroId))} · ${f.itens.length} itens da lista municipal</div>
         ${alerta.length ? `<ul class="farmacia-itens">${alerta.map(linha).join('')}</ul>` : '<div class="linha">Todos os itens com mais de 7 dias de estoque.</div>'}
-        ${chega}${sai}`, 'popup popup-farmacia');
+        ${chega}${sai}${agendaPortal(f.id)}`, 'popup popup-farmacia');
     }
     const farmacias = new Map(GC.medicamentos ? GC.medicamentos.resumo().farmacias.filter((f) => f.lat !== null).map((f) => {
       const el = elementoDe(`<div class="marcador-farmacia ${f.situacao}">💊${f.rupturas.length ? `<b>${f.rupturas.length}</b>` : ''}</div>`);
