@@ -1,0 +1,176 @@
+/* Golden Atlas · identidade v2 no painel inteiro ("Atlas que se sente", 1º/12/2026)
+   As peças comuns a todas as telas: palco, letras, botões em pílula, ícone em círculo, chips, cartões, campos,
+   urgência e situação em bolinha + palavra, a nota em mono e o anel de foco. Tokens em identidade-visual/tokens.css;
+   regras em identidade-visual/proposta-v2.md e manual-v2/. Carregado depois de css/transicoes.css (vale sobre as
+   folhas de antes) e antes de css/efeitos.css. Cada tela refina o dela na própria folha. */
+
+/* ---------- palco: gradiente do clima atrás de tudo ----------
+   O mapa cobre o palco no modo Mapa; nos modos sem mapa (Início, telas) ele aparece em volta da moldura. */
+body {
+  font-family: var(--fonte-texto);
+  color: var(--texto);
+  -webkit-font-smoothing: antialiased;
+  /* Fundo liso, sem as manchas azuis do palco (pedido de 2/12). */
+  background: linear-gradient(180deg, #f3f4f8, #eceef4);
+  background-attachment: fixed;
+}
+[data-tema="escuro"] body {
+  background: linear-gradient(180deg, #1f232b, #1a1d24);
+}
+
+/* ---------- letras ---------- */
+h1, h2, h3, .sec-topo h2, .gaveta-cab h2, .w-modal-cab h2, .ind-ficha-cab h3 {
+  font-family: var(--fonte-titulo); font-weight: 600; letter-spacing: -0.02em;
+}
+.sec-topo h2 { font-size: var(--tx-capa); letter-spacing: -0.04em; line-height: 1.05; }
+/* Números: peso médio, algarismos tabulares, apertados (a v2 não usa número em negrito). */
+.kpi-valor, .sec-ind b, .rel-numero b, .desemp-kpis b, .faixa-num b, .w-num b, .ind-valor-curto, .w-ia-destaque b {
+  font-family: var(--fonte-titulo); font-weight: 500; letter-spacing: -0.035em; font-variant-numeric: tabular-nums;
+}
+/* A nota em mono: hora, "em 6 h", fonte, marcas da régua. */
+.mono, .nota-mono, time.mono, .fonte-dado, .selo-hora { font-family: var(--fonte-mono); font-size: 11px; letter-spacing: 0; }
+kbd { font-family: var(--fonte-mono); }
+
+/* ---------- foco ---------- */
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* ---------- botões: tudo em pílula ---------- */
+.btn-sec, .toggle, .btn-acao, .btn-vidro, .btn-primario, .chip-filtro, .chip-f {
+  border-radius: var(--r-pilula);
+}
+.btn-sec, .toggle {
+  background: var(--cartao); border: 1px solid var(--borda); color: var(--texto); box-shadow: none;
+  padding: 7px 14px; font-weight: 600;
+  transition: background-color var(--t-micro), border-color var(--t-micro), box-shadow var(--t-media), transform var(--t-micro) var(--e-mola);
+}
+.btn-sec:hover, .toggle:hover { background: var(--cartao); border-color: var(--borda-forte); box-shadow: var(--sombra-2); }
+/* O botão principal: tinta (a cor da Prefeitura), sem brilho nem degradê. */
+.btn-primario, .btn-sec.principal, .btn-acao.principal {
+  background: var(--acao); background-image: none; border-color: var(--acao); color: var(--sobre-acao);
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--acao) 50%, transparent);
+  font-weight: 600;
+  transition: background-color var(--t-media), box-shadow var(--t-media), transform var(--t-micro) var(--e-mola);
+}
+.btn-primario:hover:not(:disabled), .btn-sec.principal:hover:not(:disabled), .btn-acao.principal:hover:not(:disabled) {
+  background: var(--acao-hover); box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--acao) 60%, transparent);
+}
+.btn-primario:disabled { box-shadow: none; }
+.btn-acao { border-color: var(--borda); color: var(--texto); padding: 4px 11px; }
+.btn-acao:hover { background: var(--sup-3); }
+/* Todo botão encolhe ao toque. */
+:is(.btn-sec, .toggle, .btn-acao, .btn-vidro, .btn-primario, .chip-filtro, .chip-f, .btn-circ):active:not(:disabled) { transform: scale(.96); box-shadow: none; }
+
+/* A seta num círculo que gira (botão principal da v2): <button class="btn-primario btn-seta">Abrir<span class="seta">…</span></button> */
+.btn-seta { display: inline-flex; align-items: center; gap: 10px; padding: 6px 6px 6px 18px; }
+.btn-seta .seta { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--sobre-acao); color: var(--acao); flex: none;
+  transition: transform var(--t-media) var(--e-mola); }
+.btn-seta:hover .seta { transform: rotate(-45deg); }
+
+/* Botões de vidro sobre o mapa: pílula branca; ativo em tinta. */
+.btn-vidro { border: 1px solid var(--vidro-borda); background: var(--vidro); color: var(--texto); padding: 8px 14px; box-shadow: var(--sombra-1); }
+.btn-vidro:hover { background: var(--cartao); border-color: var(--borda); box-shadow: var(--sombra-2); }
+.btn-vidro.ativo, .doca-btn.ativo, .doca-btn[aria-expanded="true"] { background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); background-image: none; box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--acao) 50%, transparent); }
+.btn-vidro.btn-ia { color: var(--ia); }
+.btn-vidro.btn-ia.ativo { background: var(--ia); border-color: var(--ia); color: #fff; }
+
+/* Ícone sozinho: sempre num círculo (44 px nas telas, 36 px no que é compacto). */
+.btn-circ, .sobre-fechar, .gaveta-x {
+  border-radius: 50%; display: inline-grid; place-items: center; padding: 0;
+  border: 1px solid var(--borda); background: var(--cartao); color: var(--texto);
+  transition: transform var(--t-micro) var(--e-mola), box-shadow var(--t-micro), background-color var(--t-micro);
+}
+.btn-circ { width: 44px; height: 44px; flex: none; }
+.btn-circ.escuro { background: var(--acao); color: var(--sobre-acao); border: 0; }
+.sobre-fechar { width: 44px; height: 44px; box-shadow: none; top: 14px; right: 16px; }
+.btn-circ:hover, .sobre-fechar:hover, .gaveta-x:hover { transform: translateY(-2px); box-shadow: var(--sombra-2); background: var(--cartao); }
+
+/* ---------- chips e filtros: pílula; ligado = tinta ---------- */
+.chip-filtro, .chip-f { border-color: var(--borda); background: var(--cartao); color: var(--texto-2); font-weight: 600; padding: 5px 13px; }
+.chip-filtro:hover, .chip-f:hover { border-color: var(--borda-forte); background: var(--cartao); }
+.chip-filtro.ativo, .chip-f.ativo, .chip-filtro[aria-pressed="true"], .chip-f[aria-pressed="true"] {
+  background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); background-image: none; box-shadow: none;
+}
+
+/* A pílula "quando" da previsão: "em 6 h", "agora". */
+.quando { font-family: var(--fonte-mono); font-size: 11px; font-weight: 500; padding: 4px 9px; border-radius: var(--r-pilula); background: var(--acao); color: var(--sobre-acao); white-space: nowrap; }
+/* Tendência em pílula: menta quando melhorou, pêssego quando piorou. */
+.tend { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pilula); font-size: 12px; font-weight: 600; background: var(--menta); color: #0d4a39; white-space: nowrap; }
+.tend.ruim { background: var(--pessego); color: #7a2810; }
+.tend.neutro { background: var(--nevoa); color: var(--texto-2); }
+[data-tema="escuro"] .tend { color: var(--positivo); }
+[data-tema="escuro"] .tend.ruim { color: var(--alta-texto); }
+
+/* ---------- cartões, ladrilhos e telas ---------- */
+.widget { border-radius: var(--r-l); box-shadow: var(--elev-1); }
+.kpi, .sec-ind, .rel-numero, .painel-card { border-radius: var(--r-m); background: var(--cartao); box-shadow: var(--elev-tile); }
+.kpi::before { display: none; }
+.rel-doc { border-radius: var(--r-l); }
+/* As telas sobre o mapa são a moldura da v2: cantos grandes, sombra longa, fundo quase branco. */
+.sobre { border-radius: var(--r-xl); box-shadow: var(--sombra-palco); background: color-mix(in srgb, var(--moldura) 94%, transparent);
+  border: 1px solid color-mix(in srgb, #ffffff 80%, transparent); }
+[data-tema="escuro"] .sobre { border-color: var(--borda); }
+.gavetas { border-radius: var(--r-l); box-shadow: var(--sombra-3); }
+.w-modal { border-radius: var(--r-l); box-shadow: var(--sombra-3); }
+.w-modal::backdrop { background: rgba(20, 22, 28, 0.22); }
+.vidro { background: var(--vidro); border-color: var(--vidro-borda); }
+
+/* Placas pastel (cartões de número da v2): o texto é sempre tinta escura, também no noturno. */
+.placa { border-radius: var(--r-l); padding: 16px; color: #14161c; }
+.placa.pessego { background: var(--pessego); } .placa.ceu { background: var(--ceu); } .placa.lavanda { background: var(--lavanda); }
+.placa.menta { background: var(--menta); } .placa.lima { background: var(--lima); } .placa.nevoa { background: var(--nevoa); }
+.placa.clima { background: var(--clima-suave); }
+[data-tema="escuro"] .placa { color: var(--texto); }
+/* O cartão escuro (um por tela, para contraste). */
+.cartao-escuro { background: var(--cartao-escuro); color: #fff; border-radius: var(--r-l); }
+
+/* ---------- campos ---------- */
+input[type="text"], input[type="search"], input[type="email"], input[type="tel"], input[type="number"], input[type="password"],
+input[type="date"], input[type="time"], input[type="datetime-local"], input[type="url"], select, textarea {
+  font-family: var(--fonte-texto);
+}
+input[type="search"], .busca-campo { border-radius: var(--r-pilula); }
+
+/* ---------- urgência e situação: bolinha + palavra, nunca a cor cheia pintando o rótulo ---------- */
+.popup .sev, .gaveta .sev, .alr-tabela .sev {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: var(--r-pilula);
+  font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+.popup .sev::before, .gaveta .sev::before, .alr-tabela .sev::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--sev-ponto, currentColor); flex: none; }
+.popup .sev.critica, .gaveta .sev.critica, .alr-tabela .sev.critica { background: var(--critica-fundo) !important; color: var(--critica-texto); --sev-ponto: var(--g-alta); }
+.popup .sev.alta, .gaveta .sev.alta, .alr-tabela .sev.alta { background: var(--alta-fundo) !important; color: var(--alta-texto); --sev-ponto: var(--g-media); }
+.popup .sev.media, .gaveta .sev.media, .alr-tabela .sev.media { background: var(--media-fundo) !important; color: var(--media-texto); --sev-ponto: var(--g-baixa); }
+.sev-pt.critica, .sev-ponto.critica { background: var(--g-alta); }
+.sev-pt.alta, .sev-ponto.alta { background: var(--g-media); }
+.sev-pt, .sev-pt.media, .sev-ponto.media { background: var(--g-baixa); }
+/* Pinos em laranja ou amarelo: ícone em tinta (o branco não lê sobre eles). */
+.marcador.alta .ti, .marcador.media .ti { color: var(--sobre-alta); }
+
+/* ---------- ponto "ao vivo": respira no ritmo do clima ---------- */
+.ponto-vivo { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--clima); flex: none; }
+.ponto-vivo::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--clima); opacity: 0; animation: ga-anel var(--respira) ease-out infinite; }
+
+/* ---------- hachura = previsto ---------- */
+.previsto { background-image: repeating-linear-gradient(45deg, color-mix(in srgb, currentColor 45%, transparent) 0 2px, transparent 2px 5px); }
+
+/* ---------- Maia ---------- */
+.maia-orbe { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--ia); display: grid; place-items: center; color: #fff; flex: none; }
+.maia-orbe::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid var(--ia); opacity: .35; animation: ga-respira 4s ease-in-out infinite; }
+.balao-maia { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 22px; background: linear-gradient(180deg, color-mix(in srgb, var(--ia) 3%, var(--cartao)), var(--ia-fundo)); border: 1px solid var(--ia-borda); }
+.selo-maia { color: var(--ia); background: var(--ia-fundo); border-color: var(--ia-borda); }
+
+/* ---------- tabelas ---------- */
+.sec-tabela tbody tr:hover, .alr-tabela tbody tr:hover td, .desemp-tabela tbody tr:hover td { background-color: #fafbfd; }
+[data-tema="escuro"] :is(.sec-tabela tbody tr:hover, .alr-tabela tbody tr:hover td, .desemp-tabela tbody tr:hover td) { background-color: var(--sup-3); }
+.sec-tabela th, .alr-tabela th { font-size: 12px; font-weight: 600; color: var(--suave); text-transform: none; letter-spacing: 0; }
+
+/* ---------- detalhes ---------- */
+::selection { background: color-mix(in srgb, var(--clima) 28%, transparent); }
+* { scrollbar-color: color-mix(in srgb, var(--borda-forte) 80%, transparent) transparent; }
+
+/* ---------- reduzir movimento: tudo o que não é informação para ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :is(.btn-sec, .toggle, .btn-acao, .btn-vidro, .btn-primario, .chip-filtro, .chip-f, .btn-circ):active { transform: none; }
+  .btn-seta:hover .seta, .btn-circ:hover, .sobre-fechar:hover, .gaveta-x:hover { transform: none; }
+  .ponto-vivo::after, .maia-orbe::after { animation: none; }
+  :root { transition: none; }
+}

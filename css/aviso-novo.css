@@ -1,11 +1,11 @@
 /* Aviso de algo novo no mapa (js/app/simulacao.js). Alerta novo vira cartão (.aviso-alerta); os outros avisos
-   (cobrança respondida, relatos, prazo) continuam numa linha só. Movimento pelo identidade-visual/movimento.md:
+   (cobrança respondida, relatos, prazo) continuam numa linha só. Movimento pelo identidade-visual/proposta-v2.md:
    o ícone chega como o pino (item 2), o alvo fecha sobre ele uma vez (item 3) e o contador do botão Alertas
    acende (item 7). Nada pulsa em loop, a câmera não se mexe e a barra do tempo só anda (transform). */
 
 .aviso-novo {
   position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 6;
-  max-width: min(560px, calc(100vw - 120px)); overflow: hidden;
+  max-width: min(560px, calc(calc(100 * var(--vw)) - 120px)); overflow: hidden;
   border-radius: 14px; padding: 9px 40px 11px 14px; font-size: 13px; color: var(--texto);
   display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
   transition: opacity var(--dur-curta, 200ms) var(--ease-entra, ease-in), transform var(--dur-curta, 200ms) var(--ease-entra, ease-in);
@@ -43,7 +43,7 @@ body.compacto .aviso-novo, body.tela-aberta .aviso-novo { display: none; }
 .aviso-alerta.media { --sev: var(--media); --sev-texto: var(--media-texto); --sev-tinta: #1c1a0b; }
 
 .aviso-novo.aviso-alerta {
-  align-items: flex-start; flex-wrap: nowrap; gap: 14px; width: min(500px, calc(100vw - 120px));
+  align-items: flex-start; flex-wrap: nowrap; gap: 14px; width: min(500px, calc(calc(100 * var(--vw)) - 120px));
   padding: 14px 42px 16px 18px; border-radius: 16px;
   background:
     linear-gradient(100deg, color-mix(in srgb, var(--sev) 11%, transparent) 0, transparent 46%),
@@ -86,13 +86,11 @@ body.compacto .aviso-novo, body.tela-aberta .aviso-novo { display: none; }
 @keyframes aviso-linha { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 .aviso-topo { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; line-height: 1.2; }
-.aviso-rotulo { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--suave); }
+.aviso-rotulo { font-size: 11px; font-weight: 700; color: var(--suave); }
 .aviso-sev {
   font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
   color: var(--sev-texto); background: color-mix(in srgb, var(--sev) 15%, transparent);
 }
-.aviso-agora { font-size: 11px; color: var(--suave); }
-.aviso-agora::before { content: '· '; }
 .aviso-mais {
   margin-left: auto; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto);
   font: 600 11px/1 var(--fonte-texto); padding: 4px 9px; border-radius: 999px; cursor: pointer;
@@ -126,7 +124,26 @@ body.compacto .aviso-novo, body.tela-aberta .aviso-novo { display: none; }
     left: calc(var(--esq, 76px) + (100% - var(--esq, 76px) - var(--gaveta-w, 400px) - 24px) / 2);
     max-width: calc(100% - var(--esq, 76px) - var(--gaveta-w, 400px) - 48px);
   }
+
+  /* Alerta novo no computador: cartão compacto no canto de cima, à direita, abaixo de Filtros e Camadas,
+     longe dos bairros do meio do mapa. Com gaveta aberta, encosta nela. */
+  .aviso-novo.aviso-alerta:not(.aviso-discreto) {
+    left: auto; right: 16px; bottom: auto; top: calc(20px + var(--topo-h, 56px) + 54px); /* abaixo de Filtros e Camadas */
+    transform: none; width: 340px; max-width: calc(calc(100 * var(--vw)) - 32px);
+    gap: 10px; padding: 10px 36px 12px 12px; border-radius: 12px;
+  }
+  body[data-gaveta] .aviso-novo.aviso-alerta:not(.aviso-discreto) { left: auto; right: calc(var(--gaveta-w, 400px) + 28px); max-width: 340px; }
+  .aviso-alerta:not(.aviso-discreto) .aviso-icone { width: 30px; height: 30px; margin-top: 0; }
+  .aviso-alerta:not(.aviso-discreto) .aviso-icone-tile { font-size: 16px; border-radius: 9px; }
+  .aviso-alerta:not(.aviso-discreto) .aviso-icone-alvo { border-radius: 9px; }
+  .aviso-alerta:not(.aviso-discreto) .aviso-titulo { font-size: 14px; }
+  .aviso-alerta:not(.aviso-discreto) .aviso-meta { font-size: 12px; }
+  .aviso-alerta:not(.aviso-discreto) .aviso-acoes { margin-top: 6px; gap: 6px; }
+  .aviso-alerta:not(.aviso-discreto) .aviso-btn { font-size: 12px; padding: 6px 10px; border-radius: 8px; }
+  .aviso-novo.aviso-alerta:not(.aviso-discreto).entrando { animation: aviso-entra-lado 260ms var(--ease-sai, ease-out) both; }
+  .aviso-novo.aviso-alerta:not(.aviso-discreto).saindo { transform: translateX(8px); }
 }
+@keyframes aviso-entra-lado { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 
 /* ---------- linha do tempo aberta: uma linha discreta embaixo do cabeçalho ----------
    A base é da barra do tempo e o mapa mostra outro instante: nada de cartão disputando espaço. Sem ícone,
@@ -135,7 +152,7 @@ body.com-linha-tempo .aviso-novo:not(.aviso-discreto) { display: none; }
 .aviso-novo.aviso-discreto {
   top: calc(20px + var(--topo-h, 56px) + 46px); bottom: auto;
   left: calc(var(--esq, 76px) + (100% - var(--esq, 76px) - 12px) / 2);
-  width: auto; max-width: min(460px, calc(100vw - var(--esq, 76px) - 40px));
+  width: auto; max-width: min(460px, calc(calc(100 * var(--vw)) - var(--esq, 76px) - 40px));
   flex-wrap: nowrap; align-items: center; gap: 8px;
   padding: 6px 32px 7px 12px; border-radius: 999px; font-size: 12.5px; line-height: 1.3;
   box-shadow: var(--vidro-sombra, 0 6px 18px -8px rgba(8, 24, 30, 0.35));
@@ -157,12 +174,12 @@ body.com-linha-tempo .aviso-novo:not(.aviso-discreto) { display: none; }
 
 /* ---------- celular ---------- */
 @media (max-width: 720px) {
-  .aviso-novo { bottom: 76px; max-width: calc(100vw - 24px); }
-  .aviso-novo.aviso-alerta { width: calc(100vw - 24px); gap: 11px; padding: 12px 38px 14px 14px; }
+  .aviso-novo { bottom: 76px; max-width: calc(calc(100 * var(--vw)) - 24px); }
+  .aviso-novo.aviso-alerta { width: calc(calc(100 * var(--vw)) - 24px); gap: 11px; padding: 12px 38px 14px 14px; }
   .aviso-icone { width: 40px; height: 40px; }
   .aviso-icone-tile { font-size: 20px; }
   .aviso-titulo { font-size: 15px; }
-  .aviso-novo.aviso-alerta.aviso-discreto, .aviso-novo.aviso-discreto { left: 50%; width: auto; max-width: calc(100vw - 24px); padding: 6px 32px 7px 12px; }
+  .aviso-novo.aviso-alerta.aviso-discreto, .aviso-novo.aviso-discreto { left: 50%; width: auto; max-width: calc(calc(100 * var(--vw)) - 24px); padding: 6px 32px 7px 12px; }
 }
 
 /* ---------- reduzir movimento: fade curto, nada gira, a barra some (o tempo continua contando) ---------- */
@@ -173,5 +190,7 @@ body.com-linha-tempo .aviso-novo:not(.aviso-discreto) { display: none; }
   .aviso-tempo { opacity: 0; }
   .alertas-contador.num-mudou { animation: none; }
   .aviso-novo.saindo { transform: translateX(-50%); }
+  .aviso-novo.aviso-alerta:not(.aviso-discreto).entrando { animation: aviso-fade 200ms linear both; }
+  .aviso-novo.aviso-alerta:not(.aviso-discreto).saindo { transform: none; }
 }
 @keyframes aviso-fade { from { opacity: 0; } to { opacity: 1; } }

@@ -4,7 +4,7 @@
    ============================================================ */
 
 /* ---------- entrada: os bairros se desenham do centro para fora (js/map.js) e os pinos chegam depois ----------
-   Os pinos chegam como um aviso (movimento.md, item 2): crescem com mola e pousam. */
+   Os pinos chegam como um aviso (identidade-visual/proposta-v2.md, movimento): crescem com mola e pousam. */
 .mapa-entrando .marcador-wrap > * {
   animation: ga-chega 0.5s var(--ease-alerta) both;
   animation-delay: var(--atraso, 0ms);
@@ -15,7 +15,7 @@
 .palco .maplibregl-ctrl-bottom-left { left: auto; right: 14px; bottom: 10px; transition: right 0.26s cubic-bezier(0.4, 0, 0.2, 1); }
 .palco .maplibregl-ctrl-bottom-left .maplibregl-ctrl { margin: 0; }
 .palco .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact { background: var(--vidro); box-shadow: var(--vidro-sombra); }
-body[data-gaveta] .palco .maplibregl-ctrl-bottom-left { right: calc(min(var(--gaveta-w), 100vw - 24px) + 26px); }
+body[data-gaveta] .palco .maplibregl-ctrl-bottom-left { right: calc(min(var(--gaveta-w), calc(100 * var(--vw)) - 24px) + 26px); }
 /* O botão "Indicadores" fica no meio, embaixo; a Legenda sobe um pouco para o ⓘ caber sob ela. */
 .palco .base-palco { bottom: 46px; }
 
@@ -24,7 +24,7 @@ body[data-gaveta] .palco .maplibregl-ctrl-bottom-left { right: calc(min(var(--ga
 .ctrl-cidade .ti, .ctrl-linha-tempo .ti { font-size: 18px; color: var(--navy); }
 body.com-linha-tempo .ctrl-linha-tempo { background: var(--primaria) !important; }
 body.com-linha-tempo .ctrl-linha-tempo .ti { color: #fff; }
-body.mapa-escuro .ctrl-cidade .ti, body.mapa-escuro .ctrl-linha-tempo .ti { color: #dde5e6; }
+body.mapa-escuro .ctrl-cidade .ti, body.mapa-escuro .ctrl-linha-tempo .ti { color: #e7e8ee; }
 
 /* ---------- gaveta de detalhes: popups do mapa e painel do bairro ---------- */
 .maplibregl-popup.popup-na-gaveta { visibility: hidden; pointer-events: none; }
@@ -44,8 +44,8 @@ body.mapa-escuro .ctrl-cidade .ti, body.mapa-escuro .ctrl-linha-tempo .ti { colo
 .gaveta-info:has(.sev.obra-paralisada) { --faixa: #7f1d1d; }
 .gaveta-info:has(.sev.leito-ok, .sev.escola-ok, .sev.obra-concluida) { --faixa: var(--positivo); }
 
-.info-tag { display: inline-block; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: var(--primaria); color: #fff; }
-.painel-bairro h4 { margin: 18px 0 8px; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--suave); }
+.info-tag { display: inline-block; font-weight: 700; background: var(--primaria); color: #fff; }
+.painel-bairro h4 { margin: 18px 0 8px; font-size: 12px; color: var(--suave); }
 .bairro-pop { margin: 0; color: var(--suave); font-size: 13px; }
 .bairro-kpis { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .bairro-kpis li { background: color-mix(in srgb, var(--sup-3) 85%, transparent); border-radius: 12px; padding: 10px 12px; }
@@ -119,7 +119,7 @@ body.mapa-escuro .ctrl-cidade .ti, body.mapa-escuro .ctrl-linha-tempo .ti { colo
 .lt-cal {
   position: absolute; left: -10px; bottom: calc(100% + 14px); z-index: 20; width: 276px; padding: 10px 12px 12px;
   background: color-mix(in srgb, var(--cartao) 98%, transparent); border: 1px solid rgba(143, 160, 164, 0.35); border-radius: 14px;
-  box-shadow: 0 12px 32px rgba(11, 29, 34, 0.18), 0 2px 6px rgba(11, 29, 34, 0.08);
+  box-shadow: 0 12px 32px rgba(20, 22, 28, 0.18), 0 2px 6px rgba(20, 22, 28, 0.08);
   transform-origin: 20% 100%;
   animation: lt-pop-abre 0.2s var(--lt-mola);
 }
@@ -132,7 +132,7 @@ body.mapa-escuro .ctrl-cidade .ti, body.mapa-escuro .ctrl-linha-tempo .ti { colo
   display: grid; place-items: center; font-size: 16px; cursor: pointer;
 }
 .lt-cal-nav:hover:not(:disabled) { background: color-mix(in srgb, var(--primaria) 8%, transparent); }
-.lt-cal-nav:disabled { color: #c6d3d5; cursor: default; }
+.lt-cal-nav:disabled { color: #d5d7e0; cursor: default; }
 .lt-cal-grade { display: flex; flex-direction: column; gap: 2px; }
 .lt-cal-grade [role="row"] { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .lt-cal-sem span { text-align: center; font-size: 12px; font-weight: 600; color: var(--suave); padding: 2px 0 4px; }
@@ -141,7 +141,7 @@ body.mapa-escuro .ctrl-cidade .ti, body.mapa-escuro .ctrl-linha-tempo .ti { colo
   font: inherit; font-size: 13px; color: var(--texto); cursor: pointer; font-variant-numeric: tabular-nums;
 }
 .lt-cal-d:hover:not(:disabled) { background: color-mix(in srgb, var(--primaria) 8%, transparent); }
-.lt-cal-d:disabled { color: #c6d3d5; cursor: default; }
+.lt-cal-d:disabled { color: #d5d7e0; cursor: default; }
 .lt-cal-d.hoje { font-weight: 700; color: var(--navy); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primaria) 40%, transparent); }
 .lt-cal-d.escolhido, .lt-cal-d.escolhido:hover { background: var(--primaria); color: #fff; box-shadow: none; }
 .lt-cal-atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(143, 160, 164, 0.3); }
@@ -224,11 +224,11 @@ body.compacto .linha-tempo { display: none; }
 .lt-comp {
   --lt-base: 44px;
   position: absolute; right: calc((100% - min(820px, 100% - 32px)) / 2); bottom: calc(var(--lt-base) + var(--lt-alt, 96px) + 14px);
-  z-index: 20; width: min(680px, calc(100vw - 32px));
+  z-index: 20; width: min(680px, calc(calc(100 * var(--vw)) - 32px));
   max-height: max(220px, calc(100% - var(--lt-base) - var(--lt-alt, 96px) - var(--topo-h, 56px) - 48px));
   display: flex; flex-direction: column; overflow: hidden; padding: 12px 14px 14px;
   background: color-mix(in srgb, var(--cartao) 98%, transparent); border: 1px solid rgba(143, 160, 164, 0.35); border-radius: 14px;
-  box-shadow: 0 12px 32px rgba(11, 29, 34, 0.18), 0 2px 6px rgba(11, 29, 34, 0.08);
+  box-shadow: 0 12px 32px rgba(20, 22, 28, 0.18), 0 2px 6px rgba(20, 22, 28, 0.08);
   transform-origin: 85% 100%;
   animation: lt-pop-abre 0.22s var(--lt-mola);
   transition: padding 0.25s var(--lt-suave);
@@ -325,7 +325,7 @@ body.compacto .linha-tempo { display: none; }
 .lt-int-nav.ant { left: 0; }
 .lt-int-nav.prox { right: 0; }
 .lt-int-nav:hover:not(:disabled) { background: color-mix(in srgb, var(--primaria) 8%, transparent); }
-.lt-int-nav:disabled { color: #c6d3d5; cursor: default; }
+.lt-int-nav:disabled { color: #d5d7e0; cursor: default; }
 .lt-int-grade { display: flex; flex-direction: column; gap: 1px; }
 .lt-int-grade [role="row"] { display: grid; grid-template-columns: repeat(7, 1fr); }
 /* Cada dia: a faixa do intervalo é o fundo da célula (contínua de ponta a ponta); as pontas são cheias. */
@@ -336,7 +336,7 @@ body.compacto .linha-tempo { display: none; }
 }
 .lt-int.de-b .lt-int-d { --tinta: var(--navy); --outro: var(--primaria); }
 .lt-int-d:hover:not(:disabled) { background: color-mix(in srgb, var(--tinta) 10%, transparent); border-radius: 8px; }
-.lt-int-d:disabled { color: #c6d3d5; cursor: default; }
+.lt-int-d:disabled { color: #d5d7e0; cursor: default; }
 .lt-int-d.hoje { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 /* O outro período aparece como um traço embaixo, na cor dele. */
 .lt-int-d.no-outro:not(.no-intervalo) { box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--outro) 60%, transparent); }
@@ -379,7 +379,7 @@ body.compacto .linha-tempo { display: none; }
 .lt-comp.lado-a-lado .lt-comp-corpo { margin-top: 8px; }
 /* Períodos novos: as linhas da tabela e das listas entram em cascata. */
 .lt-comp-corpo.entrando tbody tr, .lt-comp-corpo.entrando .lt-comp-listas li {
-  animation: lt-linha-entra 0.32s var(--lt-suave) both; animation-delay: calc(var(--i, 0) * 35ms);
+  animation: lt-linha-entra 0.32s var(--lt-suave) both; animation-delay: min(calc(var(--i, 0) * 30ms), 200ms);
 }
 .lt-comp-barra {
   display: block; height: 3px; margin: 3px 0 0 auto; width: calc(72px * var(--v)); border-radius: 2px; background: currentColor; opacity: 0.5;
@@ -438,9 +438,9 @@ tr.igual .lt-comp-var { color: var(--suave); }
 .lt-comp-nota .ti { color: var(--navy); font-size: 15px; flex: none; }
 /* Tabela em tela larga: o painel vira uma coluna alta à direita, do cabeçalho até a base, com o mapa pintado à vista.
    A barra da linha do tempo, os botões de cima e os controles do mapa abrem espaço (como com uma gaveta). */
-:root { --comp-w: clamp(400px, 34vw, 440px); }
+:root { --comp-w: clamp(400px, calc(34 * var(--vw)), 440px); }
 .lt-comp.lateral {
-  top: calc(20px + var(--topo-h, 56px)); bottom: 12px; right: 12px; width: min(var(--comp-w), calc(100vw - 24px)); max-height: none;
+  top: calc(20px + var(--topo-h, 56px)); bottom: 12px; right: 12px; width: min(var(--comp-w), calc(calc(100 * var(--vw)) - 24px)); max-height: none;
   border-radius: 18px; transform-origin: 100% 50%;
 }
 .lt-comp.lateral .lt-comp-topo { flex-wrap: wrap; row-gap: 8px; }
@@ -509,36 +509,40 @@ body.com-linha-tempo:has(.linha-tempo.com-comparacao) .palco .maplibregl-canvas 
 
 /* ---------- modo telão ---------- */
 /* Escala de TV: o telão é lido a 3 ou 4 metros. Em 1920 px, rótulo ~18 px, texto de apoio ~21 px, título ~52 px.
-   Nada de texto mais apagado que --tv-apoio-cor sobre o cartão escuro. */
+   Nada de texto mais apagado que --tv-apoio-cor sobre o cartão escuro.
+   Identidade v2: o cartão escuro em tinta, de cantos grandes; a urgência é estado (a pílula com a palavra, em
+   caixa alta com espaçamento, que no telão pode); números grandes em peso médio; hora e "em 6 h" em mono;
+   cartão da cidade e destaques na cor do clima; números da abertura em placas pastel. */
 .telao {
-  --tv-rotulo: clamp(15px, 0.95vw, 22px);
-  --tv-apoio: clamp(16px, 1.1vw, 26px);
-  --tv-corpo: clamp(17px, 1.25vw, 28px);
-  --tv-titulo: clamp(28px, 2.7vw, 60px);
-  --tv-num: clamp(26px, 2.5vw, 52px);
-  --tv-texto: #f7fafa;
-  --tv-apoio-cor: #c6d3d5;
-  --tv-suave: #aebdc0;
+  --tv-rotulo: clamp(15px, calc(0.95 * var(--vw)), 22px);
+  --tv-apoio: clamp(16px, calc(1.1 * var(--vw)), 26px);
+  --tv-corpo: clamp(17px, calc(1.25 * var(--vw)), 28px);
+  --tv-titulo: clamp(28px, calc(2.7 * var(--vw)), 60px);
+  --tv-num: clamp(26px, calc(2.5 * var(--vw)), 52px);
+  --tv-texto: #fbfbfd;
+  --tv-apoio-cor: #d5d7e0;
+  --tv-suave: #a3a7b3;
+  --tv-cartao: rgba(20, 22, 28, 0.94);
 }
 body.telao-ativo { overflow: hidden; }
 body.telao-ativo .menu, body.telao-ativo .sob-topo, body.telao-ativo .base-palco, body.telao-ativo .doca,
 body.telao-ativo .topo, body.telao-ativo .dashboard, body.telao-ativo .aviso-novo, body.telao-ativo .gavetas,
 body.telao-ativo .palco .maplibregl-ctrl-bottom-right, body.telao-ativo .palco .maplibregl-ctrl-bottom-left,
 body.telao-ativo .mapa-legenda, body.telao-ativo .linha-tempo { display: none !important; }
-body.telao-ativo .palco { height: 100vh !important; }
+body.telao-ativo .palco { height: calc(100 * var(--vh)) !important; }
 .telao { position: fixed; inset: 0; z-index: 5000; pointer-events: none; }
 .telao[hidden] { display: none; }
 
 /* Marca no alto à esquerda (no lugar do cabeçalho do painel). */
 .telao-marca {
   position: absolute; top: 24px; left: 28px; display: flex; align-items: center; gap: 14px; pointer-events: none;
-  background: rgba(11, 29, 34, 0.82); color: var(--tv-texto); border-radius: 16px; padding: 10px 20px 10px 16px;
+  background: rgba(20, 22, 28, 0.86); color: var(--tv-texto); border-radius: var(--r-pilula); padding: 10px 24px 10px 18px;
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
-.telao-marca img { height: clamp(26px, 1.9vw, 42px); width: auto; }
+.telao-marca img { height: clamp(26px, calc(1.9 * var(--vw)), 42px); width: auto; }
 .telao-marca img[hidden] { display: none; }
 .telao-marca b {
-  font-family: var(--fonte-titulo); font-size: clamp(20px, 1.55vw, 34px); font-weight: 750; letter-spacing: -0.01em;
+  font-family: var(--fonte-titulo); font-size: clamp(20px, calc(1.55 * var(--vw)), 34px); font-weight: 600; letter-spacing: -0.03em;
   padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, 0.2);
 }
 .telao-marca img[hidden] + b { padding-left: 0; border-left: 0; }
@@ -550,61 +554,64 @@ body.telao-ativo .palco { height: 100vh !important; }
 .telao-cartao {
   --cor: #8fa0a4;
   position: absolute; left: 32px; bottom: 32px; pointer-events: auto;
-  width: clamp(440px, 40vw, 820px); max-width: calc(100vw - 64px); max-height: calc(100vh - 150px);
-  background: rgba(11, 29, 34, 0.92); color: var(--tv-texto); border-radius: 22px;
-  padding: clamp(22px, 1.5vw, 32px) clamp(24px, 1.8vw, 38px);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
-  border-left: 8px solid var(--cor); overflow: hidden; animation: telao-entra 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  width: clamp(440px, calc(40 * var(--vw)), 820px); max-width: calc(calc(100 * var(--vw)) - 64px); max-height: calc(calc(100 * var(--vh)) - 150px);
+  background: var(--tv-cartao); color: var(--tv-texto); border-radius: var(--r-xl);
+  padding: clamp(24px, calc(1.7 * var(--vw)), 36px) clamp(26px, calc(1.9 * var(--vw)), 40px);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 40px 80px -24px rgba(0, 0, 0, 0.6), 0 12px 24px -12px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.06); overflow: hidden; animation: telao-entra 0.8s var(--e-sai);
 }
 /* Cartão do alerta: topo (gravidade, secretaria, posição na volta) → título → onde/afetados/motivos → prazo → a seguir. */
 .telao-cartao.critica { --cor: var(--critica); }
 .telao-cartao.alta { --cor: var(--alta); }
 .telao-cartao.media { --cor: var(--media); }
-.telao-cartao.cidade { --cor: var(--ouro); width: auto; max-width: min(760px, calc(100vw - 64px)); }
-.tc-topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.telao-cartao.cidade { --cor: var(--clima); width: auto; max-width: min(760px, calc(calc(100 * var(--vw)) - 64px)); }
+.tc-topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+/* A urgência: pílula na cor do estado, com a palavra (caixa alta espaçada, lida de longe). */
 .tc-sev {
-  font-size: var(--tv-rotulo); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fff;
-  background: var(--cor); border-radius: 999px; padding: 4px 13px;
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: var(--tv-rotulo); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #fff;
+  background: var(--cor); border-radius: var(--r-pilula); padding: 5px 15px;
 }
-.telao-cartao.cidade .tc-sev { color: #0b1d22; }
-.telao-cartao.media .tc-sev { color: #0b1d22; }
-.tc-area { font-size: var(--tv-apoio); color: var(--tv-apoio-cor); font-weight: 600; }
-.tc-fila { margin-left: auto; font-size: var(--tv-rotulo); font-weight: 700; color: var(--tv-apoio-cor); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tc-titulo { display: block; font-size: var(--tv-titulo); line-height: 1.1; font-weight: 750; letter-spacing: -0.01em; }
+.telao-cartao.cidade .tc-sev, .telao-cartao.alta .tc-sev { color: #14161c; }
+.telao-cartao.media .tc-sev { color: #14161c; }
+.tc-area { font-size: var(--tv-apoio); color: var(--tv-apoio-cor); font-weight: 500; }
+.tc-fila { margin-left: auto; font-family: var(--fonte-mono); font-size: var(--tv-rotulo); font-weight: 500; color: var(--tv-apoio-cor); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tc-titulo { display: block; font-size: var(--tv-titulo); line-height: 1.04; font-weight: 600; letter-spacing: -0.04em; text-wrap: balance; }
 .tc-meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px; font-size: var(--tv-corpo); color: var(--tv-apoio-cor); }
 /* Prazo: o número grande diz quanto falta (ou quanto passou); a barra, quanto do prazo já foi usado. */
 .tc-prazo {
   display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 16px; margin-top: 18px;
-  padding: 14px 18px; border-radius: 16px; background: rgba(255, 255, 255, 0.07);
+  padding: 16px 20px; border-radius: var(--r-m); background: rgba(255, 255, 255, 0.07);
 }
-.tc-prazo small { font-size: var(--tv-rotulo); letter-spacing: 0.05em; text-transform: uppercase; color: var(--tv-suave); font-weight: 700; }
-.tc-prazo strong { font-size: var(--tv-num); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--tv-texto); text-align: right; line-height: 1.1; }
-.tc-prazo span { grid-column: 1 / -1; font-size: var(--tv-apoio); color: #fecaca; }
-.tc-prazo-barra { grid-column: 1 / -1; position: relative; height: 8px; margin-top: 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
-.tc-prazo-barra::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--usado); border-radius: inherit; background: #4ade80; }
-.tc-prazo.meio .tc-prazo-barra::after { background: #fbbf24; }
-.tc-prazo.quase .tc-prazo-barra::after { background: #f87171; }
-.tc-prazo.quase strong { color: #fca5a5; }
-.tc-prazo.atrasada { background: rgba(220, 38, 38, 0.24); box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.55); animation: tc-alarme 2s ease-in-out infinite; }
-.tc-prazo.atrasada small, .tc-prazo.atrasada strong { color: #fecaca; }
-.tc-prazo.campo { background: rgba(34, 197, 94, 0.14); grid-template-columns: 1fr; }
-.tc-prazo.campo strong { text-align: left; font-size: clamp(20px, 1.7vw, 36px); color: #bbf7d0; }
-@keyframes tc-alarme { 50% { background: rgba(220, 38, 38, 0.38); } }
-.tc-acao, .tc-pausa { margin-top: 12px; font-size: var(--tv-corpo); font-weight: 700; color: #fde68a; }
+.tc-prazo small { font-size: var(--tv-rotulo); letter-spacing: 0.06em; text-transform: uppercase; color: var(--tv-suave); font-weight: 600; }
+.tc-prazo strong { font-family: var(--fonte-mono); font-size: var(--tv-num); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--tv-texto); text-align: right; line-height: 1.1; }
+.tc-prazo span { grid-column: 1 / -1; font-size: var(--tv-apoio); color: #ffc2c4; }
+/* A barra do prazo em segmentos arredondados (como o Pulso): menta, depois laranja, depois vermelho. */
+.tc-prazo-barra { grid-column: 1 / -1; position: relative; height: 10px; margin-top: 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.tc-prazo-barra::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--usado); border-radius: inherit; background: var(--g-ok); }
+.tc-prazo.meio .tc-prazo-barra::after { background: var(--g-media); }
+.tc-prazo.quase .tc-prazo-barra::after { background: var(--g-alta); }
+.tc-prazo.quase strong { color: #ffc2c4; }
+.tc-prazo.atrasada { background: rgba(229, 72, 77, 0.22); box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.55); animation: tc-alarme 2s ease-in-out infinite; }
+.tc-prazo.atrasada small, .tc-prazo.atrasada strong { color: #ffd6d7; }
+.tc-prazo.campo { background: rgba(47, 191, 148, 0.16); grid-template-columns: 1fr; }
+.tc-prazo.campo strong { text-align: left; font-family: var(--fonte-titulo); font-size: clamp(20px, calc(1.7 * var(--vw)), 36px); color: #b6f0dc; }
+@keyframes tc-alarme { 50% { background: rgba(229, 72, 77, 0.36); } }
+.tc-acao, .tc-pausa { margin-top: 12px; font-size: var(--tv-corpo); font-weight: 600; color: #fde7a6; }
 .tc-seguir {
-  margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.12);
+  margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1);
   font-size: var(--tv-apoio); color: var(--tv-apoio-cor); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.tc-seguir small { font-size: var(--tv-rotulo); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-right: 8px; color: var(--tv-suave); }
+.tc-seguir small { font-size: var(--tv-rotulo); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-right: 8px; color: var(--tv-suave); }
 /* Faixa de ocorrência nova, no alto e no centro, abaixo da marca. Título em até duas linhas. */
 .telao-faixa {
-  position: absolute; top: clamp(96px, 7vw, 130px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(1100px, calc(100vw - 64px));
-  display: flex; align-items: center; gap: 14px; padding: 14px 26px; border-radius: 22px; pointer-events: auto;
+  position: absolute; top: clamp(96px, calc(7 * var(--vw)), 130px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(1100px, calc(calc(100 * var(--vw)) - 64px));
+  display: flex; align-items: center; gap: 14px; padding: 14px 30px 14px 22px; border-radius: var(--r-pilula); pointer-events: auto;
   background: var(--critica); color: #fff; font-size: var(--tv-corpo); line-height: 1.25;
-  box-shadow: 0 16px 40px rgba(220, 38, 38, 0.45); animation: telao-faixa 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--g-alta) 45%, transparent); animation: telao-faixa 0.6s var(--e-mola);
 }
-.telao-faixa.alta { background: var(--alta); box-shadow: 0 16px 40px rgba(194, 65, 12, 0.4); }
-.telao-faixa.media { background: var(--media); color: var(--texto); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25); }
+.telao-faixa.alta { background: var(--g-media); color: #14161c; box-shadow: 0 16px 40px color-mix(in srgb, var(--g-media) 40%, transparent); }
+.telao-faixa.media { background: var(--media); color: #14161c; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25); }
 .telao-faixa[hidden] { display: none; }
 .tf-texto { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .telao-faixa b { text-transform: uppercase; letter-spacing: 0.06em; }
@@ -615,9 +622,9 @@ body.telao-ativo .palco { height: 100vh !important; }
 .telao::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(ellipse 55% 65% at 0% 100%, rgba(11, 29, 34, 0.5), transparent 70%),
-    linear-gradient(to top, rgba(11, 29, 34, 0.38), transparent 36%),
-    linear-gradient(to bottom, rgba(11, 29, 34, 0.3), transparent 18%);
+    radial-gradient(ellipse 55% 65% at 0% 100%, rgba(20, 22, 28, 0.5), transparent 70%),
+    linear-gradient(to top, rgba(20, 22, 28, 0.38), transparent 36%),
+    linear-gradient(to bottom, rgba(20, 22, 28, 0.3), transparent 18%);
 }
 /* Sem mexer no mouse por 3 s: somem os botões e o cursor. */
 body.telao-ocioso, body.telao-ocioso * { cursor: none !important; }
@@ -631,31 +638,33 @@ body.telao-ocioso .telao-botoes { opacity: 0; pointer-events: none; }
 .telao-progresso.andando { animation-play-state: running; }
 .telao-cartao.nova { box-shadow: 0 0 0 4px var(--cor), 0 24px 60px rgba(0, 0, 0, 0.4); }
 @keyframes telao-progresso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes telao-entra { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+/* O cartão entra como a moldura da v2: sobe saindo do desfoque. */
+@keyframes telao-entra { from { opacity: 0; transform: translateY(24px) scale(0.985); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 .telao-canto {
   position: absolute; top: 24px; right: 28px; display: flex; align-items: center; gap: 16px; pointer-events: auto;
-  background: rgba(11, 29, 34, 0.82); color: var(--tv-texto); border-radius: 16px; padding: 12px 20px;
-  font-size: var(--tv-apoio); font-weight: 600; font-variant-numeric: tabular-nums;
+  background: rgba(20, 22, 28, 0.86); color: var(--tv-texto); border-radius: var(--r-pilula); padding: 12px 24px;
+  font-family: var(--fonte-mono); font-size: var(--tv-apoio); font-weight: 500; font-variant-numeric: tabular-nums;
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
-.telao-filtro { font-size: var(--tv-rotulo); font-weight: 700; color: #fde68a; padding-right: 16px; border-right: 1px solid rgba(255, 255, 255, 0.18); }
+.telao-filtro { font-family: var(--fonte-texto); font-size: var(--tv-rotulo); font-weight: 600; color: #fde7a6; padding-right: 16px; border-right: 1px solid rgba(255, 255, 255, 0.18); }
 .telao-filtro[hidden] { display: none; }
-.telao-vivo { display: inline-flex; align-items: center; gap: 8px; color: #fca5a5; font-size: var(--tv-rotulo); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.telao-vivo { display: inline-flex; align-items: center; gap: 8px; color: #ffc2c4; font-family: var(--fonte-texto); font-size: var(--tv-rotulo); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .telao-vivo .ponto { width: 10px; height: 10px; }
 .telao-botoes { position: absolute; right: 28px; bottom: 28px; display: flex; gap: 10px; }
 .telao-sair, .telao-pausar, .telao-ritmo, .telao-tema {
-  pointer-events: auto; opacity: 0.45; transition: opacity 0.2s, background 0.2s;
-  display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; padding: 11px 16px; cursor: pointer;
-  background: rgba(11, 29, 34, 0.86); color: #f7fafa; font: inherit; font-size: 15px;
+  pointer-events: auto; opacity: 0.45; transition: opacity 0.2s, background 0.2s, transform var(--t-micro) var(--e-mola);
+  display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: var(--r-pilula); min-height: 44px; padding: 0 18px; cursor: pointer;
+  background: rgba(20, 22, 28, 0.86); color: #fbfbfd; font: inherit; font-size: 15px;
 }
+.telao-sair:active, .telao-pausar:active, .telao-ritmo:active, .telao-tema:active { transform: scale(0.96); }
 .telao-sair:hover, .telao-sair:focus-visible, .telao-pausar:hover, .telao-pausar:focus-visible,
 .telao-ritmo:hover, .telao-ritmo:focus-visible, .telao-tema:hover, .telao-tema:focus-visible { opacity: 1; }
 .telao-sair kbd, .telao-pausar kbd, .telao-tema kbd { background: rgba(255, 255, 255, 0.15); border: 0; color: #fff; }
 .telao-sair .ti, .telao-pausar .ti, .telao-ritmo .ti, .telao-tema .ti { color: #fff; }
 /* Pausado: o botão fica bem visível (é o jeito de voltar ao movimento). */
-.telao.pausado .telao-pausar { opacity: 1; background: var(--ouro); color: #0b1d22; }
-.telao.pausado .telao-pausar .ti { color: #0b1d22; }
-.telao.pausado .telao-pausar kbd { background: rgba(11, 29, 34, 0.15); color: #0b1d22; }
+.telao.pausado .telao-pausar { opacity: 1; background: #fbfbfd; color: #121418; }
+.telao.pausado .telao-pausar .ti { color: #121418; }
+.telao.pausado .telao-pausar kbd { background: rgba(20, 22, 28, 0.15); color: #121418; }
 @media (max-width: 900px) {
   .telao-demo { display: none; }
   .telao-canto { gap: 10px; padding: 10px 14px; }
@@ -664,23 +673,50 @@ body.telao-ocioso .telao-botoes { opacity: 0; pointer-events: none; }
 /* No telão, o cartão grande já diz o que é: o resumo escuro do pino sairia duplicado. */
 body.telao-ativo .resumo-ml { display: none; }
 
-/* ---------- tela de carregamento (entrada) ---------- */
+/* ---------- tela de carregamento (entrada) ----------
+   Identidade v2: o palco claro (gradiente do clima e as curvas de nível brancas, paradas) e o logo numa
+   moldura que sobe. A mesma cena da saída do login (.en-saida em css/entrar.css). Com fundo
+   próprio da prefeitura (Personalização → Entrada do painel, .vd-fundo-proprio), volta a cor ou a foto com o
+   texto branco e o campo de símbolos. */
 .carregando {
   position: fixed; inset: 0; z-index: 6000; display: grid; place-items: center;
-  background: var(--primaria);
+  background:
+    radial-gradient(60% 70% at 12% 10%, var(--palco-a) 0%, transparent 70%),
+    radial-gradient(55% 60% at 92% 85%, var(--palco-b) 0%, transparent 70%),
+    linear-gradient(180deg, var(--fundo), color-mix(in srgb, var(--fundo) 95%, #14161c));
   transition: opacity 0.5s ease, visibility 0.5s;
 }
+.carregando.vd-fundo-proprio { background: var(--primaria); }
+.carregando:not(.vd-fundo-proprio)::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--curvas-op, 0.75);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 1000' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='white' stroke-width='1.2'%3E%3Cpath vector-effect='non-scaling-stroke' d='M-40 760 C220 640 360 820 620 700 S1040 520 1480 640'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M-40 820 C240 700 400 880 660 760 S1080 590 1480 700'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M-40 180 C200 260 420 80 700 170 S1160 300 1480 120'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M-40 120 C220 200 460 20 740 110 S1180 240 1480 60'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+[data-tema="escuro"] .carregando { --curvas-op: 0.08; }
+/* O campo de símbolos da v1 fica só com o fundo próprio; no palco, o grafismo são as curvas. */
+.carregando:not(.vd-fundo-proprio) .carregando-campo { display: none; }
 .carregando.saindo { opacity: 0; visibility: hidden; pointer-events: none; }
-.carregando-caixa { display: flex; flex-direction: column; align-items: center; gap: 10px; color: #dde5e6; text-align: center; padding: 24px; }
-.carregando-caixa b { font-size: 24px; font-weight: 700; color: #fff; letter-spacing: 0.01em; }
-.carregando-caixa span { font-size: 14px; color: #c6d3d5; }
+.carregando-caixa { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--texto-2); text-align: center; padding: 40px 56px; min-width: 300px;
+  background: var(--moldura); border-radius: var(--r-xl); box-shadow: var(--sombra-palco); border: 1px solid color-mix(in srgb, var(--cartao) 70%, transparent); }
+.carregando-caixa b { font-size: 24px; font-weight: 600; color: var(--titulo); letter-spacing: -0.03em; }
+.carregando-caixa span { font-size: 14px; color: var(--suave); }
+/* Sobre a cor ou a foto da prefeitura, a caixa de antes (escura; css/personalizar.css) e o texto branco. */
+.carregando.vd-fundo-proprio .carregando-caixa { min-width: 0; box-shadow: none; border: 0; color: #e7e8ee; }
+.carregando.vd-fundo-proprio .carregando-caixa b { color: #fff; }
+.carregando.vd-fundo-proprio .carregando-caixa span { color: #d5d7e0; }
+/* O logo da marca na versão para fundo claro (o index.html traz a versão para fundo escuro, que vale no fundo próprio). */
+.carregando:not(.vd-fundo-proprio) .carregando-logo:not(.logo-propria) { content: url("../identidade-visual/logo/svg/vertical-claro.svg"); }
+/* Noturno: volta a versão do index.html (para fundo escuro). */
+[data-tema="escuro"] .carregando:not(.vd-fundo-proprio) .carregando-logo:not(.logo-propria) { content: normal; }
+/* Um movimento só: a moldura sobe (não repete quando a mesma cena já veio do login). As curvas ficam paradas: a
+   máscara que as desenhava repintava a tela inteira a cada quadro enquanto o painel montava (1º/12). */
+@media (prefers-reduced-motion: no-preference) {
+  .carregando:not(.vem-do-login) .carregando-caixa { animation: ga-moldura 900ms var(--e-sai) both; }
+}
 .carregando-anel {
   position: relative; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 6px;
   background: rgba(255, 255, 255, 0.08);
 }
 .carregando-anel::before {
   content: ''; position: absolute; inset: -4px; border-radius: 50%;
-  border: 3px solid rgba(0, 128, 128, 0.2); border-top-color: var(--ouro);
+  border: 3px solid rgba(91, 124, 250, 0.2); border-top-color: var(--ouro);
   animation: carregando-gira 0.9s linear infinite;
 }
 .carregando-anel .ti { font-size: 32px; color: var(--ouro); }

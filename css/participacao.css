@@ -1,0 +1,48 @@
+/* Tela Participação do painel (js/tela-participacao.js, classes pt2-: pt- já é da transparência do portal).
+   Usa os tokens de identidade-visual/tokens.css. */
+#tela-participacao .sec-topo h2 .ti { color: var(--acao); }
+.pt2-sub { color: var(--suave); margin: 4px 0 0; max-width: 70ch; }
+.pt2-numeros { list-style: none; margin: 16px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.pt2-numeros li { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--borda); border-radius: var(--raio-cartao, 14px); background: var(--cartao); }
+.pt2-numeros b { font-family: var(--fonte-titulo); font-size: 24px; color: var(--titulo); }
+.pt2-numeros span { color: var(--suave); font-size: 13px; }
+.pt2-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; align-items: start; }
+@media (max-width: 900px) { .pt2-corpo { grid-template-columns: 1fr; } .pt2-lado { order: -1; } }
+.pt2-lista ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pt2-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; text-align: left; border: 1px solid var(--borda); border-radius: 12px; background: var(--sup-2); color: var(--texto); font: inherit; cursor: pointer; }
+.pt2-item:hover, .pt2-item.atual { border-color: var(--acao); }
+.pt2-item.atual { background: var(--cartao); box-shadow: 0 0 0 1px var(--acao) inset; }
+.pt2-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pt2-item-txt small { color: var(--suave); }
+.pt2-sit { flex: none; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--sup-3); color: var(--titulo); }
+.pt2-sit.aberto { background: var(--positivo-fundo); color: var(--positivo); }
+.pt2-sit.em_breve { background: var(--andamento-fundo); color: var(--andamento); }
+.pt2-vazio { color: var(--suave); display: flex; gap: 8px; align-items: center; }
+.pt2-ficha { display: flex; flex-direction: column; gap: 10px; }
+.pt2-ficha h3 { margin: 0; font-family: var(--fonte-titulo); color: var(--titulo); }
+.pt2-ficha h4 { margin: 8px 0 4px; display: flex; gap: 6px; align-items: center; }
+.pt2-tipo, .pt2-meta { margin: 0; color: var(--suave); }
+.pt2-tipo { font-weight: 700; }
+.pt2-frase { margin: 0; font-weight: 700; color: var(--titulo); }
+.pt2-res { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pt2-res li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'rot pct n' 'barra barra barra'; gap: 3px 10px; align-items: center; }
+.pt2-res li > span:first-child { grid-area: rot; }
+.pt2-res b { grid-area: pct; }
+.pt2-res small { grid-area: n; color: var(--suave); }
+.pt2-barra { grid-area: barra; height: 8px; border-radius: 999px; background: var(--sup-3); overflow: hidden; }
+.pt2-barra span { display: block; height: 100%; background: var(--acao); border-radius: 999px; }
+.pt2-coms ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pt2-coms li { padding: 8px 10px; background: var(--sup-2); border-radius: 10px; }
+.pt2-coms small, .pt2-dica { color: var(--suave); font-size: 13px; }
+.pt2-dica { margin: 0; display: flex; gap: 6px; align-items: center; }
+.pt2-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.pt2-erro { margin: 0; color: var(--critica); font-weight: 600; }
+.pt2-erro:empty { display: none; }
+.pt2-form { display: flex; flex-direction: column; gap: 10px; }
+.pt2-form h3 { margin: 0; display: flex; gap: 6px; align-items: center; color: var(--titulo); }
+.pt2-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.pt2-form input, .pt2-form textarea, .pt2-form select { font: inherit; font-weight: 400; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; }
+.pt2-linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.pt2-tipos { display: flex; flex-wrap: wrap; gap: 6px; }
+.pt2-tipos button { border: 1px solid var(--borda); border-radius: 999px; padding: 6px 12px; background: var(--cartao); color: var(--texto); font: inherit; cursor: pointer; }
+.pt2-tipos button[aria-pressed='true'] { background: var(--acao); color: var(--sobre-acao); border-color: var(--acao); }

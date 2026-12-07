@@ -66,7 +66,7 @@
 .selo-crise {
   display: inline-block; vertical-align: 1px; margin-right: 2px; padding: 0 6px; border-radius: 999px;
   background: var(--critica-fundo); color: var(--critica-texto); border: 1px solid var(--critica-borda);
-  font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; line-height: 16px;
+  font-size: 10.5px; font-weight: 700; line-height: 16px;
 }
 .alertas-grupo.g-crise { color: var(--critica-texto); }
 .alertas-grupo.g-crise b { background: var(--critica-fundo); color: var(--critica-texto); }
@@ -110,3 +110,44 @@
 /* O "·" da linha de contexto não entra no selo: dentro do botão ele viraria parte da pílula. */
 .topo-contexto > .crise-chip::before { content: none; }
 .topo-contexto > .crise-chip { margin-left: 2px; }
+
+/* =====================================================================================================
+   Identidade v2 (aplicacao-v2.md, seção 6): a faixa da crise no cabeçalho é a mesma faixa escura da sala, em
+   pílula. O rótulo ("Crise", "Prontidão") vai numa pílula com a bolinha da gravidade: estado com palavra.
+   ===================================================================================================== */
+.crise-faixa {
+  --cf-sobre: color-mix(in srgb, #fff 70%, transparent);
+  --cf-brilho: var(--c-tensa); /* o coral do clima "tensa", nunca a cor da gravidade */
+  position: relative; overflow: hidden;
+  padding: 6px 6px 6px 8px; border-radius: var(--r-l); border: 0;
+  background: var(--cartao-escuro); color: #fff;
+}
+.crise-faixa::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(50% 160% at 0% 50%, color-mix(in srgb, var(--cf-brilho) 40%, transparent), transparent 65%);
+  animation: cf-respira var(--respira, 3.2s) ease-in-out infinite;
+}
+.crise-faixa[data-nivel="prontidao"] { --cf-brilho: var(--c-normal); }
+.crise-faixa > * { position: relative; }
+@keyframes cf-respira { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.crise-faixa .cf-ic { background: color-mix(in srgb, #fff 12%, transparent); color: #fff; }
+.crise-faixa .cf-rotulo { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--r-pilula); background: #fff; color: #14161c; font-size: 12px; }
+.crise-faixa .cf-rotulo::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--cf-cor); flex: none; }
+.crise-faixa .cf-partes { color: var(--cf-sobre); }
+.crise-faixa .cf-partes > span + span::before { color: var(--cf-sobre); }
+.crise-faixa .cf-atrasadas { color: #fff; }
+.crise-faixa .cf-botao { height: 32px; padding: 0 14px; border: 0; background: color-mix(in srgb, #fff 12%, transparent); color: #fff; }
+.crise-faixa .cf-botao:hover { background: color-mix(in srgb, #fff 20%, transparent); }
+.crise-faixa .cf-principal { background: #fff; color: #14161c; }
+.crise-faixa .cf-principal:hover { background: color-mix(in srgb, #fff 88%, var(--cf-brilho)); filter: none; }
+.crise-faixa[data-sev="media"] .cf-principal, .crise-faixa[data-sev="baixa"] .cf-principal { color: #14161c; }
+.crise-faixa .cf-fixar[aria-pressed="true"] { background: color-mix(in srgb, #fff 24%, transparent); }
+.crise-faixa .cf-soltar { color: #fff; }
+.crise-faixa .cf-soltar:hover { background: color-mix(in srgb, #fff 16%, transparent); }
+.crise-faixa :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+:is(.cf-botao, .cf-soltar):active { transform: scale(.96); }
+.crise-faixa.cf-entrando { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .crise-faixa::before { animation: none; }
+  :is(.cf-botao, .cf-soltar):active { transform: none; }
+}

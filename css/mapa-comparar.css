@@ -30,7 +30,7 @@
 }
 .cmp-lado { position: relative; min-width: 0; min-height: 0; }
 .cmp-mapa { position: absolute; inset: 0; background: #edf2f2; }
-body.mapa-escuro .cmp-mapa { background: #0b1d22; }
+body.mapa-escuro .cmp-mapa { background: #121418; }
 
 /* Cabeçalho de cada mapa: o período, nos cantos de fora (o meio é da legenda). */
 .cmp-cab {

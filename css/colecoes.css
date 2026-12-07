@@ -1,0 +1,173 @@
+/* Golden Atlas v2 · coleções e peças comuns das telas (identidade-visual/aplicacao-v2.md, seção 6)
+   Tabela, cartão, lista e quadro; folha de detalhe à direita; barra de ações em lote; placar que filtra; controle
+   segmentado com indicador que desliza; interruptor; dica preta; barra de progresso com o esperado e a previsão.
+   Classes com o prefixo v2- (não colidem com as antigas). A forma escolhida em cada tela fica por pessoa:
+   GC.formaDaTela(tela, padrão) / GC.usoPainel.salvarForma (js/uso.js). JS dos controles em js/pecas-v2.js. */
+
+/* ---------- controle segmentado ---------- */
+.v2-seg { position: relative; display: inline-flex; padding: 4px; gap: 2px; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--r-pilula); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.v2-seg::-webkit-scrollbar { display: none; }
+.v2-seg button { position: relative; z-index: 1; border: 0; background: none; cursor: pointer; padding: 8px 14px; border-radius: var(--r-pilula); font-size: 13px; font-weight: 600; color: var(--suave); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; transition: color var(--t-media) var(--e-sai); }
+.v2-seg button:hover { color: var(--texto); }
+.v2-seg button[aria-pressed="true"], .v2-seg button[aria-checked="true"], .v2-seg button[aria-selected="true"] { color: var(--sobre-acao); }
+.v2-seg-ind { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; border-radius: var(--r-pilula); background: var(--acao); transition: transform var(--t-longa) var(--e-mola), width var(--t-longa) var(--e-mola); }
+/* Sem JS (ou antes de medir): o próprio botão ligado pinta o fundo. */
+.v2-seg:not(.v2-seg-pronto) button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { background: var(--acao); }
+.v2-seg.p button { padding: 6px 12px; font-size: 12px; }
+
+/* ---------- interruptor ---------- */
+.v2-chave { position: relative; width: 44px; height: 26px; border-radius: var(--r-pilula); background: var(--borda-forte); border: 0; cursor: pointer; flex: none; padding: 0; transition: background var(--t-media); }
+.v2-chave::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(20, 22, 28, .25); transition: transform var(--t-media) var(--e-mola); }
+.v2-chave[aria-checked="true"], .v2-chave[aria-pressed="true"] { background: var(--acao); }
+.v2-chave[aria-checked="true"]::after, .v2-chave[aria-pressed="true"]::after { transform: translateX(18px); background: var(--sobre-acao); }
+
+/* ---------- dica preta que segue ---------- */
+.v2-dica { position: absolute; pointer-events: none; padding: 8px 12px; border-radius: 12px; background: var(--cartao-escuro); color: #fff; font-size: 12px; line-height: 1.35; box-shadow: var(--sombra-2); opacity: 0; z-index: 20;
+  transform: translate(-50%, calc(-100% - 8px)) scale(.96); transition: opacity var(--t-micro), transform var(--t-micro) var(--e-sai); white-space: nowrap; }
+.v2-dica.vis { opacity: 1; transform: translate(-50%, calc(-100% - 12px)); }
+.v2-dica b { display: block; font-weight: 600; }
+.v2-dica .mono { color: #b8bcc8; }
+
+/* ---------- barra de ferramentas da coleção ("Mostrar como") ---------- */
+.v2-barra-col { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.v2-barra-col .dir { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.v2-como { display: inline-flex; align-items: center; gap: 8px; }
+.v2-como .rot { font-size: 12px; color: var(--suave); font-weight: 500; }
+.v2-vista { animation: v2-troca-vista .45s var(--e-sai); }
+@keyframes v2-troca-vista { from { opacity: 0; transform: translateY(8px) scale(.995); } to { opacity: 1; transform: none; } }
+
+/* ---------- tabela ---------- */
+.v2-tbl-caixa { border-radius: var(--r-m); border: 1px solid var(--borda); overflow: auto; background: var(--cartao); }
+.v2-tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+.v2-tbl th { position: sticky; top: 0; z-index: 1; background: var(--sup-2); text-align: left; font-size: 12px; font-weight: 600; color: var(--suave); padding: 12px 14px; border-bottom: 1px solid var(--borda); white-space: nowrap; }
+.v2-tbl th button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.v2-tbl th button:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; border-radius: 4px; }
+.v2-tbl th[aria-sort] { color: var(--texto); }
+.v2-tbl th .ti { opacity: .6; transition: transform var(--t-media); }
+.v2-tbl th[aria-sort="ascending"] .ti { transform: rotate(180deg); }
+.v2-tbl td { padding: 12px 14px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
+.v2-tbl tbody tr { transition: background var(--t-micro); }
+.v2-tbl tbody tr[data-abrir] { cursor: pointer; }
+.v2-tbl tbody tr:hover { background: var(--sup-2); }
+.v2-tbl tbody tr.sel { background: var(--ia-fundo); }
+.v2-tbl tbody tr:last-child td { border-bottom: 0; }
+.v2-tbl .grupo-linha td { background: var(--fundo); font-size: 12px; font-weight: 600; color: var(--texto-2); padding: 8px 14px; cursor: default; }
+.v2-tbl .t b { display: block; font-weight: 600; }
+.v2-tbl .t small { color: var(--suave); font-size: 12px; }
+.v2-tbl td.n, .v2-tbl th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.v2-tbl tr.filho td.t { padding-left: 30px; }
+.v2-caixa-sel { width: 20px; height: 20px; border-radius: 7px; border: 1.5px solid var(--borda-forte); background: var(--cartao); display: grid; place-items: center; cursor: pointer; color: var(--sobre-acao); padding: 0; transition: background var(--t-micro), border-color var(--t-micro), transform var(--t-micro) var(--e-mola); }
+.v2-caixa-sel[aria-checked="true"] { background: var(--acao); border-color: var(--acao); }
+.v2-caixa-sel:active { transform: scale(.9); }
+.v2-caixa-sel .ti { font-size: 13px; opacity: 0; transition: opacity var(--t-micro); }
+.v2-caixa-sel[aria-checked="true"] .ti { opacity: 1; }
+
+/* ---------- barras: progresso, esperado e previsão ---------- */
+.v2-prog { position: relative; height: 8px; border-radius: var(--r-pilula); background: var(--nevoa); min-width: 90px; }
+.v2-prog > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--r-pilula); background: var(--acao); transition: width .9s var(--e-sai); }
+.v2-prog .esp { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--texto); }
+.v2-prog .prev { position: absolute; top: 0; bottom: 0; border-radius: var(--r-pilula); background: repeating-linear-gradient(45deg, var(--apagado) 0 2px, transparent 2px 4px); opacity: .8; }
+
+/* ---------- situação e urgência (estado: bolinha + palavra) ---------- */
+.v2-sit { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: var(--r-pilula); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.v2-sit i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.v2-sit.ok { background: var(--menta); color: #0d4a39; }
+.v2-sit.atencao { background: #fdeedd; color: #8a3f0a; }
+.v2-sit.critico { background: #fde0de; color: #9b1c1f; }
+.v2-sit.feito { background: var(--nevoa); color: var(--texto-2); }
+.v2-sit.ia { background: var(--maia-s); color: #4b34c9; }
+.v2-sit.andando { background: var(--ceu); color: #23408f; }
+/* No escuro o fundo também escurece (antes ficava o pastel claro com o texto claro por cima). */
+[data-tema="escuro"] .v2-sit.atencao { background: var(--alta-fundo); } [data-tema="escuro"] .v2-sit.critico { background: var(--critica-fundo); }
+[data-tema="escuro"] .v2-sit.ok { color: var(--positivo); } [data-tema="escuro"] .v2-sit.atencao { color: var(--alta-texto); }
+[data-tema="escuro"] .v2-sit.critico { color: var(--critica-texto); } [data-tema="escuro"] .v2-sit.ia { color: var(--ia); } [data-tema="escuro"] .v2-sit.andando { color: var(--andamento); }
+.v2-urg { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.v2-urg i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.v2-urg.critica i { background: var(--g-alta); } .v2-urg.alta i { background: var(--g-media); } .v2-urg.media i { background: var(--g-baixa); box-shadow: inset 0 0 0 1px rgba(20, 22, 28, .25); }
+
+/* ---------- cartões de coleção ---------- */
+.v2-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.v2-cc { position: relative; background: var(--cartao); border-radius: 24px; padding: 16px; border: 1px solid var(--borda); box-shadow: var(--sombra-1); display: flex; flex-direction: column; gap: 10px; cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%;
+  transition: transform var(--t-media) var(--e-sai), box-shadow var(--t-media); animation: ga-entra .55s var(--e-sai) both; animation-delay: calc(min(var(--i, 0), 8) * 70ms); }
+.v2-cc:hover { transform: translateY(-3px); box-shadow: var(--sombra-2); }
+.v2-cc.sel { box-shadow: 0 0 0 2px var(--acao), var(--sombra-2); }
+.v2-cc-topo { display: flex; align-items: center; gap: 8px; }
+.v2-cc-topo .dir { margin-left: auto; }
+.v2-cc h4 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; padding-right: 34px; }
+.v2-cc .meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--suave); flex-wrap: wrap; }
+.v2-cc .meta span { display: inline-flex; align-items: center; gap: 4px; }
+.v2-cc .grande { font-size: 30px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.v2-cc .ir { position: absolute; right: -2px; bottom: -2px; width: 42px; height: 42px; border-radius: 50%; background: var(--acao); color: var(--sobre-acao); display: grid; place-items: center; box-shadow: 0 0 0 6px var(--moldura); transition: transform var(--t-media) var(--e-mola); }
+.v2-cc:hover .ir { transform: rotate(-45deg); }
+.v2-qd { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--fundo); }
+
+/* ---------- lista ---------- */
+.v2-lst { display: grid; gap: 6px; }
+.v2-lst-g { font-size: 12px; font-weight: 600; color: var(--suave); padding: 12px 6px 4px; display: flex; align-items: center; gap: 8px; }
+.v2-lst-i { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 18px; background: var(--cartao); border: 1px solid var(--borda); cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%;
+  transition: background var(--t-micro), transform var(--t-micro) var(--e-sai), box-shadow var(--t-micro); animation: ga-entra .45s var(--e-sai) both; }
+.v2-lst-i:hover { box-shadow: var(--sombra-1); transform: translateX(2px); }
+.v2-lst-i.sel { box-shadow: 0 0 0 2px var(--acao); }
+.v2-lst-i b { font-size: 14px; font-weight: 600; display: block; }
+.v2-lst-i small { font-size: 12px; color: var(--suave); }
+.v2-lst-i .dir { display: flex; align-items: center; gap: 10px; }
+
+/* ---------- quadro (colunas que se arrastam) ---------- */
+.v2-quadro { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(220px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+.v2-coluna { background: var(--fundo); border-radius: 22px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 220px; transition: background var(--t-micro); }
+.v2-coluna.sobre-alvo { background: var(--sup-3); }
+.v2-coluna-t { display: flex; align-items: center; gap: 8px; padding: 4px 6px 6px; font-size: 13px; font-weight: 600; }
+.v2-coluna-t .n { min-width: 22px; height: 22px; border-radius: var(--r-pilula); background: var(--cartao); display: grid; place-items: center; font-size: 11.5px; padding: 0 6px; }
+.v2-coluna .v2-cc { box-shadow: var(--sombra-1); border-color: transparent; padding: 12px; border-radius: 18px; gap: 8px; cursor: grab; }
+.v2-coluna .v2-cc:active { cursor: grabbing; }
+.v2-coluna .v2-cc.arrastando { opacity: .4; }
+
+/* ---------- folha lateral (detalhe) ---------- */
+.v2-folha-fundo { position: fixed; inset: 0; z-index: 2400; background: rgba(20, 22, 28, .18); opacity: 0; pointer-events: none; transition: opacity .3s; }
+.v2-folha-fundo.vis { opacity: 1; pointer-events: auto; }
+.v2-folha { position: fixed; z-index: 2401; top: 14px; right: 14px; bottom: 14px; width: min(460px, calc(calc(100 * var(--vw)) - 28px)); background: var(--cartao); border-radius: var(--r-l); box-shadow: var(--sombra-3); display: flex; flex-direction: column; overflow: hidden; transform: translateX(calc(100% + 30px)); transition: transform .55s var(--e-sai); visibility: hidden; }
+.v2-folha.vis { transform: none; visibility: visible; }
+.v2-folha-cab { padding: 20px 20px 14px; position: relative; }
+.v2-folha-cab .fechar { position: absolute; right: 16px; top: 16px; }
+.v2-folha-cab h3 { margin: 10px 0 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; padding-right: 48px; }
+.v2-folha-cab .sub { font-size: 13px; color: var(--suave); }
+.v2-folha-corpo { flex: 1; overflow-y: auto; padding: 0 20px 16px; display: grid; gap: 14px; align-content: start; }
+.v2-folha-pe { padding: 14px 20px 18px; border-top: 1px solid var(--borda); display: flex; gap: 8px; flex-wrap: wrap; }
+.v2-folha-pe > * { flex: 1; justify-content: center; }
+.v2-kv { width: 100%; border-collapse: collapse; font-size: 13px; }
+.v2-kv td { padding: 9px 0; border-bottom: 1px solid var(--borda); }
+.v2-kv td:last-child { text-align: right; font-weight: 600; }
+
+/* ---------- ações em lote ---------- */
+.v2-lote { position: fixed; z-index: 2300; left: 50%; bottom: 22px; translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 18px; border-radius: var(--r-pilula); background: var(--acao); color: var(--sobre-acao); box-shadow: var(--sombra-3);
+  transform: translateY(160%); transition: transform .5s var(--e-mola); max-width: calc(calc(100 * var(--vw)) - 24px); }
+.v2-lote.vis { transform: none; }
+.v2-lote b { font-size: 13.5px; margin-right: 6px; white-space: nowrap; }
+.v2-lote button { height: 38px; padding: 0 14px; border-radius: var(--r-pilula); border: 0; background: color-mix(in srgb, var(--sobre-acao) 10%, transparent); color: var(--sobre-acao); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; transition: background var(--t-micro); }
+.v2-lote button:hover { background: color-mix(in srgb, var(--sobre-acao) 18%, transparent); }
+.v2-lote button.pri { background: var(--sobre-acao); color: var(--acao); }
+
+/* ---------- placar que filtra (placas pastel) ---------- */
+.v2-placar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.v2-pl { position: relative; border: 0; border-radius: 24px; padding: 16px; text-align: left; cursor: pointer; min-height: 112px; display: flex; flex-direction: column; color: #14161c; font: inherit; background: var(--nevoa);
+  transition: transform var(--t-media) var(--e-sai), outline-color var(--t-micro); outline: 2px solid transparent; outline-offset: 3px; }
+.v2-pl:hover { transform: translateY(-2px); }
+.v2-pl[aria-pressed="true"] { outline-color: var(--texto); }
+.v2-pl small { font-size: 13px; font-weight: 600; }
+.v2-pl b { margin-top: auto; font-size: 36px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.v2-pl .tend { position: absolute; right: 14px; top: 14px; background: rgba(255, 255, 255, .7); }
+.v2-pl.pessego { background: var(--pessego); } .v2-pl.ceu { background: var(--ceu); } .v2-pl.lavanda { background: var(--lavanda); }
+.v2-pl.menta { background: var(--menta); } .v2-pl.lima { background: var(--lima); }
+[data-tema="escuro"] .v2-pl { color: var(--texto); }
+
+@media (max-width: 760px) {
+  .v2-placar { grid-template-columns: 1fr 1fr; }
+  .v2-barra-col .dir { margin-left: 0; }
+  .v2-lote { left: 12px; right: 12px; translate: none; overflow-x: auto; }
+  .v2-tbl .so-largo { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2-vista, .v2-cc, .v2-lst-i { animation: none; }
+  .v2-seg-ind, .v2-chave::after, .v2-folha, .v2-lote, .v2-cc .ir { transition: none; }
+  .v2-cc:hover, .v2-lst-i:hover, .v2-pl:hover { transform: none; }
+}

@@ -1,7 +1,7 @@
 /* Acabamento premium do painel (index.html)
    Carregado depois de css/cabecalho.css e antes de css/indicadores-premium.css (que refina a gaveta
    de Indicadores). Tokens de elevação em identidade-visual/tokens.css (--elev-*, --sup-tile, --raio-*).
-   Regras da casa: menos borda e mais material; quatro níveis de elevação; números em Sora;
+   Regras da casa: menos borda e mais material; quatro níveis de elevação; números em peso médio, tabulares;
    situação num filete curto, nunca uma borda grossa; um destaque cheio por bloco. */
 
 /* ---------- elevação: as sombras antigas passam a ser os níveis novos ---------- */
@@ -24,8 +24,9 @@
 
 /* ---------- títulos ---------- */
 .sec-topo h2, .gaveta-cab h2, .w-modal-cab h2, .ind-ficha-cab h3 { font-family: var(--fonte-titulo); font-weight: 600; letter-spacing: -0.02em; }
-.sec-topo h2 { font-size: 21px; }
-.sec-topo p { line-height: 1.45; }
+/* Título e subtítulo de toda tela: passos da escala (tokens.css). Sem aperto de letra abaixo de 32px. */
+.sec-topo h2 { font-size: var(--tx-titulo); line-height: var(--lh-titulo); letter-spacing: normal; }
+.sec-topo p { font-size: var(--tx-2); line-height: var(--lh-texto); }
 .gaveta-cab h2 { font-size: 17px; }
 
 /* ---------- telas sobre o mapa e gavetas ---------- */
@@ -43,28 +44,28 @@
 .w-modal { border-radius: var(--raio-painel); box-shadow: var(--elev-3); }
 .w-modal-cab { border-bottom-color: var(--divisor); padding: 16px 20px; }
 dialog::backdrop { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.w-modal::backdrop { background: rgba(11, 29, 34, 0.38); }
+.w-modal::backdrop { background: rgba(20, 22, 28, 0.38); }
 
 /* ---------- botões ---------- */
 .btn-sec, .toggle {
   border-color: color-mix(in srgb, var(--borda-forte) 65%, transparent);
   border-radius: 9px;
-  box-shadow: 0 1px 2px rgba(15, 76, 92, 0.06);
+  box-shadow: 0 1px 2px rgba(20, 22, 28, 0.06);
   transition: background-color var(--dur-micro) var(--ease-sai), border-color var(--dur-micro) var(--ease-sai), box-shadow var(--dur-micro) var(--ease-sai), transform var(--dur-micro) var(--ease-sai);
 }
-.btn-sec:hover, .toggle:hover { border-color: var(--borda-forte); box-shadow: 0 2px 6px -2px rgba(15, 76, 92, 0.16); }
+.btn-sec:hover, .toggle:hover { border-color: var(--borda-forte); box-shadow: 0 2px 6px -2px rgba(20, 22, 28, 0.16); }
 .btn-sec:active, .toggle:active { transform: translateY(1px); box-shadow: none; }
 [data-tema="escuro"] .btn-sec, [data-tema="escuro"] .toggle { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); }
 
 /* O botão cheio: brilho de cima e sombra na cor da ação */
 .btn-primario, .btn-sec.principal {
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 60%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(15, 76, 92, 0.2), 0 6px 14px -6px color-mix(in srgb, var(--acao) 70%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(20, 22, 28, 0.2), 0 6px 14px -6px color-mix(in srgb, var(--acao) 70%, transparent);
   border-radius: 9px;
   transition: background-color var(--dur-micro) var(--ease-sai), box-shadow var(--dur-micro) var(--ease-sai), transform var(--dur-micro) var(--ease-sai);
 }
 .btn-primario:hover:not(:disabled), .btn-sec.principal:hover:not(:disabled) {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 4px rgba(15, 76, 92, 0.2), 0 10px 20px -8px color-mix(in srgb, var(--acao) 80%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 4px rgba(20, 22, 28, 0.2), 0 10px 20px -8px color-mix(in srgb, var(--acao) 80%, transparent);
 }
 .btn-primario:active:not(:disabled), .btn-sec.principal:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15); }
 .btn-primario:disabled { background-image: none; box-shadow: none; }
@@ -73,7 +74,7 @@ dialog::backdrop { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px
 }
 
 .btn-vidro { border-color: color-mix(in srgb, var(--borda-forte) 55%, transparent); }
-.btn-vidro:hover { border-color: var(--borda-forte); box-shadow: 0 2px 6px -2px rgba(15, 76, 92, 0.16); }
+.btn-vidro:hover { border-color: var(--borda-forte); box-shadow: 0 2px 6px -2px rgba(20, 22, 28, 0.16); }
 .btn-vidro.ativo, .doca-btn.ativo, .doca-btn[aria-expanded="true"] {
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 60%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px -4px color-mix(in srgb, var(--primaria) 60%, transparent);
@@ -113,26 +114,15 @@ dialog::backdrop { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px
 .rel-doc { border-radius: var(--raio-cartao); }
 
 /* ---------- tabelas ---------- */
-.sec-tabela th { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--suave); }
+.sec-tabela th { font-size: 11px; font-weight: 600; color: var(--suave); }
 .sec-tabela td { border-top-color: var(--divisor); }
 .sec-tabela tbody tr { transition: background-color var(--dur-micro) var(--ease-sai); }
 .sec-tabela tbody tr:hover { background-color: color-mix(in srgb, var(--acao) 4%, transparent); }
 
 /* ---------- cascata de entrada (js/movimento.js) ----------
    Até 6 itens com 40 ms de passo (--cascata-passo); o resto entra junto com o sexto. */
-.ga-cascata { animation: ga-sobe var(--dur-longa) var(--ease-sai) both; animation-delay: calc(var(--i, 0) * var(--cascata-passo)); }
+.ga-cascata { animation: ga-sobe var(--dur-longa) var(--ease-sai) both; animation-delay: min(calc(var(--i, 0) * var(--cascata-passo)), 200ms); }
 @media (prefers-reduced-motion: reduce) { .ga-cascata { animation: none; } }
-
-/* ---------- brilho que segue o mouse (js/movimento.js grava --mx/--my) ----------
-   Só com mouse e no hover. Os cartões escolhidos têm fundo liso: o brilho é uma camada de imagem por cima. */
-@media (hover: hover) and (pointer: fine) {
-  :is(.widget, .ind-cartao, .rel-numero, .alr-kpi):hover {
-    background-image: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--acao) 8%, transparent), transparent 45%);
-  }
-  [data-tema="escuro"] :is(.widget, .ind-cartao, .rel-numero, .alr-kpi):hover {
-    background-image: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--acao) 14%, transparent), transparent 45%);
-  }
-}
 
 /* ---------- troca de tela com View Transitions (js/app/telas.js) ----------
    O painel das telas tem nome próprio: o que sai encolhe e some, o que entra sobe e aparece; o resto
@@ -144,6 +134,37 @@ html.vt-tela .sobre, .sobre.ja-entrou { animation: none; }
 ::view-transition-group(tela-sobre) { animation-duration: var(--dur-media); animation-timing-function: var(--ease-move); }
 ::view-transition-old(tela-sobre) { animation: vt-tela-sai var(--dur-curta) var(--ease-entra) both; }
 ::view-transition-new(tela-sobre) { animation: vt-tela-entra var(--dur-media) var(--ease-sai) both; }
+/* O menu fica parado e por cima. Sem nome próprio ele ia no retrato da página (root), que fica embaixo do
+   tela-sobre; no Início o #sobre cobre a tela inteira com fundo opaco (css/inicio-base.css) e o menu sumia
+   até a transição acabar. Com nome, ele sobe para a camada da transição, acima do #sobre (está acima dele na
+   página), e troca o item aceso direto, sem esmaecer. */
+html.vt-tela #menu { view-transition-name: trilho; }
+::view-transition-group(trilho) { animation: none; }
+::view-transition-old(trilho) { display: none; }
+::view-transition-new(trilho) { animation: none; }
+/* Carregando uma tela pesada (o Início; js/app/telas.js, carregarTela): a tela de agora esmaece, uma barra corre
+   no alto e, se passar de 300 ms, um círculo gira no meio. Só transform e opacity: o navegador anima essas duas
+   fora do JavaScript, então a barra e o círculo andam enquanto a tela nova é montada (nada de tela congelada). */
+html.trocando-tela #sobre > .tela:not([hidden]) { opacity: 0.4; transition: opacity var(--dur-micro, 120ms) linear; }
+html.trocando-tela, html.trocando-tela body { cursor: progress; }
+html.trocando-tela::before {
+  content: ""; position: fixed; z-index: 10000; top: 0; left: 0; width: 40%; height: 3px; pointer-events: none;
+  border-radius: 0 3px 3px 0; background: var(--acao); will-change: transform;
+  animation: tt-barra 0.9s var(--e-sai, ease-out) infinite;
+}
+html.trocando-tela::after {
+  content: ""; position: fixed; z-index: 10000; top: 50%; left: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px;
+  border-radius: 50%; border: 3px solid color-mix(in srgb, var(--acao) 18%, transparent); border-top-color: var(--acao);
+  pointer-events: none; will-change: transform, opacity;
+  animation: tt-gira 0.8s linear infinite, tt-aparece var(--dur-micro, 120ms) linear 300ms both;
+}
+@keyframes tt-barra { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes tt-gira { to { transform: rotate(1turn); } }
+@keyframes tt-aparece { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html.trocando-tela::before { width: 100%; opacity: 0.6; animation: none; }
+  html.trocando-tela::after { animation: tt-aparece var(--dur-micro, 120ms) linear 300ms both; border-color: var(--acao); border-right-color: transparent; }
+}
 @keyframes vt-tela-sai { to { opacity: 0; transform: scale(0.985); } }
 @keyframes vt-tela-entra { from { opacity: 0; transform: translateY(10px) scale(1.01); } }
 @media (prefers-reduced-motion: reduce) {

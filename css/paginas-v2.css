@@ -1,0 +1,56 @@
+/* Golden Atlas · identidade v2 nas páginas fora do painel ("Atlas que se sente", 1º/12/2026).
+   Portal do Cidadão, Portal do Servidor, entrada, privacidade e a abertura do painel usam as mesmas peças:
+   - .v2-palco (no <body>; no Portal do Servidor vale o body[data-pagina="servidor"], que o teste do portal fixa):
+     o palco claro com o gradiente do clima, as bolhas que derivam e as curvas de nível
+     brancas que se desenham ao abrir;
+   - .v2-moldura: a moldura de cantos grandes que flutua sobre o palco e sobe saindo do desfoque.
+   Tokens em identidade-visual/tokens.css; regras em identidade-visual/proposta-v2.md e manual-v2/. Cada página
+   aplica o resto (pílulas, botão tinta com a seta, placas) na própria folha. "Reduzir movimento" para tudo. */
+
+.v2-palco, body[data-pagina="servidor"] {
+  --palco-base: var(--fundo, #f3f4f8);
+  background:
+    radial-gradient(60% 70% at 12% 10%, var(--palco-a) 0%, transparent 70%),
+    radial-gradient(55% 60% at 92% 85%, var(--palco-b) 0%, transparent 70%),
+    linear-gradient(180deg, var(--palco-base), color-mix(in srgb, var(--palco-base) 95%, #14161c));
+  background-attachment: fixed;
+}
+/* Bolhas (atrás) e curvas de nível (na frente delas), presas à tela e sempre atrás do conteúdo. */
+.v2-palco::before, .v2-palco::after, body[data-pagina="servidor"]::before, body[data-pagina="servidor"]::after {
+  content: ''; position: fixed; z-index: -1; pointer-events: none;
+}
+.v2-palco::before, body[data-pagina="servidor"]::before {
+  inset: -10%;
+  background:
+    radial-gradient(closest-side, var(--clima-suave), transparent) 4% 34% / 520px 520px no-repeat,
+    radial-gradient(closest-side, var(--palco-b), transparent) 94% 4% / 420px 420px no-repeat,
+    radial-gradient(closest-side, var(--clima-suave), transparent) 50% 100% / 360px 360px no-repeat;
+  opacity: var(--bolhas-op, 0.55);
+}
+.v2-palco::after, body[data-pagina="servidor"]::after {
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 1000' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='white' stroke-width='1.2' vector-effect='non-scaling-stroke'%3E%3Cpath vector-effect='non-scaling-stroke' d='M-40 760 C220 640 360 820 620 700 S1040 520 1480 640'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M-40 820 C240 700 400 880 660 760 S1080 590 1480 700'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M-40 180 C200 260 420 80 700 170 S1160 300 1480 120'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M-40 120 C220 200 460 20 740 110 S1180 240 1480 60'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  opacity: var(--curvas-op, 0.75);
+}
+/* Noturno (provisório, sobre a tinta): curvas quase apagadas, bolhas mais leves. */
+[data-tema="escuro"] .v2-palco, [data-tema="escuro"].v2-palco, [data-tema="escuro"] body[data-pagina="servidor"] { --curvas-op: 0.08; --bolhas-op: 0.35; }
+
+/* A moldura: fundo quase branco, cantos de 36 px, sombra longa. */
+.v2-moldura {
+  background: var(--moldura);
+  border-radius: var(--r-xl);
+  box-shadow: var(--sombra-palco);
+  border: 1px solid color-mix(in srgb, var(--cartao) 70%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* As curvas se desenham da esquerda para a direita (uma vez); as bolhas derivam no ritmo do clima. */
+  .v2-palco::after, body[data-pagina="servidor"]::after {
+    -webkit-mask: linear-gradient(90deg, #000 45%, transparent 55%) 100% 0 / 220% 100% no-repeat;
+    mask: linear-gradient(90deg, #000 45%, transparent 55%) 100% 0 / 220% 100% no-repeat;
+    animation: v2-curvas 3.2s var(--e-sai) 0.1s forwards;
+  }
+  .v2-palco::before, body[data-pagina="servidor"]::before { animation: ga-deriva var(--deriva) ease-in-out infinite alternate; }
+  .v2-moldura { animation: ga-moldura 1s var(--e-sai) both; }
+}
+@keyframes v2-curvas { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }

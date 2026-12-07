@@ -1,0 +1,199 @@
+/* Efeitos de vitrine (identidade-visual/proposta-v2.md §4 e identidade-visual/manual-v2/index.html; js/efeitos.js).
+   Tudo aqui vale só com html[data-efeitos="completos"] (o jeito de usar, "Efeitos visuais") e sem pedido de menos
+   movimento. Sem isso, o painel fica como antes. Só vitrine: Início, tela de abertura e a Maia; nada sobre o mapa.
+   É a última folha do painel: vale sobre inicio.css e inicio-base.css. */
+
+@property --ef-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* ---------- 20 · Texto que entra ---------- */
+  html[data-efeitos="completos"] .ef-texto .ef-palavra { display: inline-block; white-space: nowrap; }
+  html[data-efeitos="completos"] .ef-texto .ef-peca {
+    display: inline-block;
+    animation: ef-texto-entra var(--dur-longa) var(--ease-sai) both;
+    animation-delay: calc(var(--ef-i, 0) * 70ms + 80ms);
+  }
+  html[data-efeitos="completos"] .ef-por-letra .ef-peca { animation-delay: calc(var(--ef-i, 0) * 30ms + 120ms); }
+  @keyframes ef-texto-entra {
+    from { opacity: 0; transform: translateY(0.4em); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ---------- 21 e 22 · Tela de abertura ----------
+     Saíram em 1º/12 (o brilho do logo e o campo que respirava repintavam a tela a cada quadro durante a montagem
+     do painel). A abertura fica com a moldura que sobe (css/mapa-modos.css).
+     Enquanto ela cobre o painel (html.abrindo, index.html), a entrada do Início fica parada no primeiro quadro e
+     começa quando ela sai (GC.abertura.depois em js/tela-inicio.js), em vez de rodar escondida. */
+  html[data-efeitos="completos"].abrindo .in-entra, html[data-efeitos="completos"].abrindo .in-entra * { animation-play-state: paused !important; }
+
+  /* ---------- 25 · Entrada que revela (blocos do Início) ---------- */
+  html[data-efeitos="completos"] .in-entra.in-base .in-bloco {
+    animation: ef-revela var(--dur-longa) var(--ease-sai) backwards;
+    animation-delay: calc(var(--i, 0) * 70ms + 70ms);
+  }
+  @keyframes ef-revela {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ---------- 28 · Resposta da Maia que se revela ---------- */
+  html[data-efeitos="completos"] .msg.ia:not(.msg-restaurada) > :not(.autor, .digitando) {
+    animation: ef-resposta 400ms var(--ease-sai) backwards;
+  }
+  html[data-efeitos="completos"] .msg.ia:not(.msg-restaurada) > :nth-child(3) { animation-delay: 70ms; }
+  html[data-efeitos="completos"] .msg.ia:not(.msg-restaurada) > :nth-child(4) { animation-delay: 140ms; }
+  html[data-efeitos="completos"] .msg.ia:not(.msg-restaurada) > :nth-child(5) { animation-delay: 210ms; }
+  html[data-efeitos="completos"] .msg.ia:not(.msg-restaurada) > :nth-child(6) { animation-delay: 280ms; }
+  html[data-efeitos="completos"] .msg.ia:not(.msg-restaurada) > :nth-child(n + 7) { animation-delay: 350ms; }
+  @keyframes ef-resposta {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ---------- 27 · Borda que corre (Maia) ----------
+     Um traço de luz em --ia gira em volta da caixa "Consultando os dados" do chat. O anel é um ::before recortado
+     (só a borda aparece). A barra da Maia do Início ficou sem ele (pedido de 1º/12: nada de reflexo roxo). */
+  html[data-efeitos="completos"] .msg.ia .maia-pensando { position: relative; isolation: isolate; }
+  html[data-efeitos="completos"] .msg.ia .maia-pensando::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 2;
+    background: conic-gradient(from var(--ef-ang), transparent 0 62%, color-mix(in srgb, var(--ia) 30%, transparent) 72%, var(--ia) 86%, transparent 94%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    opacity: 0; transition: opacity var(--dur-media) var(--ease-sai);
+    animation: ef-gira 2400ms linear infinite;
+  }
+  html[data-efeitos="completos"] .msg.ia .maia-pensando::before { opacity: 1; }
+  html[data-efeitos="completos"] .msg.ia .maia-pensando { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ia) 6%, transparent); }
+  @keyframes ef-gira { to { --ef-ang: 360deg; } }
+
+  /* ---------- 26 · Brilho no rótulo da Maia ----------
+     Uma faixa de luz na cor da Maia passa pelo rótulo a cada 5 s. O campo da Maia ficou sem o brilho (pedido de
+     1º/12: o reflexo roxo na barra saiu). */
+  html[data-efeitos="completos"] .in-maia-rot:not(.so-leitor) {
+    background: linear-gradient(100deg, currentColor 40%, color-mix(in srgb, var(--ia) 45%, #fff) 50%, currentColor 60%) no-repeat;
+    background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    animation: ef-brilho-campo 5000ms var(--ease-move) 1200ms infinite;
+  }
+  @keyframes ef-brilho-campo {
+    0% { background-position: 130% 0; }
+    24%, 100% { background-position: -30% 0; }
+  }
+}
+
+/* ---------- 24 · Cartão que inclina (só com mouse) ----------
+   js/efeitos.js põe --ef-rx/--ef-ry (a inclinação) e a classe ef-luz-on. A luz que seguia o ponteiro dentro do
+   cartão saiu (pedido de 1º/12). */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  /* A inclinação soma ao "cartão responde" (item 16: sobe 2 px). */
+  html[data-efeitos="completos"] .in-base .in-cartao {
+    transition: border-color var(--dur-curta) var(--ease-sai), box-shadow var(--dur-curta) var(--ease-sai), transform var(--dur-media) var(--ease-sai);
+  }
+  html[data-efeitos="completos"] .in-base .in-cartao.ef-luz-on {
+    transform: perspective(900px) rotateX(var(--ef-rx, 0deg)) rotateY(var(--ef-ry, 0deg)) translateY(-2px);
+    transition: border-color var(--dur-curta) var(--ease-sai), box-shadow var(--dur-curta) var(--ease-sai), transform 120ms linear;
+  }
+}
+
+/* ---------- Identidade v2 no Início (docs/propostas/identidade-v2.html; js/tela-inicio.js) ----------
+   Tudo no ritmo do clima (--respira, --deriva, --conta de identidade-visual/tokens.css). A entrada (.in-entra) e a
+   troca de clima (.in-onda) ficam no .in e saem sozinhas depois de 2,6 s: o que se redesenha depois não anima.
+   Parado (efeitos leves, menos movimento), tudo aparece no lugar: nenhum estado escondido mora fora daqui. */
+@media (prefers-reduced-motion: no-preference) {
+  /* O palco: as bolhas derivam sempre; as curvas de nível se desenham na chegada. */
+  html[data-efeitos="completos"] .in-v2 .in-bolhas span { animation: ga-deriva var(--deriva) ease-in-out infinite alternate; }
+  html[data-efeitos="completos"] .in-v2 .in-bolhas span:nth-child(2) { animation-delay: -8s; }
+  html[data-efeitos="completos"] .in-v2 .in-bolhas span:nth-child(3) { animation-delay: -15s; }
+  html[data-efeitos="completos"] .in-entra .in-curvas-v2 path { stroke-dasharray: 2400; stroke-dashoffset: 2400; animation: ga-desenha 3.2s var(--e-sai) forwards; }
+  html[data-efeitos="completos"] .in-entra .in-curvas-v2 path:nth-child(2) { animation-delay: .25s; }
+  html[data-efeitos="completos"] .in-entra .in-curvas-v2 path:nth-child(3) { animation-delay: .5s; }
+  html[data-efeitos="completos"] .in-entra .in-curvas-v2 path:nth-child(4) { animation-delay: .75s; }
+
+  /* A moldura sobe; topo e barra entram primeiro; os blocos da grade, em cascata de 70 ms. */
+  html[data-efeitos="completos"] .in-entra.in-v2 > .in-moldura { animation: ga-moldura 1s var(--e-sai) both; }
+  html[data-efeitos="completos"] .in-entra.in-v2 .in-bloco { animation: none; }
+  html[data-efeitos="completos"] .in-entra.in-v2 :is(.in-topo-v2, .in-barra-painel) { animation: ga-entra .8s var(--e-sai) both; animation-delay: calc(var(--i, 0) * 70ms + 280ms); }
+  html[data-efeitos="completos"] .in-entra.in-v2 .in-painel .widget { animation: ga-entra .8s var(--e-sai) both; animation-delay: 420ms; }
+  html[data-efeitos="completos"] .in-entra.in-v2 .in-painel .widget:nth-child(2) { animation-delay: 490ms; }
+  html[data-efeitos="completos"] .in-entra.in-v2 .in-painel .widget:nth-child(3) { animation-delay: 560ms; }
+  html[data-efeitos="completos"] .in-entra.in-v2 .in-painel .widget:nth-child(4) { animation-delay: 630ms; }
+  html[data-efeitos="completos"] .in-entra.in-v2 .in-painel .widget:nth-child(5) { animation-delay: 700ms; }
+  html[data-efeitos="completos"] .in-entra.in-v2 .in-painel .widget:nth-child(6) { animation-delay: 770ms; }
+  html[data-efeitos="completos"] .in-entra.in-v2 .in-painel .widget:nth-child(7) { animation-delay: 840ms; }
+  html[data-efeitos="completos"] .in-entra.in-v2 .in-painel .widget:nth-child(8) { animation-delay: 910ms; }
+  html[data-efeitos="completos"] .in-entra.in-v2 .in-painel .widget:nth-child(n + 9) { animation-delay: 980ms; }
+
+  /* A troca de clima chega em onda: os blocos se acomodam um depois do outro. */
+  html[data-efeitos="completos"] .in-onda.in-v2 .in-painel .widget { animation: in-onda .9s var(--e-sai) both; }
+  html[data-efeitos="completos"] .in-onda.in-v2 .in-painel .widget:nth-child(2) { animation-delay: 70ms; }
+  html[data-efeitos="completos"] .in-onda.in-v2 .in-painel .widget:nth-child(3) { animation-delay: 140ms; }
+  html[data-efeitos="completos"] .in-onda.in-v2 .in-painel .widget:nth-child(4) { animation-delay: 210ms; }
+  html[data-efeitos="completos"] .in-onda.in-v2 .in-painel .widget:nth-child(5) { animation-delay: 280ms; }
+  html[data-efeitos="completos"] .in-onda.in-v2 .in-painel .widget:nth-child(6) { animation-delay: 350ms; }
+  html[data-efeitos="completos"] .in-onda.in-v2 .in-painel .widget:nth-child(n + 7) { animation-delay: 420ms; }
+  @keyframes in-onda { 0% { opacity: .55; transform: scale(.985); } 100% { opacity: 1; transform: none; } }
+
+  /* A manchete do clima, letra a letra. */
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-lt { animation: in-letra .7s var(--e-sai) both; animation-delay: calc(var(--l, 0) * 24ms + 360ms); }
+  @keyframes in-letra { from { opacity: 0; transform: translateY(.45em); } to { opacity: 1; transform: none; } }
+
+  /* O Pulso: os segmentos acendem um a um, só na opacidade. O halo fica parado (respirar sem parar distraía). */
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-seg { animation: in-seg .4s var(--e-sai) both; animation-delay: calc(var(--k, 0) * 28ms + 500ms); }
+  @keyframes in-seg { from { opacity: 0; } }
+  /* A etiqueta do clima corre pelo arco até a ponta, com mola (js/tela-inicio.js põe o lugar de partida). */
+  html[data-efeitos="completos"] .in-v2 .in-medidor-etq { transition: left .9s var(--e-mola), top .9s var(--e-mola); }
+  html[data-efeitos="completos"] .in-entra .in-v2 .in-medidor-etq,
+  html[data-efeitos="completos"] .in-entra.in-v2 .in-medidor-etq { transition-delay: .5s; }
+
+  /* As placas entram em cascata; a seta do recorte gira ao passar o ponteiro. */
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-placas > li { animation: ga-entra .7s var(--e-sai) both; animation-delay: calc(var(--k, 0) * 70ms + 520ms); }
+  html[data-efeitos="completos"] .in-v2 .in-placa-ir { transition: transform var(--t-media) var(--e-mola); }
+  html[data-efeitos="completos"] .in-v2 button.in-placa-num:hover .in-placa-ir { transform: rotate(-45deg) scale(1.06); }
+
+  /* A Maia "digita" e os sinais chegam um a um. */
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-digitando { display: inline-flex; gap: 4px; position: absolute; left: 16px; top: 50%; translate: 0 -50%; animation: in-some 1.1s steps(1, end) both; }
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-digitando i { width: 6px; height: 6px; border-radius: 50%; background: var(--apagado); animation: in-pula 1s ease-in-out infinite; }
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-digitando i:nth-child(2) { animation-delay: .15s; }
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-digitando i:nth-child(3) { animation-delay: .3s; }
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-balao-txt { animation: in-aparece .4s var(--e-sai) 1.1s both; }
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-v2 .in-sinal,
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda).in-v2 .in-sinal { animation: in-sinal .5s var(--e-sai) both; animation-delay: calc(var(--k, 0) * 140ms + 1.28s); }
+  @keyframes in-some { 0% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes in-pula { 0%, 100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-4px); opacity: 1; } }
+  @keyframes in-aparece { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes in-sinal { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+
+  /* As próximas 48 horas: as barras crescem, os bairros sobem do centro para fora (--d, a distância em ms), a cor de
+     cada bairro muda com a régua, as dicas aparecem e o foco previsto pulsa em três anéis. */
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-48-barra { transform-box: fill-box; transform-origin: 50% 100%; animation: in-barra .6s var(--e-sai) both; animation-delay: calc(var(--k, 0) * 30ms + 520ms); }
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-48 .in-b { transform-box: fill-box; transform-origin: center; animation: in-bairro .7s var(--e-mola) both; animation-delay: calc(var(--d, 0) * 1ms + 600ms); }
+  html[data-efeitos="completos"] .in-48 .in-b { transition: fill .6s var(--e-sai), opacity var(--t-micro); }
+  html[data-efeitos="completos"] .in-48-barra { transition: stroke-width var(--t-micro); }
+  html[data-efeitos="completos"] .in-48-dica { transition: opacity var(--t-micro), transform var(--t-micro) var(--e-sai); }
+  html[data-efeitos="completos"] .in-48-bdica { transition: left .35s var(--e-sai), opacity .2s; }
+  html[data-efeitos="completos"] .in-48-foco.vis .in-anel { animation: in-foco 2.4s ease-out infinite; }
+  html[data-efeitos="completos"] .in-48-foco.vis .in-anel.b { animation-delay: .8s; }
+  html[data-efeitos="completos"] .in-48-foco.vis .in-anel.c { animation-delay: 1.6s; }
+  html[data-efeitos="completos"] .in-48-polegar { transition: transform var(--t-micro) var(--e-mola); }
+  html[data-efeitos="completos"] .in-48-trilho:active .in-48-polegar { transform: scale(1.12); }
+  @keyframes in-barra { from { transform: scaleY(0); } to { transform: none; } }
+  @keyframes in-bairro { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+  @keyframes in-foco { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+
+  /* Esta semana: os tiques acendem de baixo para cima, dia a dia. */
+  html[data-efeitos="completos"] :is(.in-entra, .in-onda) .in-sem-pilha i:is(.on, .prev) { animation: in-aparece .3s var(--e-sai) both; animation-delay: calc(min(var(--k, 0), 40) * 22ms + 600ms); }
+
+  /* O trilho: o destino cresce de leve sob o ponteiro. */
+  html[data-efeitos="completos"] .modo-cartoes .menu-pilula .menu-item:hover { transform: scale(1.08); }
+}
+
+/* Placas que inclinam (até 6°) e sobem; botões da saudação que seguem o ponteiro de leve (js/efeitos.js). */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html[data-efeitos="completos"] .in-v2 .in-placa-num { transform-style: preserve-3d; transition: transform var(--t-media) var(--e-sai), box-shadow var(--t-media); }
+  html[data-efeitos="completos"] .in-v2 .in-placa-num.ef-luz-on {
+    transform: perspective(700px) rotateX(var(--ef-rx, 0deg)) rotateY(var(--ef-ry, 0deg)) translateY(-4px);
+    transition: transform 120ms linear, box-shadow var(--t-media);
+  }
+  html[data-efeitos="completos"] .in-v2 .in-magnetico { translate: var(--ef-tx, 0px) var(--ef-ty, 0px); transition: translate .25s var(--e-sai), background-color var(--t-media), box-shadow var(--t-media); }
+}

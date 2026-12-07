@@ -15,11 +15,11 @@
 .selo-camadas {
   display: inline-flex; align-items: center; gap: 2px; padding: 3px 6px 3px 5px;
   border-radius: 999px; background: var(--cartao); border: 2px solid var(--positivo);
-  box-shadow: 0 2px 8px rgba(11, 29, 34, 0.22); font-size: 13px; line-height: 1; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(20, 22, 28, 0.22); font-size: 13px; line-height: 1; white-space: nowrap;
   transition: transform 0.15s ease;
 }
 .selo-camadas.atencao { border-color: var(--media); }
-.selo-camadas.critica { border-color: var(--critica); box-shadow: 0 0 0 3px color-mix(in srgb, var(--critica) 22%, transparent), 0 2px 8px rgba(11, 29, 34, 0.22); }
+.selo-camadas.critica { border-color: var(--critica); box-shadow: 0 0 0 3px color-mix(in srgb, var(--critica) 22%, transparent), 0 2px 8px rgba(20, 22, 28, 0.22); }
 .selo-camadas.neutro { border-color: var(--suave); }
 .selo-camadas-wrap:hover .selo-camadas, .selo-camadas-wrap:focus-visible .selo-camadas { transform: scale(1.08); }
 .selo-camadas-wrap:focus-visible .selo-camadas { outline: 2px solid #2563eb; outline-offset: 2px; }
@@ -32,12 +32,11 @@
 .popup-sobrepostos .sobrepostos { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow-y: auto; }
 .popup-sobrepostos .sobreposto {
   display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 6px 8px; text-align: left;
-  border: 1px solid var(--borda); border-left: 4px solid var(--positivo); border-radius: 6px;
+  border: 1px solid var(--borda); border-radius: 6px;
   background: var(--cartao); color: inherit; font: inherit; font-size: 13px; line-height: 1.3; cursor: pointer;
 }
-.popup-sobrepostos .sobreposto.atencao { border-left-color: var(--media); }
-.popup-sobrepostos .sobreposto.critica { border-left-color: var(--critica); }
-.popup-sobrepostos .sobreposto.neutro { border-left-color: var(--suave); }
+.popup-sobrepostos .sobreposto.atencao { border-left: 3px solid var(--media); }
+.popup-sobrepostos .sobreposto.critica { border-left: 3px solid var(--critica); }
 .popup-sobrepostos .sobreposto:hover { background: color-mix(in srgb, var(--primaria) 6%, var(--cartao)); }
 .popup-sobrepostos .sobreposto:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
 .popup-sobrepostos .sobreposto-emoji { flex: none; }
@@ -70,7 +69,7 @@
 .camadas-grupo + .camadas-grupo { margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--borda); }
 .camadas-grupo-cab {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 8px 10px 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--suave);
+  padding: 8px 10px 2px; font-size: 11px; font-weight: 700; color: var(--suave);
 }
 .camadas-grupo-btn {
   border: 0; background: none; padding: 2px 4px; border-radius: 4px; cursor: pointer;
@@ -78,6 +77,18 @@
 }
 .camadas-grupo-btn:hover { background: color-mix(in srgb, var(--primaria) 8%, transparent); }
 .camadas-grupo-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+/* Grupo sem camada ligada: recolhido, só o título; a seta abre. */
+.camadas-grupo-corpo { display: flex; flex-direction: column; gap: 2px; }
+.camadas-grupo.recolhido .camadas-grupo-corpo { display: none; }
+.camadas-grupo-abrir {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 0; border: 0; background: none; padding: 2px 4px 2px 0;
+  border-radius: 4px; cursor: pointer; font: inherit; color: inherit; text-align: left;
+}
+.camadas-grupo-abrir:hover { color: var(--texto); }
+.camadas-grupo-abrir:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.camadas-grupo-abrir .ti { font-size: 14px; transition: transform var(--dur-micro, 120ms); }
+.camadas-grupo-abrir[aria-expanded="true"] .ti { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .camadas-grupo-abrir .ti { transition: none; } }
 
 /* ---------- legenda: olho que destaca e camadas recolhidas ---------- */
 .leg-secao-titulo { display: flex; align-items: center; gap: 4px; }
@@ -103,4 +114,134 @@
 
 @media (prefers-reduced-motion: reduce) {
   .maplibregl-marker, .selo-camadas, .leg-camada > summary::before { transition: none; }
+}
+
+/* ---------- "Pinos todos redondos" (painel Camadas, gc.mapa.pinos): .pinos-circulos no elemento do mapa ----------
+   Obras, prédios e os bairros da economia e do orçamento deixam o quadrado; farmácia e frota deixam a cápsula
+   e o número vai para o selo no canto, como no .marcador-equip (css/mapa-premium.css). */
+.pinos-circulos .marcador-equip,
+.pinos-circulos .marcador-obra { width: 30px; height: 30px; border-radius: 50%; font-size: 16px; }
+.pinos-circulos .marcador-equip .ti { font-size: 16px; }
+.pinos-circulos .marcador-equip.marcador-predio b { left: 19px; }
+.pinos-circulos .marcador-caminhao { width: 30px; height: 30px; }
+.pinos-circulos .marcador-farmacia,
+.pinos-circulos .marcador-frota {
+  --c: var(--positivo);
+  position: relative; width: 30px; height: 30px; padding: 0; gap: 0;
+  display: grid; place-items: center; border-radius: 50%;
+  border: 2.5px solid var(--c); font-size: 16px; line-height: 1;
+}
+.pinos-circulos .marcador-farmacia.atencao, .pinos-circulos .marcador-frota.atencao { --c: var(--media); }
+.pinos-circulos .marcador-farmacia.critica, .pinos-circulos .marcador-frota.critica { --c: var(--critica); }
+.pinos-circulos .marcador-farmacia b,
+.pinos-circulos .marcador-frota b {
+  position: absolute; top: -9px; left: 19px; min-width: 18px; padding: 0 5px;
+  border-radius: 9px; border: 1.5px solid #fff; background: var(--c); color: #fff;
+  font-size: 12px; line-height: 15px; font-weight: 700; text-align: center;
+  font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 2px 5px rgba(20, 22, 28, 0.25);
+}
+
+/* Ocorrências: losango (crítica) e triângulo (alta) viram círculo, mantendo cor e tamanho por gravidade.
+   O anel "em campo" e o pulso do prazo estourado (css/marca.css) também voltam ao círculo.
+   A classe fica no <body> para a bolinha da legenda e dos filtros acompanhar. */
+.pinos-circulos .marcador.critica { width: 34px; height: 34px; }
+.pinos-circulos .marcador.alta { width: 30px; height: 30px; padding-top: 0; }
+.pinos-circulos .marcador.critica::before,
+.pinos-circulos .marcador.alta::before {
+  inset: 0; border-radius: 50%; transform: none; border: 2px solid #fff;
+}
+.pinos-circulos .marcador.alta::before { background: var(--alta); }
+.pinos-circulos .marcador.critica.em_campo::after,
+.pinos-circulos .marcador.critica.pulsar::after,
+.pinos-circulos .marcador.alta.em_campo::after,
+.pinos-circulos .marcador.alta.pulsar::after {
+  inset: -4px; border-radius: 50%; rotate: none; transform-origin: 50% 50%;
+  -webkit-mask: none; mask: none;
+}
+.pinos-circulos .marcador.alta.em_campo::after { background: none; border: 2.5px solid var(--andamento); }
+.pinos-circulos .marcador.critica.pulsar::after, .pinos-circulos .marcador.alta.pulsar::after { inset: 0; }
+.pinos-circulos .marcador.alta.pulsar::after { background: none; border: 2px solid var(--critica); }
+.pinos-circulos .bola.critica, .pinos-circulos .bola.alta { border-radius: 50%; transform: none; clip-path: none; }
+
+/* ---------- Pinos da v2 (aplicacao-v2.md, seção 2) ----------
+   Pino de camada: bolinha branca com o ícone em tinta e um anel de 3 px na cor da situação (data-nivel, que o
+   GC.mapaLogica.marcarEmDia grava: em dia, atenção, crítico); o número vai num selo em tinta no canto.
+   Ocorrência: a bolinha cheia na cor da urgência, com o anel branco. Só o crítico fora do prazo pulsa (três anéis
+   que abrem); nos outros fora do prazo o anel fica parado. Valem com "Pinos todos redondos" (o padrão). */
+.pinos-circulos .maplibregl-marker[data-camada] { --anel: var(--c, var(--apagado)); }
+.pinos-circulos .maplibregl-marker[data-nivel="ok"] { --anel: var(--g-ok); }
+.pinos-circulos .maplibregl-marker[data-nivel="atencao"] { --anel: var(--g-media); }
+.pinos-circulos .maplibregl-marker[data-nivel="critica"] { --anel: var(--g-alta); }
+.pinos-circulos .maplibregl-marker[data-nivel="neutro"] { --anel: var(--apagado); }
+.pinos-circulos .maplibregl-marker[data-camada] > :is(.marcador-equip, .marcador-farmacia, .marcador-frota, .marcador-caminhao) {
+  position: relative; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  background: #fff; color: #14161c; border: 0; font-size: 16px; line-height: 1;
+  box-shadow: 0 0 0 3px var(--anel), 0 6px 14px -4px rgba(20, 22, 28, 0.4);
+  transition: transform var(--t-micro) var(--e-mola), box-shadow var(--t-micro);
+}
+.pinos-circulos .maplibregl-marker[data-camada] > :is(.marcador-equip, .marcador-farmacia, .marcador-frota, .marcador-caminhao) .ti { color: #14161c; font-size: 17px; }
+.pinos-circulos .maplibregl-marker[data-camada] > :is(.marcador-equip, .marcador-farmacia, .marcador-frota, .marcador-caminhao) b {
+  position: absolute; top: -8px; left: auto; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border: 0; border-radius: 999px;
+  background: #14161c; color: #fff; font: 600 10.5px/18px var(--fonte-texto); text-align: center; font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #fff; white-space: nowrap;
+}
+.pinos-circulos .maplibregl-marker[data-camada]:hover > :is(.marcador-equip, .marcador-farmacia, .marcador-frota, .marcador-caminhao),
+.pinos-circulos .maplibregl-marker.pm-aceso > :is(.marcador-equip, .marcador-farmacia, .marcador-frota, .marcador-caminhao),
+.pinos-circulos .maplibregl-marker.pino-aberto > :is(.marcador-equip, .marcador-farmacia, .marcador-frota, .marcador-caminhao) { transform: scale(1.15); }
+/* Foco (cartão da fila com o mouse, pino aberto): três anéis que abrem na cor da situação. */
+.maplibregl-marker.pm-aceso { z-index: 3; }
+.maplibregl-marker.pm-aceso > :is(.marcador-equip, .marcador-farmacia, .marcador-frota, .marcador-caminhao)::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--anel); pointer-events: none;
+  animation: pm-anel 2.4s ease-out infinite;
+}
+
+/* Ocorrência: bolinha cheia na cor da urgência (--g-*), anel branco de 3 px. */
+.pinos-circulos .marcador.critica, .pinos-circulos .marcador.alta { width: 32px; height: 32px; }
+.pinos-circulos .marcador.media { width: 28px; height: 28px; }
+.pinos-circulos .marcador.critica::before, .pinos-circulos .marcador.alta::before, .pinos-circulos .marcador.media::before {
+  inset: 0; border-radius: 50%; border: 3px solid #fff; transform: none;
+  filter: drop-shadow(0 5px 8px rgba(20, 22, 28, 0.32));
+}
+.pinos-circulos .marcador.critica::before { background: var(--g-alta); }
+.pinos-circulos .marcador.alta::before { background: var(--g-media); }
+.pinos-circulos .marcador.media::before { background: var(--g-baixa); box-shadow: 0 0 0 1px rgba(20, 22, 28, 0.3); }
+.pinos-circulos .marcador.critica .ti { color: #fff; }
+.pinos-circulos .marcador.alta .ti, .pinos-circulos .marcador.media .ti { color: #14161c; }
+.pinos-circulos .marcador.acesa { transform: scale(1.15); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--acao); border-radius: 50%; }
+/* Só o crítico fora do prazo pulsa (três anéis vermelhos que abrem, um atrás do outro). */
+.pinos-circulos .marcador.critica.pulsar::after {
+  inset: 0; border-radius: 50%; border: 2px solid var(--g-alta); background: none; opacity: 0;
+  animation: pm-anel 2.4s ease-out infinite;
+}
+/* O segundo anel sai do contorno do próprio pino (box-shadow que abre), meio ciclo depois do primeiro. */
+.pinos-circulos .marcador.critica.pulsar { animation: pm-anel-sombra 2.4s ease-out 1.2s infinite; border-radius: 50%; }
+/* Fora do prazo sem ser crítico: o anel vermelho fica parado (a informação continua, sem piscar). */
+.pinos-circulos .marcador.alta.pulsar::after, .pinos-circulos .marcador.media.pulsar::after {
+  inset: -4px; border-radius: 50%; border: 2px solid var(--g-alta); background: none; animation: none; opacity: 1; transform: none; -webkit-mask: none; mask: none;
+}
+.grupo-pinos.pulsar:not(.critica)::after { animation: none; opacity: 1; transform: none; }
+.grupo-pinos.critica.pulsar::after { animation: pm-anel 2.4s ease-out infinite; }
+@keyframes pm-anel { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes pm-anel-sombra {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--g-alta) 55%, transparent); }
+  100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--g-alta) 0%, transparent); }
+}
+
+/* Selo por bairro (cidade inteira, 2 ou mais camadas): pílula branca com o anel na cor da pior situação. */
+.selo-camadas { border: 0; padding: 5px 9px 5px 8px; color: #14161c; box-shadow: 0 0 0 3px var(--g-ok), 0 6px 14px -4px rgba(20, 22, 28, 0.4); background: #fff; }
+.selo-camadas.atencao { box-shadow: 0 0 0 3px var(--g-media), 0 6px 14px -4px rgba(20, 22, 28, 0.4); }
+.selo-camadas.critica { box-shadow: 0 0 0 3px var(--g-alta), 0 6px 14px -4px rgba(20, 22, 28, 0.4); }
+.selo-camadas.neutro { box-shadow: 0 0 0 3px var(--apagado), 0 6px 14px -4px rgba(20, 22, 28, 0.4); }
+.selo-camadas .ti { color: #14161c; }
+.selo-camadas-emojis small { color: #6b7080; }
+
+/* Ligar uma camada: os pinos dela nascem um a um, do centro para fora (js/mapa/painel-v2.js, pmNascer). */
+.maplibregl-marker.pm-nasce > * { animation: pm-nasce 0.5s var(--e-mola) var(--pm-atraso, 0ms) backwards; }
+@keyframes pm-nasce { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pinos-circulos .marcador.critica.pulsar, .pinos-circulos .marcador.critica.pulsar::after, .grupo-pinos.critica.pulsar::after,
+  .maplibregl-marker.pm-aceso > *::after, .maplibregl-marker.pm-nasce > * { animation: none; }
+  .pinos-circulos .marcador.critica.pulsar::after { opacity: 0.6; transform: scale(1.35); }
+  .pinos-circulos .maplibregl-marker[data-camada] > * { transition: none; }
 }

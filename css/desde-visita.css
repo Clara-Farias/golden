@@ -1,9 +1,7 @@
 /* Desde a sua última visita (js/desde-visita.js): mesmo cartão de vidro do Resumo do dia e da semana, na base
    do mapa. Os números e as linhas reaproveitam .rs-num e .rs-item (css/resumo-semana.css). */
 .dv-numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.rs-num.tom-info { border-left-color: var(--andamento); }
-.rs-item.tom-atencao { border-left-color: var(--alta); }
-.rs-item.tom-info { border-left-color: var(--andamento); }
+.rs-item.tom-atencao { border-left: 3px solid var(--alta); }
 .dv-item em { color: var(--suave); font-size: 12px; font-weight: 600; }
 .dv-sem-clique { cursor: default; }
 .dv-sem-clique:hover { background: color-mix(in srgb, var(--cartao) 85%, transparent); }

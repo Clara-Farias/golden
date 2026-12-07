@@ -1,8 +1,8 @@
 /* Golden Atlas · aplicação da marca no app (painel e portal).
-   Carregado por último. Tokens em identidade-visual/tokens.css; regras no manual da marca
-   (paleta.md, tipografia.md, icones.md, movimento.md, dataviz.md). Aqui só o que é transversal. */
+   Carregado por último. Tokens em identidade-visual/tokens.css; regras na identidade v2
+   (identidade-visual/proposta-v2.md e manual-v2/index.html). Aqui só o que é transversal. */
 
-/* ---------- Tipografia: Sora nos títulos, Inter no texto e nos números ---------- */
+/* ---------- Tipografia: Plus Jakarta Sans em tudo (identidade v2) ---------- */
 h1, h2,
 .p-cab h1, .p-hero h1, .p-card h2, .p-dlg h2,
 .carregando-caixa b {
@@ -24,9 +24,11 @@ h1, h2,
 .menu-item.ativo::before { background: var(--acento); }
 .menu .menu-item:focus-visible, .menu-alternar:focus-visible { outline-color: #fff; }
 
-/* ---------- Tela de abertura: fundo Titã, logo vertical que chega como um aviso ---------- */
-.carregando-logo { width: 136px; height: auto; margin-bottom: 8px; animation: ga-chega 500ms var(--ease-alerta) both; transform-origin: 50% 100%; }
-.carregando-caixa b { font-size: 16px; font-weight: 600; color: #dde5e6; }
+/* ---------- Tela de abertura (v2): palco claro, logo vertical numa moldura que sobe (o logo sobe com ela).
+   O palco e a moldura estão em css/mapa-modos.css; com fundo próprio da prefeitura, o texto fica branco. ---------- */
+.carregando-logo { width: 136px; height: auto; margin-bottom: 8px; }
+.carregando-caixa b { font-size: 16px; font-weight: 600; color: var(--titulo); }
+.carregando.vd-fundo-proprio .carregando-caixa b { color: #e7e8ee; }
 /* Veio do login: a mesma tela já foi mostrada lá, com o logo chegando (js/tela-entrar.js). */
 .carregando.vem-do-login .carregando-logo { animation: none; }
 
@@ -44,7 +46,7 @@ h1, h2,
 }
 .marcador.media .ti { color: var(--sobre-media); }
 
-/* ---------- Maia: Estrela é só dela ---------- */
+/* ---------- Maia: o violeta é só dela ---------- */
 .w-ia-perguntar { border-color: color-mix(in srgb, var(--ia) 25%, transparent); background: var(--ia-fundo); }
 .w-ia-perguntar:hover { background: color-mix(in srgb, var(--ia) 14%, var(--cartao)); }
 
@@ -87,7 +89,7 @@ h1, h2,
 }
 @keyframes ga-alvo-parado { from { opacity: 1; transform: none; } to { opacity: 0; } }
 
-/* ---------- Pinos: nunca só cor (icones.md, seção 9) ----------
+/* ---------- Pinos: nunca só cor (identidade-visual/proposta-v2.md) ----------
    Cada gravidade tem a sua forma, além da cor e do ícone da secretaria:
    Crítica = losango (o maior) · Alta = triângulo · Média = círculo cheio menor, com contorno Bronze.
    A forma é desenhada num ::before; o ::after continua sendo o pulso do prazo estourado. */
@@ -96,7 +98,7 @@ h1, h2,
 }
 .marcador.critica::before, .marcador.alta::before, .marcador.media::before {
   content: ''; position: absolute; z-index: -1; pointer-events: none;
-  filter: drop-shadow(0 2px 3px rgba(11, 29, 34, 0.35));
+  filter: drop-shadow(0 2px 3px rgba(20, 22, 28, 0.35));
 }
 .marcador.critica { width: 38px; height: 38px; }
 .marcador.critica::before {
@@ -140,13 +142,13 @@ h1, h2,
 .marcador.critica:hover, .marcador.alta:hover, .marcador.media:hover { box-shadow: none; }
 .marcador.critica.em_campo, .marcador.alta.em_campo, .marcador.media.em_campo { box-shadow: none; border: 0; }
 
-/* ---------- Titã noturno: texto escuro sobre as cores de alerta clareadas (paleta.md, --chip-texto) ---------- */
-[data-tema="escuro"] :is(.grupo-pinos span, .alertas-contador, .chat-nao-lidas, .rd-n, .badge, .sev, .resumo-sev, .menu-item .badge),
+/* ---------- Titã noturno: texto escuro sobre as cores de alerta clareadas (identidade-visual/proposta-v2.md, --chip-texto) ---------- */
+[data-tema="escuro"] :is(.grupo-pinos span, .alertas-contador, .chat-nao-lidas, .rd-n, .badge, .sev, .resumo-sev),
 [data-tema="escuro"] .marcador.critica .ti, [data-tema="escuro"] .btn-acao.principal, [data-tema="escuro"] .btn-sec.principal {
   color: var(--chip-texto);
 }
 [data-tema="escuro"] .menu.vidro { background: color-mix(in srgb, var(--barra) 92%, transparent); border-color: var(--vidro-borda); }
-[data-tema="escuro"] .carregando { background: var(--barra); }
+[data-tema="escuro"] .carregando.vd-fundo-proprio { background: var(--barra); }
 [data-tema="escuro"] .menu-item.ativo::before { background: var(--acento); }
 /* Profundidade sem sombra: no escuro, a sombra vira borda. */
 [data-tema="escuro"] .vidro, [data-tema="escuro"] .widget, [data-tema="escuro"] .gaveta-painel { box-shadow: 0 0 0 1px var(--vidro-borda); }
@@ -154,21 +156,23 @@ h1, h2,
 [data-tema="escuro"] #tela-crise .cr-cab-acoes .btn-primario:hover { background: #fca5a5; }
 [data-tema="escuro"] .msg.ia { background: var(--ia-fundo); }
 
-/* ---------- Maia pensando (movimento.md, item 9) ---------- */
+/* ---------- Maia pensando (identidade-visual/proposta-v2.md, movimento) ---------- */
 .maia-pensando { display: inline-flex; align-items: center; gap: 8px; padding: 4px 0; color: var(--suave); font-size: 12px; }
-.mp-icone { position: relative; width: 20px; height: 20px; flex: none; color: var(--ia); }
+/* .maia-pensando na frente: vence o .digitando span (css/styles.css), que encolhia o ícone para a bolinha de 6 px. */
+.maia-pensando .mp-icone { position: relative; width: 20px; height: 20px; flex: none; color: var(--ia); background: none; border-radius: 0; opacity: 1; animation: none; }
 .mp-icone i { position: absolute; inset: 0; display: block; }
 .mp-anel { border: 2px solid currentColor; border-radius: 50%; }
 .mp-onda { border: 2px solid currentColor; border-radius: 50%; opacity: 0; animation: ga-maia-onda var(--dur-pulso) var(--ease-sai) infinite; }
-.mp-estrela {
-  inset: 4px !important; background: currentColor; transform-origin: 50% 50%;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 0C7.2 4.8 7.2 4.8 12 6C7.2 7.2 7.2 7.2 6 12C4.8 7.2 4.8 7.2 0 6C4.8 4.8 4.8 4.8 6 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 0C7.2 4.8 7.2 4.8 12 6C7.2 7.2 7.2 7.2 6 12C4.8 7.2 4.8 7.2 0 6C4.8 4.8 4.8 4.8 6 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
+.mp-pleiades {
+  /* As Plêiades do .ic-maia (css/icone-maia.css), na mesma máscara: sete pontos que giram dentro do anel. */
+  inset: 3px !important; background: currentColor; transform-origin: 50% 50%;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='5.5' r='2.1'/%3E%3Ccircle cx='17.6' cy='9' r='1.6'/%3E%3Ccircle cx='6.6' cy='9.6' r='1.7'/%3E%3Ccircle cx='12.6' cy='12.4' r='1.3'/%3E%3Ccircle cx='16.8' cy='15.6' r='1.9'/%3E%3Ccircle cx='8' cy='16.2' r='1.4'/%3E%3Ccircle cx='12.4' cy='19' r='1.1'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='5.5' r='2.1'/%3E%3Ccircle cx='17.6' cy='9' r='1.6'/%3E%3Ccircle cx='6.6' cy='9.6' r='1.7'/%3E%3Ccircle cx='12.6' cy='12.4' r='1.3'/%3E%3Ccircle cx='16.8' cy='15.6' r='1.9'/%3E%3Ccircle cx='8' cy='16.2' r='1.4'/%3E%3Ccircle cx='12.4' cy='19' r='1.1'/%3E%3C/svg%3E") center / contain no-repeat;
   animation: ga-maia-gira var(--dur-pulso) var(--ease-maia) infinite;
 }
 .maia-pensando span:not(.mp-icone) { display: none; }
 
-/* ---------- Tudo calmo (movimento.md, item 14; manual, Aplicações · Estado vazio) ---------- */
+/* ---------- Tudo calmo (identidade-visual/proposta-v2.md; manual-v2/index.html, estado vazio) ---------- */
 .ga-calmo { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; min-height: 96px; padding: 16px; border-radius: 12px; color: var(--secundaria); background: var(--sup-2); border: 1px solid var(--borda); }
 .ga-calmo > span { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 4px; color: var(--texto); }
 .ga-calmo-titulo { font-family: var(--fonte-titulo); font-size: 16px; font-weight: 700; color: var(--titulo); }
@@ -178,7 +182,7 @@ h1, h2,
 
 @media (prefers-reduced-motion: reduce) {
   .mp-onda { animation: none; }
-  .mp-estrela { animation: ga-maia-pisca 1.6s ease-in-out infinite; }
+  .mp-pleiades { animation: ga-maia-pisca 1.6s ease-in-out infinite; }
   .ga-calmo-curvas { animation: none; }
 }
 
@@ -186,17 +190,17 @@ h1, h2,
 .ga-grafismo, .ga-relevo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .p-hero .ga-relevo { border-radius: inherit; overflow: hidden; }
 .p-hero > :not(.ga-relevo) { position: relative; z-index: 1; }
-.p-cab-relevo { position: relative; isolation: isolate; overflow: hidden; padding: 18px 18px 16px; margin: -4px -4px 0; border-radius: var(--raio, 18px); background: var(--sup-3, #eef3f3); }
+.p-cab-relevo { position: relative; isolation: isolate; overflow: hidden; padding: 18px 18px 16px; margin: -4px -4px 0; border-radius: var(--raio, 18px); background: var(--sup-3, #eceef3); }
 .p-cab-relevo > :not(.ga-relevo) { position: relative; z-index: 1; }
 .p-cab-relevo .ga-relevo { color: var(--secundaria); }
-@media (prefers-color-scheme: dark) { .p-cab-relevo .ga-relevo path, .p-cab-relevo .ga-relevo text { stroke: #5cc8c8; } .p-cab-relevo .ga-relevo text { fill: #5cc8c8; stroke: none; } }
+@media (prefers-color-scheme: dark) { .p-cab-relevo .ga-relevo path, .p-cab-relevo .ga-relevo text { stroke: var(--c-normal-t); } .p-cab-relevo .ga-relevo text { fill: var(--c-normal-t); stroke: none; } }
 /* Régua cartográfica e perfil topográfico: divisórias. */
 .ga-regua { display: block; color: var(--primaria); height: 6px; width: 160px; margin: 6px 0 2px; }
 [data-tema="escuro"] .ga-regua { color: var(--secundaria-texto); }
 .ga-perfil { display: block; width: 100%; height: 28px; color: var(--secundaria); margin: 4px 0 0; }
 /* ---------- Maia: rosto (onde ela fala), estados e selos de confiança ---------- */
-/* Rosto: círculo cheio em Estrela com a estrela vazada; no botão ativo inverte (círculo branco, estrela Estrela).
-   A estrela é a do logo (identidade-visual/logo/svg/maia-branco.svg, viewBox 64): a máscara cobre o círculo inteiro
+/* Rosto: círculo cheio no violeta da Maia com as Plêiades vazadas; no botão ativo inverte (círculo branco, Plêiades em violeta).
+   As Plêiades são as do símbolo (identidade-visual/logo/svg/maia-branco.svg, viewBox 64): a máscara cobre o círculo inteiro
    (inset 0), então a proporção não depende de arredondar uma margem em pixels. */
 .maia-rosto {
   position: relative; display: inline-block; flex: none; width: 1.25em; height: 1.25em; vertical-align: -0.24em;
@@ -204,13 +208,13 @@ h1, h2,
 }
 .maia-rosto::after {
   content: ''; position: absolute; inset: 0; background: var(--rosto-estrela);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 12C36 28 36 28 52 32C36 36 36 36 32 52C28 36 28 36 12 32C28 28 28 28 32 12Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 12C36 28 36 28 52 32C36 36 36 36 32 52C28 36 28 36 12 32C28 28 28 28 32 12Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M28.5%2021.17a3.5%203.5%200%201%200%207%200a3.5%203.5%200%201%200%20-7%200ZM38.67%2027a2.67%202.67%200%201%200%205.33%200a2.67%202.67%200%201%200%20-5.33%200ZM20.17%2028a2.83%202.83%200%201%200%205.67%200a2.83%202.83%200%201%200%20-5.67%200ZM30.83%2032.67a2.17%202.17%200%201%200%204.33%200a2.17%202.17%200%201%200%20-4.33%200ZM36.83%2038a3.17%203.17%200%201%200%206.33%200a3.17%203.17%200%201%200%20-6.33%200ZM23%2039a2.33%202.33%200%201%200%204.67%200a2.33%202.33%200%201%200%20-4.67%200ZM30.83%2043.67a1.83%201.83%200%201%200%203.67%200a1.83%201.83%200%201%200%20-3.67%200Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M28.5%2021.17a3.5%203.5%200%201%200%207%200a3.5%203.5%200%201%200%20-7%200ZM38.67%2027a2.67%202.67%200%201%200%205.33%200a2.67%202.67%200%201%200%20-5.33%200ZM20.17%2028a2.83%202.83%200%201%200%205.67%200a2.83%202.83%200%201%200%20-5.67%200ZM30.83%2032.67a2.17%202.17%200%201%200%204.33%200a2.17%202.17%200%201%200%20-4.33%200ZM36.83%2038a3.17%203.17%200%201%200%206.33%200a3.17%203.17%200%201%200%20-6.33%200ZM23%2039a2.33%202.33%200%201%200%204.67%200a2.33%202.33%200%201%200%20-4.67%200ZM30.83%2043.67a1.83%201.83%200%201%200%203.67%200a1.83%201.83%200%201%200%20-3.67%200Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-[data-tema="escuro"] .maia-rosto { --rosto-estrela: #0b1d22; }
+[data-tema="escuro"] .maia-rosto { --rosto-estrela: #14161c; }
 #chat-aba .maia-rosto { width: 18px; height: 18px; vertical-align: -4px; } /* px inteiro: em 1.3em (16,9 px) as pontas saíam desiguais */
 .btn-vidro.btn-ia.ativo .maia-rosto { background: var(--cartao); --rosto-estrela: var(--ia); }
-/* Pensando: só aqui há movimento (a estrela gira 90° encolhendo). */
+/* Pensando: só aqui há movimento (as Plêiades giram 90° encolhendo). */
 #chat-aba.maia-pensando-estado .maia-rosto::after { animation: ga-maia-gira var(--dur-pulso) var(--ease-maia) infinite; }
 /* Sem dado: disco tracejado. */
 .msg.maia-sem-dado .maia-rosto { background: transparent; border: 1.5px dashed var(--ia); --rosto-estrela: var(--ia); }
@@ -218,13 +222,13 @@ h1, h2,
 #chat-aba.maia-fora { color: var(--suave); }
 #chat-aba.maia-fora .maia-rosto { background: var(--suave); opacity: 0.45; }
 #chat-aba.maia-fora .maia-rosto::after { animation: none; }
-/* Novidade: selo Egeu sem número; alerta: selo na cor da severidade, com contagem. */
+/* Novidade: selo na cor secundária, sem número; alerta: selo na cor da severidade, com contagem. */
 .btn-vidro .chat-nao-lidas.maia-novidade { background: var(--secundaria); min-width: 10px; width: 10px; height: 10px; padding: 0; border: 2px solid var(--cartao); }
 .btn-vidro .chat-nao-lidas.maia-alerta { background: var(--critica); color: var(--chip-texto); border: 2px solid var(--cartao); }
 .msg.ia .autor .maia-rosto { width: 18px; height: 18px; vertical-align: -4px; }
 .chat-topo h2 .maia-rosto, .gaveta-cab h2 .maia-rosto { width: 22px; height: 22px; vertical-align: -5px; }
 
-/* Selos de confiança: Egeu informa; nunca Chama. Medido não tem selo. */
+/* Selos de confiança: a cor secundária informa; nunca a cor de alerta. Medido não tem selo. */
 .selo-maia {
   display: inline-flex; align-items: center; gap: 5px; margin: 2px 0 6px; padding: 2px 9px 2px 7px; border-radius: 999px;
   font-size: 11px; font-weight: 600; letter-spacing: 0.01em; color: var(--secundaria-texto);
@@ -243,13 +247,15 @@ b.fontes-hora { color: var(--texto); }
 .fontes-ver { color: var(--secundaria-texto); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .fontes[open] .fontes-ver { text-decoration: none; }
 
-/* ---------- Espera longa (movimento.md, item 5): o símbolo enche de baixo para cima ----------
+/* ---------- Espera longa (identidade-visual/proposta-v2.md, movimento): o símbolo enche de baixo para cima ----------
    Só aparece depois de 2 s de espera; sem progresso real, ciclo de 2,4 s. Classe reutilizável (.ga-espera). */
 .ga-espera { display: block; width: 34px; height: auto; margin-top: 10px; opacity: 0; animation: ga-aparece var(--dur-curta) var(--ease-sai) 2s forwards; overflow: visible; }
 .ga-espera-fundo { fill: var(--borda); }
 .ga-espera-nivel { fill: var(--primaria); transform-box: fill-box; transform-origin: 50% 100%; animation: ga-enche 2400ms var(--ease-move) 2s infinite; transform: scaleY(0); }
-.carregando .ga-espera-fundo { fill: rgba(255, 255, 255, 0.22); }
-.carregando .ga-espera-nivel { fill: #fff; }
+.carregando .ga-espera-fundo { fill: var(--nevoa); }
+.carregando .ga-espera-nivel { fill: var(--tinta); }
+.carregando.vd-fundo-proprio .ga-espera-fundo { fill: rgba(255, 255, 255, 0.22); }
+.carregando.vd-fundo-proprio .ga-espera-nivel { fill: #fff; }
 @keyframes ga-enche { 0% { transform: scaleY(0); } 80%, 100% { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) {
   .ga-espera-nivel { animation: none; transform: scaleY(0.6); }

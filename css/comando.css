@@ -1,8 +1,8 @@
 /* Painel de comando (Ctrl+K, / ou a lupa): js/busca.js põe a caixa da busca num <dialog> modal.
    Fica no meio da tela, por cima de tudo, com o fundo desfocado. Carregado depois de css/premium.css. */
 dialog.comando {
-  position: fixed; inset: 0; margin: 12vh auto auto; padding: 0; border: 0; background: transparent;
-  width: min(640px, calc(100vw - 32px)); max-width: none; max-height: none; overflow: visible; color: var(--texto);
+  position: fixed; inset: 0; margin: calc(12 * var(--vh)) auto auto; padding: 0; border: 0; background: transparent;
+  width: min(640px, calc(calc(100 * var(--vw)) - 32px)); max-width: none; max-height: none; overflow: visible; color: var(--texto);
 }
 dialog.comando::backdrop {
   background: color-mix(in srgb, var(--barra) 30%, transparent);
@@ -25,14 +25,13 @@ dialog.comando .busca-campo kbd {
   font: inherit; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px;
   background: var(--sup-3); box-shadow: inset 0 -1px 0 var(--borda-forte); color: var(--suave);
 }
-dialog.comando .busca-lista { max-height: min(440px, 60vh); padding: 6px 8px 8px; }
+dialog.comando .busca-lista { max-height: min(440px, calc(60 * var(--vh))); padding: 6px 8px 8px; }
 dialog.comando .busca-item { padding: 8px 10px; border-radius: 10px; transition: background-color var(--dur-micro) var(--ease-sai); }
 dialog.comando .busca-item.ativo { background: color-mix(in srgb, var(--acao) 10%, transparent); box-shadow: inset 2px 0 0 var(--acao); }
 dialog.comando .busca-ic { width: 32px; height: 32px; border-radius: 9px; }
 dialog.comando .busca-item.acao .busca-ic { color: var(--acao); background: color-mix(in srgb, var(--acao) 10%, transparent); }
 dialog.comando .busca-grupo {
-  list-style: none; padding: 10px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.07em;
-  text-transform: uppercase; color: var(--suave);
+  list-style: none; padding: 10px 10px 4px; font-size: 11px; font-weight: 600; color: var(--suave);
 }
 dialog.comando .busca-grupo:first-child { padding-top: 4px; }
 dialog.comando .busca-tecla {
@@ -42,6 +41,19 @@ dialog.comando .busca-tecla {
 dialog.comando .busca-dica { padding: 14px 12px; }
 
 @media (max-width: 720px) {
-  dialog.comando { margin-top: 10px; width: calc(100vw - 20px); }
-  dialog.comando .busca-lista { max-height: 65vh; }
+  dialog.comando { margin-top: 10px; width: calc(calc(100 * var(--vw)) - 20px); }
+  dialog.comando .busca-lista { max-height: calc(65 * var(--vh)); }
 }
+
+/* Ancorado na barra "Pergunte à Maia" do Início (js/busca.js, [data-comando-ancora]): a caixa abre no lugar da
+   barra, na largura dela (480 px no mínimo), e a lista desce dali. O fundo escurece de leve, sem desfocar a barra. */
+dialog.comando.ancorado { inset: auto; top: var(--ancora-top); left: var(--ancora-esq); width: var(--ancora-w); margin: 0; }
+dialog.comando.ancorado::backdrop { background: color-mix(in srgb, var(--barra) 16%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+dialog.comando.ancorado .busca-caixa.vidro { border-radius: 24px; animation-name: comando-desce; }
+dialog.comando.ancorado .busca-campo { height: 48px; padding-left: 18px; }
+@keyframes comando-desce { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* A linha "Perguntar à Maia: “…”": o símbolo da Maia na cor dela, para ler como a saída para a conversa. */
+dialog.comando .busca-item.maia .busca-ic { color: var(--maia); background: color-mix(in srgb, var(--maia) 12%, transparent); display: grid; place-items: center; }
+dialog.comando .busca-item.maia .busca-ic .ic-maia { width: 18px; height: 18px; }
+dialog.comando .busca-item.maia.ativo { background: color-mix(in srgb, var(--maia) 10%, transparent); box-shadow: inset 2px 0 0 var(--maia); }

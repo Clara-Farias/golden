@@ -7,7 +7,7 @@
 .mc-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .mc-cartao { display: flex; flex-direction: column; gap: 8px; }
 .mc-cartao-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; color: var(--navy); }
-.mc-selo { flex: none; padding: 2px 8px; border-radius: 99px; background: var(--sup-3); color: var(--suave); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.mc-selo { flex: none; padding: 2px 8px; border-radius: 99px; background: var(--sup-3); color: var(--suave); font-size: 11px; font-weight: 700; }
 .mc-selo.alterado { background: var(--media-fundo); color: var(--media-texto, #92400e); }
 .mc-selo.criado { background: var(--positivo-fundo); color: var(--positivo); }
 .mc-tipos { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -34,7 +34,7 @@
 .mc-perigo { color: var(--critica) !important; }
 
 /* ---------- editor de tarefas e questões (modelo e revisão antes de convocar) ---------- */
-.mc-editor h4 { margin: 4px 0 8px; font-size: 12px; color: var(--suave); text-transform: uppercase; letter-spacing: 0.05em; }
+.mc-editor h4 { margin: 4px 0 8px; font-size: 12px; color: var(--suave); }
 .mc-editor h4 ~ h4 { margin-top: 16px; }
 .mc-tarefas, .mc-perguntas { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .mc-tarefa { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 2.4fr) 100px auto auto; gap: 8px; align-items: end; padding: 8px; border: 1px solid var(--borda); border-radius: 10px; background: var(--sup-2); }
@@ -49,8 +49,8 @@
 .mc-tirar:disabled, .mc-mais:disabled { display: none; }
 
 /* ---------- revisão antes de convocar (janela) ---------- */
-.cr-dialogo.cr-preparar { width: min(860px, calc(100vw - 32px)); }
-.cr-preparar .cr-dialogo-form { max-height: calc(100vh - 64px); overflow-y: auto; }
+.cr-dialogo.cr-preparar { width: min(860px, calc(calc(100 * var(--vw)) - 32px)); }
+.cr-preparar .cr-dialogo-form { max-height: calc(calc(100 * var(--vh)) - 64px); overflow-y: auto; }
 .cr-preparar select#cr-modelo { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--cartao); color: var(--texto); }
 .cr-preparar .cr-nota { margin: 0; }
 .cr-modelo-chip { display: block; margin-top: 4px; font-size: 12px; color: var(--suave); }
@@ -60,7 +60,6 @@
 .cr-questoes-conta { margin: -4px 0 8px; font-size: 12px; color: var(--suave); }
 .cr-questoes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .cr-questoes li { padding: 8px 10px; border: 1px solid var(--borda); border-left: 3px solid var(--media); border-radius: 8px; background: var(--cartao); }
-.cr-questoes li.respondida { border-left-color: var(--positivo); }
 .cr-questao-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
 .cr-questao-resposta { margin: 4px 0 0; font-size: 13px; }
 .cr-questao-resposta small { display: block; margin-top: 2px; font-size: 11px; color: var(--suave); }

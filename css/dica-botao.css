@@ -1,0 +1,19 @@
+/* Dica dos botões só de ícone (js/dica-botao.js). Um balão só, preso ao <body>. */
+.dica-botao {
+  position: fixed; z-index: 10000; pointer-events: none;
+  display: flex; align-items: center; gap: 8px; max-width: 280px;
+  padding: 6px 10px; border-radius: 8px;
+  background: var(--primaria-escura, #000000); color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 1px 2px rgba(20, 22, 28, 0.06), 0 6px 16px -6px rgba(20, 22, 28, 0.07);
+  font: 500 var(--tx-2, 14px)/var(--lh-meta, 1.4) var(--fonte-texto, 'Plus Jakarta Sans', system-ui, sans-serif);
+  opacity: 0; transition: opacity var(--dur-micro, 120ms) var(--ease-sai, ease-out);
+}
+.dica-botao[hidden] { display: none; }
+.dica-botao.visivel { opacity: 1; }
+.dica-botao-teclas { display: inline-flex; align-items: center; gap: 4px; flex: none; color: rgba(255, 255, 255, 0.72); font-size: var(--tx-meta, 12px); }
+.dica-botao kbd {
+  font: 500 var(--tx-meta, 12px)/1.1 var(--fonte-texto, 'Plus Jakarta Sans', system-ui, sans-serif); color: #fff;
+  padding: 3px 5px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.32); background: rgba(255, 255, 255, 0.08);
+}
+@media (prefers-reduced-motion: reduce) { .dica-botao { transition: none; } }

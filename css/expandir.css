@@ -12,7 +12,7 @@
 .sobre-expandir {
   position: absolute; top: 12px; right: 58px; z-index: 6;
   width: 36px; height: 36px; padding: 0; border-radius: 50%; display: inline-grid; place-items: center;
-  background: var(--cartao); box-shadow: 0 2px 8px rgba(11, 29, 34, 0.12);
+  background: var(--cartao); box-shadow: 0 2px 8px rgba(20, 22, 28, 0.12);
 }
 .sobre-expandir .ti { font-size: 17px; margin: 0; }
 .sobre-expandir:hover { background: var(--sup-3); }

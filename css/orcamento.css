@@ -1,0 +1,243 @@
+/* Tela Orçamento (js/tela-orcamento.js), na identidade v2 (identidade-visual/aplicacao-v2.md, seções 6 e 7).
+   Usa as peças comuns: sec-topo, rel-cartao, btn-sec, painel-vazio, .placa e .tend e o balão da Maia (css/atlas-v2.css),
+   .v2-tbl, .v2-seg e .v2-sit (css/colecoes.css). Classes orc-. O pino da camada Orçamento por bairro é outro
+   arquivo: css/dominios/orcamento.css.
+   Barras: o liquidado (o executado) é a tinta, o empenhado um tom claro dela, a projeção até dezembro é hachura e a
+   marca do esperado até o mês leva um contorno da cor do cartão para aparecer sobre a tinta. Nada de cor de gravidade
+   como enfeite: situação é bolinha + palavra (.v2-sit). */
+#tela-orcamento, .orc-folha {
+  --orc-liq: var(--texto);
+  --orc-emp: color-mix(in srgb, var(--texto) 24%, var(--nevoa));
+  --orc-trilho: var(--nevoa);
+  --orc-hachura: var(--viz-hachura, repeating-linear-gradient(45deg, var(--apagado) 0 2px, transparent 2px 5px));
+}
+#tela-orcamento .orc-topo-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+#tela-orcamento a.btn-sec { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+#tela-orcamento .orc-topo p { margin: 2px 0 0; }
+#tela-orcamento .orc-topo h2 small { font-family: var(--fonte-texto); font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--suave); margin-left: 6px; }
+#tela-orcamento .rel-cartao { border-radius: var(--raio-cartao, 20px); border: 1px solid var(--borda); box-shadow: var(--sombra-1); padding: 18px 20px; }
+#tela-orcamento .rel-cartao h3 small, .orc-sec > h3 small { font-weight: 400; font-size: 12px; letter-spacing: 0; color: var(--suave); margin-left: 6px; }
+/* O "×" da tela fica por cima do conteúdo ao rolar: a coluna da direita não passa embaixo dele. */
+@media (min-width: 721px) {
+  #tela-orcamento > :not(.orc-topo) { margin-right: 44px; }
+}
+.orc-voltar { margin-bottom: 6px; }
+.orc-ajuda { margin-top: 4px; font-size: 12px; color: var(--suave); }
+.orc-ajuda summary { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; list-style: none; border-radius: 6px; min-height: 32px; }
+.orc-ajuda summary::-webkit-details-marker { display: none; }
+.orc-ajuda summary:hover { color: var(--texto); }
+.orc-ajuda p { margin: 6px 0 0; max-width: 72ch; line-height: 1.5; }
+.orc-link:focus-visible, .orc-ajuda summary:focus-visible, .orc-voltar:focus-visible { outline: 3px solid var(--foco, var(--acao)); outline-offset: 2px; }
+
+/* Números do ano em placas pastel */
+.orc-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 18px 0 14px; }
+.orc-num { container-type: inline-size; display: flex; flex-direction: column; gap: 2px; min-height: 124px; border-radius: var(--r-l, 24px); padding: 16px 16px 14px; }
+.orc-num small { font-size: 13px; font-weight: 600; }
+/* O valor encolhe com a placa (nunca quebra): "R$ 1.268,2 mi" cabe numa linha mesmo com cinco placas lado a lado. */
+.orc-num b { margin-top: auto; padding-top: 14px; font-size: clamp(20px, 15cqi, 34px); font-weight: 500; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.orc-num > span:last-child { font-size: 12px; line-height: 1.35; color: rgba(20, 22, 28, 0.7); }
+.orc-num-tend { align-self: flex-start; margin-top: 6px; background: rgba(255, 255, 255, 0.7); font-size: 11px; }
+.orc-projecao { align-items: center; margin: 0 0 20px; }
+.orc-projecao p { margin: 0; font-size: 14px; line-height: 1.5; }
+.orc-projecao .btn-maia-tela { margin-top: 8px; }
+
+.orc-sec { margin: 0 0 18px; }
+.orc-sec > h3 { margin: 0 0 12px; }
+
+/* Limites legais: cartões do mesmo tamanho (um só não estica na largura toda) */
+.orc-limites { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.orc-limite { display: flex; flex-direction: column; gap: 10px; }
+.orc-limite header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.orc-limite h4 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.orc-limite p { margin: 0; font-size: 13px; line-height: 1.45; }
+.orc-limite-num { font-size: 38px; font-weight: 500; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1; }
+.orc-limite-num small { font-family: var(--fonte-texto); font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--suave); margin-left: 6px; }
+.orc-lei { font-size: 11px; color: var(--suave); }
+/* Régua: aplicado (tinta), projeção (hachura) e a linha do limite */
+.orc-regua { position: relative; height: 10px; border-radius: var(--r-pilula); background: var(--orc-trilho); margin: 4px 0 6px; }
+.orc-regua i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--v); border-radius: inherit; }
+.orc-regua i.projetado { background: var(--orc-hachura); }
+.orc-regua i.aplicado { background: var(--orc-liq); z-index: 1; }
+.orc-regua em { position: absolute; top: -5px; bottom: -5px; left: var(--m); width: 3px; border-radius: 2px; background: var(--texto); box-shadow: 0 0 0 2px var(--cartao); z-index: 2; }
+.orc-regua em.alerta { background: var(--g-media); }
+.orc-regua em.prudencial { background: var(--g-alta); }
+.orc-regua em.limite { background: var(--critica); }
+
+/* Tabelas (sobre .v2-tbl): o cabeçalho da linha não é o da coluna, então volta ao normal */
+.orc-tabela-rolagem { overflow-x: auto; }
+.orc-tabela tbody th { position: static; background: none; color: var(--texto); font-size: 13.5px; font-weight: 600; text-align: left; white-space: normal; padding: 12px 14px; border-bottom: 1px solid var(--borda); }
+.orc-tabela tbody tr:last-child th { border-bottom: 0; }
+.orc-tabela .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.orc-tabela td small, .orc-tabela th small { display: block; font-size: 11px; font-weight: 400; color: var(--suave); }
+.orc-tabela td.ruim { color: var(--alta-texto, var(--critica)); font-weight: 600; }
+.orc-tabela tr.escolhido { background: var(--ia-fundo); }
+.orc-tabela tr.grupo th, .orc-outras th[scope="rowgroup"] { background: var(--fundo); font-size: 12px; font-weight: 600; color: var(--texto-2, var(--suave)); padding: 8px 14px; }
+.orc-col-barras { min-width: 190px; width: 36%; }
+.orc-barras { position: relative; display: block; height: 10px; border-radius: var(--r-pilula); background: var(--orc-trilho); }
+.orc-barras i { position: absolute; top: 0; bottom: 0; left: 0; width: var(--v); border-radius: var(--r-pilula); }
+.orc-barras i.emp { background: var(--orc-emp); }
+.orc-barras i.proj { left: var(--de); background: var(--orc-hachura); border-radius: 0 var(--r-pilula) var(--r-pilula) 0; }
+.orc-barras i.liq { background: var(--orc-liq); }
+.orc-barras em { position: absolute; top: -4px; bottom: -4px; left: var(--m); width: 3px; border-radius: 2px; background: var(--texto); box-shadow: 0 0 0 2px var(--cartao); }
+.orc-tabela small.orc-barras-nota { margin-top: 5px; font-size: 11px; }
+.orc-tag { display: inline-block !important; margin: 3px 4px 0 0; font-size: 11px !important; font-weight: 600 !important; border-radius: var(--r-pilula); padding: 1px 8px; background: var(--nevoa); color: var(--texto-2, var(--suave)) !important; }
+.orc-tag.ruim { background: var(--pessego); color: #7a2810 !important; }
+[data-tema="escuro"] .orc-tag.ruim { color: var(--alta-texto) !important; }
+[data-tema="escuro"] .orc-num > span:last-child { color: inherit; opacity: 0.75; }
+.orc-contratos { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-weight: 400; }
+.orc-link { font: inherit; font-weight: 600; color: var(--texto); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--borda-forte); text-underline-offset: 3px; display: inline-flex; align-items: center; gap: 4px; }
+.orc-link:hover { text-decoration-color: currentColor; }
+.orc-legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--suave); margin: 10px 0 0; line-height: 1.45; }
+.orc-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.orc-legenda i { width: 14px; height: 8px; border-radius: var(--r-pilula); display: inline-block; }
+.orc-legenda i.emp { background: var(--orc-emp); }
+.orc-legenda i.liq { background: var(--orc-liq); }
+.orc-legenda i.proj { background: var(--orc-hachura); box-shadow: inset 0 0 0 1px var(--borda); }
+.orc-legenda i.esp { width: 3px; height: 14px; background: var(--texto); }
+
+@media (max-width: 720px) {
+  #tela-orcamento .sec-topo { flex-direction: column; }
+  #tela-orcamento .orc-topo-acoes > * { min-height: 44px; }
+  .orc-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .orc-num { min-height: 112px; }
+}
+
+/* Remanejamentos (fase 2): pedido, parecer e decisão */
+.orc-rems-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.orc-rems-topo h3 { margin: 0; }
+.orc-rems h4 { margin: 16px 0 8px; font-size: 13px; color: var(--suave); }
+.orc-rm-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+/* Cada remanejamento é uma linha que abre a folha (o detalhe e as ações moram lá). */
+.orc-rm { display: flex; flex-direction: column; gap: 4px; }
+.orc-rm-abrir { position: relative; display: grid; gap: 4px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 12px 56px 12px 14px; border-radius: 18px; border: 1px solid var(--borda); background: var(--cartao); transition: box-shadow var(--t-micro, .16s), transform var(--t-micro, .16s); }
+.orc-rm-abrir:hover { box-shadow: var(--sombra-1); transform: translateX(2px); }
+.orc-rm-abrir:focus-visible { outline: 3px solid var(--foco, var(--acao)); outline-offset: 2px; }
+.orc-rm-linha1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.orc-rm-linha1 b { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.orc-rm-linha2 { font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+.orc-rm-abrir small { color: var(--suave); font-size: 12px; }
+.orc-rm-ir { position: absolute; right: 12px; top: 50%; translate: 0 -50%; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--acao); color: var(--sobre-acao); transition: transform var(--t-media, .32s) var(--e-mola, ease); }
+.orc-rm-abrir:hover .orc-rm-ir { transform: rotate(-45deg); }
+.orc-rm-motivo { margin: 8px 0 4px; font-size: 13.5px; line-height: 1.45; }
+.orc-rm-ligacao { margin: 0 0 4px; font-size: 12px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.orc-rm-linhas { list-style: none; margin: 0; padding: 0; font-size: 12px; color: var(--suave); display: flex; flex-direction: column; gap: 2px; line-height: 1.4; }
+.orc-rm-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.orc-rm-acoes small { font-size: 12px; color: var(--suave); }
+.orc-form { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 10px 0; padding: 14px 16px; border: 1px solid var(--borda); border-radius: var(--r-m, 20px); background: var(--fundo); }
+.orc-form h4 { flex: 1 1 100%; margin: 0; color: var(--texto); font-size: 15px; }
+.orc-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--suave); min-width: 200px; flex: 1 1 200px; }
+.orc-form fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; flex: 1 1 100%; }
+.orc-form fieldset legend { font-size: 12px; font-weight: 600; color: var(--suave); margin-bottom: 4px; }
+.orc-form fieldset label { flex-direction: row; align-items: center; min-width: 0; flex: 0 0 auto; color: var(--texto); font-weight: 500; font-size: 13px; gap: 6px; min-height: 44px; }
+.orc-form-largo { flex: 1 1 100% !important; }
+.orc-form input[type="number"], .orc-form select, .orc-form textarea { font: inherit; font-size: 14px; font-weight: 400; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--r-s, 12px); padding: 10px 12px; min-height: 44px; }
+.orc-form :is(input, select, textarea):focus-visible { outline: 3px solid var(--foco, var(--acao)); outline-offset: 1px; }
+.orc-efeito { flex: 1 1 100%; margin: 0; font-size: 13px; font-weight: 600; color: var(--texto); }
+.orc-form .orc-legenda { flex: 1 1 100%; margin: 0; }
+.orc-form-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.orc-msg { margin: 6px 0 0; font-size: 13px; font-weight: 600; flex: 1 1 100%; }
+.orc-msg.ok { color: var(--positivo); }
+.orc-msg.erro { color: var(--critica-texto, var(--critica)); }
+
+/* Recursos de fora do tesouro (melhorias de 23/11, fase 1) */
+.orc-recursos .orc-rems-topo { align-items: flex-start; }
+.orc-seg small { font-variant-numeric: tabular-nums; opacity: 0.7; }
+.orc-ruim { color: var(--critica-texto, var(--critica)); }
+.orc-rec-tabela th[scope="row"] { min-width: 220px; }
+.orc-rec-tabela .orc-rec-orgao { display: flex; align-items: center; gap: 4px; }
+.orc-rec-meta { font-size: 12px; margin-top: 2px; }
+.orc-rec-barra { display: block; height: 8px; border-radius: var(--r-pilula); background: var(--orc-trilho); min-width: 90px; margin-bottom: 4px; }
+.orc-rec-barra i { display: block; height: 100%; width: var(--v); border-radius: inherit; background: var(--orc-liq); }
+.orc-rec-oficio { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; white-space: nowrap; }
+
+/* Folha à direita (GC.pecasV2.folha, classe orc-folha): programa, remanejamento e o pedido */
+.orc-folha .v2-folha-cab .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.orc-folha-num { display: flex; flex-direction: column; gap: 4px; }
+.orc-folha-num b { font-size: 44px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.orc-folha-num span { font-size: 13px; color: var(--suave); line-height: 1.4; }
+.orc-folha-barra .orc-barras { height: 12px; }
+.orc-folha-barra small.orc-barras-nota { display: block; margin-top: 6px; font-size: 12px; color: var(--suave); }
+.orc-folha .orc-legenda { margin: 0; }
+.orc-folha-dados { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.orc-folha-dados li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-s, 12px); background: var(--fundo); }
+.orc-folha-dados span { font-size: 12px; color: var(--suave); }
+.orc-folha-dados b { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.orc-folha-dados small { font-size: 11px; color: var(--suave); }
+.orc-folha-bloco { display: flex; flex-direction: column; gap: 8px; }
+.orc-folha-bloco h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--suave); }
+.orc-folha-bloco .orc-rm-motivo { margin: 0; }
+.orc-folha-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.orc-folha-lista li { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.orc-folha-nota { margin: 0; font-size: 13px; color: var(--suave); line-height: 1.45; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.orc-folha .orc-form { margin: 0; padding: 0; border: 0; background: none; }
+.orc-folha .orc-form label { min-width: 0; flex-basis: 100%; }
+.orc-folha .orc-rm-acoes { margin-top: 0; }
+
+/* Linha de programa: a linha toda abre a folha */
+.orc-tabela tr[data-orc-linha-prog] { cursor: pointer; }
+.orc-prog-abrir { text-decoration: none; }
+.orc-prog-abrir:hover { text-decoration: underline; }
+
+/* "Mostrar como: cartões" (por secretaria) */
+.orc-cards { margin-top: 2px; }
+.orc-sub { margin: 16px 0 8px; font-size: 13px; color: var(--suave); }
+.orc-cc .grande small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--suave); }
+.orc-cc .meta { padding-right: 40px; }
+.orc-cc .orc-barras-nota { font-size: 11px; color: var(--suave); margin-top: -4px; }
+.orc-cc-parado { cursor: default; }
+.orc-cc-parado:hover { transform: none; box-shadow: var(--sombra-1); }
+.orc-cc-parado .meta { padding-right: 0; }
+
+/* Tabela que vira lista quando a caixa fica estreita (celular, folha, coluna): cada linha é um bloco, com o nome em
+   cima, a barra na largura toda e os números em duas colunas com o rótulo da coluna (data-rot) acima de cada um. */
+.orc-tabela-rolagem { container-type: inline-size; }
+@container (max-width: 560px) {
+  .v2-tbl.orc-tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .v2-tbl.orc-tabela, .v2-tbl.orc-tabela tbody { display: block; width: 100%; }
+  .v2-tbl.orc-tabela tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 14px; border-bottom: 1px solid var(--borda); }
+  .v2-tbl.orc-tabela tbody:last-child tr:last-child { border-bottom: 0; }
+  .v2-tbl.orc-tabela tbody th, .v2-tbl.orc-tabela td { display: block; padding: 0; border: 0; min-width: 0; width: auto; }
+  .v2-tbl.orc-tabela tbody th[scope="row"], .v2-tbl.orc-tabela th[scope="rowgroup"], .v2-tbl.orc-tabela td.orc-col-barras { grid-column: 1 / -1; }
+  .v2-tbl.orc-tabela tr.grupo, .v2-tbl .orc-outras tr:first-child { padding: 0; }
+  .v2-tbl.orc-tabela th[scope="rowgroup"] { padding: 8px 14px; }
+  .v2-tbl.orc-tabela .num { text-align: left; }
+  .v2-tbl.orc-tabela td[data-rot]::before { content: attr(data-rot); display: block; font-size: 11px; font-weight: 500; color: var(--suave); margin-bottom: 2px; }
+  .v2-tbl.orc-tabela .orc-so-tabela { display: none; }
+  .orc-rec-tabela th[scope="row"] { min-width: 0; }
+}
+
+/* Exercícios anteriores (DEA, spec docs/specs/2026-12-01-vila-dourada-despesa-de-exercicios-anteriores-design.md):
+   o que pode virar dívida até 31/12 em lista (a faixa de 3 px marca o que pede atenção) e os processos do ano. */
+.orc-dea .orc-rems-topo { align-items: flex-start; }
+.orc-dea-risco { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.orc-dea-maia { align-items: center; }
+.orc-dea-maia p { margin: 0; font-size: 14px; line-height: 1.5; }
+.orc-dea-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.orc-dea-item { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 14px; border-radius: var(--r-m, 20px); border: 1px solid var(--borda); border-left: 3px solid var(--g-media); background: var(--cartao); }
+.orc-dea-item p { margin: 2px 0; font-size: 13px; line-height: 1.45; color: var(--texto); }
+.orc-dea-item small { font-size: 12px; color: var(--suave); }
+.orc-dea-item .orc-link { font-weight: 600; }
+.orc-dea-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--pessego); color: #14161c; font-size: 20px; }
+.orc-dea-valor { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.orc-dea-tabela tr[data-orc-linha-dea] { cursor: pointer; }
+.orc-dea-motivo { display: block; font-size: 12px; color: var(--suave); margin-top: 2px; }
+.orc-dea-motivos { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; font-size: 13px; color: var(--suave); }
+.orc-dea-motivos b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.orc-dea-docs li { padding: 8px 10px; border-radius: var(--r-s, 12px); background: var(--fundo); }
+.orc-dea-hist li { flex-direction: column; align-items: flex-start; gap: 2px; }
+.orc-dea-hist small { font-size: 12px; color: var(--suave); }
+@media (max-width: 560px) {
+  .orc-dea-item { grid-template-columns: 40px minmax(0, 1fr); }
+  .orc-dea-valor { grid-column: 2; }
+}
+
+/* DEA, fase 2: os passos do processo (botões e formulários na folha) e "Marcar como empenhada" na ordem */
+.orc-form :is(input[type="text"], input[type="month"]) { font: inherit; font-size: 14px; font-weight: 400; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--r-s, 12px); padding: 10px 12px; min-height: 44px; }
+.orc-form-dea-novo .tf-opcional, .orc-folha .orc-form .tf-opcional { font-weight: 500; }
+.orc-dea-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.orc-dea-acoes .btn-sec, .orc-dea-doc, .orc-dea-emp { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.orc-dea-docs li { align-items: center; }
+.orc-dea-docs li > span { flex: 1 1 200px; }
+.orc-dea-fim { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.orc-dea-emp { font-size: 12px; white-space: nowrap; }
+@media (max-width: 560px) { .orc-dea-fim { grid-column: 2; align-items: flex-start; } }

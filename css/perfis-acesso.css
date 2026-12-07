@@ -73,8 +73,3 @@ a.us-acao { text-decoration: none; }
   .pf-grade { grid-template-columns: 1fr; }
   .pf-linha select { margin-left: 26px; }
 }
-
-/* Como o painel abre (completa, resumida, só resumida) */
-.pf-exibicao { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--sup-3); color: var(--texto-2); font-weight: 600; font-size: 12px; }
-.pf-exibicoes { margin-top: 4px; }
-.pf-exibicoes .pf-visao-op:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }

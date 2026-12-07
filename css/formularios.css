@@ -1,0 +1,16 @@
+/* Erro do campo na linha (js/formularios.js). Vem por último no <head>: vale sobre o estilo de cada formulário. */
+:is(input, select, textarea)[aria-invalid="true"] { border-color: var(--critica) !important; }
+:is(input, select, textarea)[aria-invalid="true"]:focus-visible { outline-color: var(--critica); }
+input[type="radio"][aria-invalid="true"], input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--critica); outline-offset: 1px; }
+.campo-erro { display: flex; align-items: flex-start; gap: 4px; margin-top: 4px; font: 500 12px/1.4 var(--fonte-texto); color: var(--critica-texto); text-transform: none; letter-spacing: normal; }
+.campo-erro .ti { flex: none; font-size: 14px; line-height: 17px; }
+
+/* Sacudida no erro (identidade-visual/proposta-v2.md, movimento): o primeiro campo com erro balança de lado uma vez, sem mola, ao enviar. */
+.campo-tremer { animation: campo-tremer var(--dur-media, 300ms) cubic-bezier(.36, .07, .19, .97) both; }
+@keyframes campo-tremer {
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+@media (prefers-reduced-motion: reduce) { .campo-tremer { animation: none; } }

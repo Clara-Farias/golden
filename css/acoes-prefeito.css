@@ -1,72 +1,101 @@
 /* Mais ações do prefeito (js/acoes-prefeito.js, js/acoes-prefeito-ui.js): bloco "Decisões do prefeito" no detalhe
-   da ocorrência (delegar, pedir explicação, adiar) e itens da aba Cobranças. Selos, histórico e formulários vêm
-   de css/cobrancas.css. */
+   da ocorrência, itens da aba Cobranças, a estrela "Acompanhar" e a barra de ações com o menu "Mais ações".
+   Selos, histórico e formulários vêm de css/cobrancas.css. Identidade v2: superfícies por token, cantos --r-*,
+   a faixa de 3 px só no que pede alguém, o menu como peça flutuante (--sombra-3). */
 
 .ap-bloco {
-  margin: 12px 0 4px; padding: 10px 12px 12px; border-radius: 12px;
-  background: var(--cartao); border: 1px solid var(--borda); border-left: 4px solid var(--primaria);
+  margin: 12px 0 4px; padding: 10px 12px 12px; border-radius: var(--r-s);
+  background: var(--cartao); border: 1px solid var(--borda);
 }
-.ap-bloco .cb-bloco-cab h3 { margin: 0; font-size: 14px; color: var(--titulo); }
+.ap-bloco .cb-bloco-cab h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--titulo); }
 
+/* Um registro: dentro do bloco, uma placa clara; na lista da aba, um cartão que se clica. */
 .ap-item {
-  margin-top: 8px; padding: 8px 10px; border-radius: 10px;
-  background: var(--fundo); border: 1px solid var(--borda); border-left: 3px solid var(--primaria);
+  margin-top: 8px; padding: 10px 12px; border-radius: var(--r-s);
+  background: var(--sup-2); border: 1px solid var(--linha);
 }
-.alertas-lista > .ap-item { margin-top: 0; background: var(--vidro); border-left-width: 4px; cursor: pointer; }
-.ap-item.ap-adiamento { border-left-color: var(--suave); }
-.ap-item.pede { border-left-color: var(--alta); }
-.ap-item h4 { flex: 1; min-width: 0; margin: 0; font-size: 13px; font-weight: 650; color: var(--texto); line-height: 1.3; }
+.alertas-lista > .ap-item {
+  margin-top: 0; background: var(--cartao); border-color: var(--borda); cursor: pointer;
+  transition: box-shadow var(--t-micro) var(--e-sai), transform var(--t-micro) var(--e-sai);
+}
+.alertas-lista > .ap-item:hover { box-shadow: var(--sombra-2); transform: translateY(-1px); }
+.alertas-lista > .ap-item:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.ap-item.pede { border-left: 3px solid var(--g-media); }
+.ap-item h4 { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; font-weight: 600; color: var(--texto); line-height: 1.35; }
 .ap-item h4 small { font-weight: 500; color: var(--suave); }
-.ap-item .cb-item-meta { margin-top: 2px; font-size: 11px; color: var(--suave); }
-.ap-item .aj-oque { margin: 4px 0 2px; font-size: 13px; color: var(--texto); line-height: 1.35; }
-.ap-item .cb-resumo { margin: 2px 0; font-size: 12px; }
-.ap-item .cb-historico { margin-top: 6px; }
-.ap-item .cb-item-pe { margin-top: 6px; }
+.ap-item .cb-item-meta { margin-top: 3px; font-family: var(--fonte-mono); font-size: 11px; color: var(--suave); }
+.ap-item .aj-oque { margin: 6px 0 2px; font-size: 13px; color: var(--texto); line-height: 1.4; }
+.ap-item .aj-oque b { font-weight: 600; color: var(--texto-2); }
+.ap-item .cb-resumo { margin: 4px 0 2px; font-size: 12.5px; font-weight: 500; color: var(--texto-2); }
+.ap-item .cb-historico { margin-top: 8px; }
+.ap-item .cb-item-pe { margin-top: 8px; }
+.ap-item .cb-botoes { margin-top: 8px; }
+.ap-acompanhamento .cb-item-topo { align-items: center; }
+@media (prefers-reduced-motion: reduce) { .alertas-lista > .ap-item:hover { transform: none; } }
 
-/* As três ações novas: botões discretos, lado a lado; o do formulário aberto fica marcado. */
 /* Histórico recolhido do bloco "Decisões do prefeito". */
-.ap-historico { margin-top: 8px; }
-.ap-historico > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--suave); }
+.ap-historico { margin-top: 10px; }
+.ap-historico > summary {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: var(--r-pilula);
+  cursor: pointer; font-size: 12px; font-weight: 600; color: var(--texto-2); list-style: none;
+}
+.ap-historico > summary::-webkit-details-marker { display: none; }
+.ap-historico > summary::before {
+  content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform var(--t-micro) var(--e-sai);
+}
+.ap-historico[open] > summary::before { transform: rotate(45deg); }
+.ap-historico > summary:hover { background: var(--sup-3); }
+.ap-historico > summary:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .ap-historico[open] > summary { margin-bottom: 2px; }
 
-/* Estrela "Acompanhar" no topo do detalhe: pessoal, discreta. */
+/* Estrela "Acompanhar" no topo do detalhe: pessoal, uma pílula discreta. */
 .gaveta-acompanhar { margin: -2px 0 8px; }
 .ap-estrela {
-  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
-  border: 1px solid var(--borda); background: transparent; color: var(--suave); font-size: 12px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 11px; border-radius: var(--r-pilula);
+  border: 1px solid var(--borda); background: var(--cartao); color: var(--texto-2); font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: border-color var(--t-micro) var(--e-sai), background var(--t-micro) var(--e-sai);
 }
-.ap-estrela:hover { color: var(--texto); border-color: var(--borda-forte, var(--borda)); }
-.ap-estrela.ativo { color: var(--ouro, #b8860b); border-color: currentColor; }
+.ap-estrela:hover { color: var(--texto); border-color: var(--borda-forte); }
+.ap-estrela:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.ap-estrela.ativo { background: var(--sup-3); border-color: var(--borda-forte); color: var(--texto); }
+.ap-estrela.ativo .ti { color: var(--media-texto); }
 .ap-estrela .ti { font-size: 14px; }
+@media (pointer: coarse) { .ap-estrela { min-height: 44px; } }
 
 /* A barra de ações: fixa no pé do detalhe, com o formulário da vez e o menu logo acima da linha de botões. */
 /* flex: none — o detalhe é uma coluna flex; com rolagem própria, a barra encolheria até sumir (ficava com 25 px). */
 .ap-barra {
   flex: none; position: sticky; bottom: -18px; z-index: 2; margin: 14px -16px -18px; padding: 10px 16px 16px;
   display: flex; flex-direction: column; gap: 8px;
-  background: var(--cartao); border-top: 1px solid var(--borda); box-shadow: 0 -8px 18px rgba(11, 29, 34, .06);
-  max-height: 75vh; overflow-y: auto;
+  background: var(--cartao); border-top: 1px solid var(--borda); box-shadow: 0 -10px 24px -12px rgba(20, 22, 28, .12);
+  max-height: calc(75 * var(--vh)); overflow-y: auto;
 }
 .ap-barra > .cb-form { margin: 0; }
 .ap-linha { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ap-linha > button { flex: 1 1 auto; margin: 0; }
 .ap-linha .gaveta-perguntar { flex: 1 1 100%; }
-.ap-mais[aria-expanded="true"] { border-color: var(--acao); color: var(--acao); }
-.ap-perigo { background: var(--critica); border-color: var(--critica); }
+.ap-mais > span { display: inline-block; transition: transform var(--t-micro) var(--e-sai); }
+.ap-mais[aria-expanded="true"] { border-color: var(--texto); color: var(--texto); background: var(--sup-3); }
+.ap-mais[aria-expanded="true"] > span { transform: rotate(180deg); }
+.ap-perigo { background: var(--critica); border-color: var(--critica); color: #fff; }
 
-/* Menu "Mais ações": grupos com título e uma linha que diz o efeito de cada ação. */
+/* Menu "Mais ações": peça flutuante, grupos com rótulo em mono e uma linha que diz o efeito de cada ação. */
 .ap-menu {
-  display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 12px;
-  background: var(--fundo); border: 1px solid var(--borda);
+  display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: var(--r-m);
+  background: var(--cartao); border: 1px solid var(--borda); box-shadow: var(--sombra-3);
 }
 .ap-menu[hidden] { display: none; }
-.ap-menu-tit { margin: 4px 6px 2px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--suave); }
+.ap-menu-grupo + .ap-menu-grupo { margin-top: 2px; padding-top: 4px; border-top: 1px solid var(--linha); }
+.ap-menu-tit { margin: 6px 10px 4px; font-family: var(--fonte-mono); font-size: 11px; font-weight: 500; color: var(--suave); }
 .ap-menu-item {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 6px 8px;
-  border: 0; border-radius: 8px; background: transparent; color: var(--texto); text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px; padding: 7px 10px;
+  border: 0; border-radius: var(--r-s); background: transparent; color: var(--texto); text-align: left; cursor: pointer;
+  transition: background var(--t-micro) var(--e-sai);
 }
 .ap-menu-item b { font-size: 13px; font-weight: 600; }
-.ap-menu-item small { font-size: 11.5px; color: var(--suave); }
-.ap-menu-item:hover, .ap-menu-item:focus-visible { background: var(--cartao); outline: none; box-shadow: inset 0 0 0 1px var(--borda); }
+.ap-menu-item small { font-size: 12px; color: var(--suave); line-height: 1.35; }
+.ap-menu-item:hover { background: var(--sup-3); }
+.ap-menu-item:focus-visible { background: var(--sup-3); outline: 3px solid var(--foco); outline-offset: -3px; }
 .ap-bloco > .cb-form { margin-top: 8px; }
-.cb-campo-rot { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--suave); }
+.cb-campo-rot { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--texto-2); }

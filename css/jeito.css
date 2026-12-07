@@ -1,0 +1,88 @@
+/* Personalização → Jeito de usar (js/tela-jeito.js), classes jt-. O topo com as abas, "Vale para", as seções
+   (.pz-sec, .pz-linha), a prévia no palco e a barra de aplicar são os da Aparência (css/personalizar.css). */
+
+/* A tela inteira, sem coluna centralizada; a folga dos botões expandir/fechar (css/v3.css e css/expandir.css,
+   ".sobre .tela > :first-child") vai só para o cabeçalho, como na Aparência. */
+.jt { display: flex; flex-direction: column; gap: 16px; padding: 0 0 8px; line-height: var(--lh-texto); }
+.sobre .tela > .jt.jt { padding-right: 0; }
+.sobre .tela > .jt > .sec-topo { padding-right: 92px; }
+@media (max-width: 720px) { .sobre .tela > .jt > .sec-topo { padding-right: 48px; } }
+
+.jt-escolha { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--texto-2); }
+.jt-escolha select, .jt-res-campos select, .jt-res-campos input {
+  min-height: 44px; padding: 0 14px; border: 1px solid var(--borda); border-radius: 14px; background: var(--cartao); color: var(--texto); font: 500 14px var(--fonte-texto);
+}
+.jt-origem { font: 500 12px/1.4 var(--fonte-texto); color: var(--suave); letter-spacing: 0; margin-left: 6px; }
+
+/* ---------- como o painel abre: cartões ilustrados ---------- */
+.jt-modos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.jt-modo { border: 0; padding: 0; background: none; cursor: pointer; text-align: left; color: var(--texto); font: inherit; }
+.jt-modo .ilu {
+  display: grid; gap: 5px; height: 104px; border-radius: 20px; padding: 10px; box-shadow: inset 0 0 0 1px rgba(20, 22, 28, .05);
+  transition: transform var(--t-media) var(--e-sai), box-shadow var(--t-media);
+}
+.jt-modo:hover .ilu { transform: translateY(-3px); }
+.jt-modo[aria-checked="true"] .ilu { box-shadow: 0 0 0 2.5px var(--texto); }
+.jt-modo .ilu i { display: block; background: #ffffff; border-radius: 8px; }
+.jt-modo .ilu.jt-ilu-cartoes { background: var(--menta); grid-template-columns: 1fr 1fr 1fr; }
+.jt-modo .ilu.jt-ilu-cartoes .largo { grid-column: span 2; }
+.jt-modo .ilu.jt-ilu-cartoes .alto { grid-row: span 2; }
+.jt-modo .ilu.jt-ilu-mapa { background: var(--ceu); place-items: center; }
+.jt-modo .ilu.jt-ilu-mapa i { background: none; font-size: 52px; color: #14161c; }
+.jt-modo .ilu.jt-ilu-lista { background: var(--lavanda); }
+.jt-modo .ilu.jt-ilu-lista i { border-radius: 6px; }
+[data-tema="escuro"] .jt-modo .ilu i:not(.ti) { background: rgba(255, 255, 255, .14); }
+[data-tema="escuro"] .jt-modo .ilu.jt-ilu-mapa i { color: var(--texto); }
+.jt-modo b { display: block; font-size: 13px; font-weight: 600; margin-top: 8px; }
+.jt-modo small { font-size: 11.5px; color: var(--suave); }
+
+/* ---------- blocos do Início: arrastar e ligar ---------- */
+.jt-blocos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.jt-bloco {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 4px; border-radius: 16px; background: var(--tela); cursor: grab;
+  transition: box-shadow .3s, background-color .2s;
+}
+.jt-bloco.arrastando { background: var(--cartao); box-shadow: var(--sombra-3); cursor: grabbing; position: relative; z-index: 2; }
+.jt-pega { width: 32px; height: 44px; border: 0; background: none; color: var(--apagado); cursor: grab; display: grid; place-items: center; border-radius: 10px; flex: none; padding: 0; }
+.jt-pega .ti { font-size: 18px; }
+.jt-pega:focus-visible { color: var(--texto); }
+.jt-q { width: 32px; height: 32px; border-radius: 50%; background: var(--cartao); display: grid; place-items: center; flex: none; font-size: 15px; }
+.jt-bloco-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.jt-bloco-t b { font-size: 13.5px; font-weight: 600; color: var(--texto); }
+.jt-bloco-t small { font-size: 12px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jt-q .ti { font-size: 17px; color: var(--texto); }
+/* Fora do "Só para mim", a arrumação da grade é de cada pessoa: uma linha no lugar da lista. */
+.jt-nota { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--tela); }
+.jt-nota > .ti { font-size: 18px; color: var(--suave); flex: none; margin-top: 1px; }
+
+/* ---------- o que aparece no resumido ---------- */
+.jt-rt { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.jt-rot { margin: 0; font-size: 13px; font-weight: 600; color: var(--texto); }
+.jt-rot small { display: block; font-weight: 400; color: var(--suave); }
+.jt-rt-tela { border-radius: 16px; background: var(--tela); }
+.jt-rt-tela summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; cursor: pointer; font-size: 13.5px; }
+.jt-rt-tela summary small { color: var(--suave); }
+.jt-rt-lista { padding: 0 14px 6px; }
+
+/* ---------- resumo do dia por mensagem ---------- */
+.jt-res-campos { display: flex; flex-wrap: wrap; gap: 12px; }
+.jt-res-campos .pz-campo { flex: 1 1 140px; }
+.jt-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.jt-acoes .btn-primario, .jt-acoes .btn-sec { width: auto; flex: none; min-height: 44px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.jt-msg { margin: 4px 0 0; max-width: 460px; border-radius: 20px; overflow: hidden; border: 1px solid var(--borda); background: var(--cartao); }
+.jt-msg figcaption { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; background: var(--tela); font-size: 13px; }
+.jt-selo { align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: var(--alta-fundo); color: var(--alta-texto); font-size: 12px; font-weight: 600; }
+.jt-msg-corpo { padding: 12px 14px; font-size: 13px; line-height: var(--lh-texto); }
+.jt-msg-corpo p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.jt-msg-whatsapp .jt-msg-corpo { background: color-mix(in srgb, var(--positivo) 8%, var(--cartao)); }
+
+@container pz (max-width: 640px) {
+  .jt-modos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .jt-modo .ilu { height: 80px; }
+  .jt-escolha { width: 100%; flex-wrap: wrap; }
+  .jt-escolha select { flex: 1 1 200px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jt-modo .ilu, .jt-bloco { transition: none; }
+  .jt-modo:hover .ilu { transform: none; }
+}

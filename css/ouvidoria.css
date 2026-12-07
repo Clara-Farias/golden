@@ -1,0 +1,73 @@
+/* Tela Ouvidoria do painel (js/tela-ouvidoria.js, classes ov-). Usa os tokens de identidade-visual/tokens.css. */
+#tela-ouvidoria .sec-topo h2 .ti { color: var(--acao); }
+.ov-sub { color: var(--suave); margin: 4px 0 0; max-width: 70ch; }
+
+.ov-numeros { list-style: none; margin: 16px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ov-numeros button, .ov-numeros li > div {
+  width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; text-align: left;
+  border: 1px solid var(--borda); border-radius: var(--raio-cartao, 14px); background: var(--cartao); color: var(--texto); font: inherit; }
+.ov-numeros button { cursor: pointer; }
+.ov-numeros button[aria-pressed='true'] { border-color: var(--acao); box-shadow: 0 0 0 1px var(--acao) inset; }
+.ov-numeros b { font-family: var(--fonte-titulo); font-size: 24px; color: var(--titulo); }
+.ov-numeros span { color: var(--suave); font-size: 13px; }
+.ov-numeros li.critica b { color: var(--critica); }
+
+.ov-filtros { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
+.ov-busca { flex: 1 1 240px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--borda); border-radius: 10px; padding: 0 10px; background: var(--cartao); }
+.ov-busca input { flex: 1; border: 0; background: transparent; color: var(--texto); font: inherit; padding: 9px 0; min-width: 0; }
+.ov-busca input:focus { outline: none; }
+.ov-busca:focus-within { outline: 2px solid var(--foco); outline-offset: 1px; }
+.ov-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ov-chips button { border: 1px solid var(--borda); border-radius: 999px; padding: 6px 12px; background: var(--cartao); color: var(--texto); font: inherit; font-size: 13px; cursor: pointer; }
+.ov-chips button[aria-pressed='true'] { background: var(--acao); color: var(--sobre-acao); border-color: var(--acao); }
+.ov-chips small { opacity: 0.75; margin-left: 2px; }
+.ov-selects { display: flex; flex-wrap: wrap; gap: 10px; }
+.ov-selects label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); }
+.ov-selects select { font: inherit; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 6px 8px; }
+
+.ov-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; align-items: start; }
+@media (max-width: 900px) { .ov-corpo { grid-template-columns: 1fr; } .ov-lado { order: -1; } }
+.ov-lista ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ov-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; text-align: left; border: 1px solid var(--borda); border-radius: 12px; background: var(--sup-2); color: var(--texto); font: inherit; cursor: pointer; }
+.ov-item:hover, .ov-item.atual { border-color: var(--acao); }
+.ov-item.atual { background: var(--cartao); box-shadow: 0 0 0 1px var(--acao) inset; }
+.ov-item-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: var(--sup-3); color: var(--titulo); }
+.ov-item-ic.elogio { background: var(--positivo-fundo); color: var(--positivo); }
+.ov-item-ic.reclamacao { background: var(--media-fundo); color: var(--media-texto); }
+.ov-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ov-item-txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-item-txt small { color: var(--suave); }
+.ov-atraso { color: var(--critica) !important; font-weight: 600; }
+
+.ov-sit { flex: none; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--sup-3); color: var(--titulo); }
+.ov-sit.na_secretaria, .ov-sit.recebida { background: var(--andamento-fundo); color: var(--andamento); }
+.ov-sit.respondida, .ov-sit.encerrada { background: var(--positivo-fundo); color: var(--positivo); }
+.ov-sit.vencida { background: var(--critica); color: #fff; }
+
+.ov-vazio { color: var(--suave); display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.ov-ficha { display: flex; flex-direction: column; gap: 12px; }
+.ov-ficha header { display: flex; flex-direction: column; gap: 6px; }
+.ov-ficha h3 { margin: 0; font-family: var(--fonte-titulo); color: var(--titulo); }
+.ov-ficha-tipo { margin: 0; font-weight: 700; color: var(--suave); display: flex; gap: 6px; align-items: center; }
+.ov-ficha-meta { margin: 0; color: var(--suave); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ov-ficha-quem { margin: 0; font-size: 13px; color: var(--suave); display: flex; gap: 6px; align-items: flex-start; }
+.ov-texto { margin: 0; padding: 12px 14px; border-left: 4px solid var(--acao); background: var(--sup-2); border-radius: 0 10px 10px 0; white-space: pre-wrap; }
+.ov-prazo { margin: 0; display: flex; gap: 6px; align-items: center; color: var(--texto-2, var(--texto)); }
+.ov-resposta { padding: 12px 14px; border-radius: 10px; background: var(--positivo-fundo); }
+.ov-resposta h4 { margin: 0 0 6px; color: var(--positivo); display: flex; gap: 6px; align-items: center; }
+.ov-resposta p { margin: 0 0 4px; white-space: pre-wrap; }
+.ov-resposta small, .ov-avaliacao.suave { color: var(--suave); }
+.ov-avaliacao { margin: 0; display: flex; gap: 6px; align-items: center; }
+.ov-avaliacao .ti-star-filled { color: #b7791f; }
+.ov-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.ov-form { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--sup-2); }
+.ov-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.ov-form textarea, .ov-form input, .ov-form select { font: inherit; font-weight: 400; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; }
+.ov-form textarea { resize: vertical; }
+.ov-dica { margin: 0; font-size: 13px; color: var(--suave); display: flex; gap: 6px; align-items: center; }
+.ov-form-pe { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.ov-erro { margin: 0; color: var(--critica); font-weight: 600; }
+.ov-erro:empty { display: none; }
+.ov-historico summary { cursor: pointer; color: var(--suave); display: flex; gap: 6px; align-items: center; }
+.ov-historico ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ov-historico small { color: var(--suave); margin-right: 6px; }

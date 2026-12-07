@@ -1,0 +1,355 @@
+/* Mapa na identidade v2 ("Atlas que se sente"; identidade-visual/aplicacao-v2.md, seção 2; protótipo
+   docs/propostas/v2/mapa.html). Tudo é HTML por cima do MapLibre, montado por js/mapa/painel-v2.js:
+   - .pm            o painel escuro de filtros e camadas, à esquerda (recolhido: .pm-abrir na fileira de cima);
+   - .pm-ativos     os filtros ligados em pílulas (pretas = filtro, brancas = camada), na fileira da busca;
+   - .pm-quando     Agora / +6 h / +24 h (a hachura dos bairros previstos é desenhada no MapLibre);
+   - .pm-fila       a fila "Na tela agora", embaixo, acima da doca;
+   - .pm-ficha      a ficha do ponto, à direita.
+   Classes no <body>: pm-ligado (o painel existe), pm-aberto, pm-fila-aberta, pm-com-ficha.
+   O painel é escuro também no tema claro (decisão 1 da seção 8: segue a proposta). Os pinos da v2 ficam no fim de
+   css/mapa-camadas.css. Carregado depois de css/colecoes.css. */
+
+.palco { --pm-w: 318px; --pm-topo: calc(20px + var(--topo-h, 56px)); --pm-ficha-w: 360px; --pm-base: 76px; }
+
+/* ---------- o painel ---------- */
+.palco > .pm {
+  position: absolute; z-index: 1104; left: var(--esq); top: var(--pm-topo); bottom: 12px; width: var(--pm-w);
+  display: flex; flex-direction: column; color: #fff;
+  background: rgba(20, 22, 28, 0.95); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 24px; box-shadow: var(--sombra-3);
+  transition: transform 0.55s var(--e-sai), opacity 0.4s var(--e-sai), left 0.26s var(--e-sai);
+}
+body:not(.pm-aberto) .palco > .pm { transform: translateX(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
+body.tela-aberta .palco > .pm, body.compacto .palco > .pm, body.telao-ativo .palco > .pm, body.ronda-ativa .palco > .pm { display: none; }
+.pm :focus-visible { outline: 3px solid #9db0ff; outline-offset: 2px; }
+.pm .mono { color: #8b90a0; font-size: 11px; }
+
+.pm-cab { padding: 18px 18px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.pm-cab-l { display: flex; align-items: center; gap: 10px; }
+.pm-cab h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+.pm-circ {
+  width: 36px; height: 36px; flex: none; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer;
+  transition: background-color var(--t-micro), transform var(--t-micro) var(--e-mola);
+}
+.pm-circ:hover { background: rgba(255, 255, 255, 0.16); }
+.pm-circ:active { transform: scale(0.94); }
+.pm-cab .pm-circ { margin-left: auto; }
+.pm-circ .ti { font-size: 18px; }
+.pm-circ.claro { background: var(--cartao); color: var(--texto); box-shadow: var(--sombra-1); }
+.pm-circ.claro:hover { background: var(--cartao); box-shadow: var(--sombra-2); }
+
+/* A visualização (o mesmo #vistas de sempre, js/filtros.js), em escuro. O ponto laranja diz "alterada". */
+.pm .vistas.vidro { display: block; width: 100%; padding: 0; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; box-shadow: none; overflow: visible; }
+.pm .vista-atual { width: 100%; min-height: 46px; padding: 6px 12px 8px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; color: #fff; text-align: left; border-radius: 16px; white-space: nowrap; }
+.pm .vista-atual:hover, .pm .vista-atual[aria-expanded="true"] { background: rgba(255, 255, 255, 0.05); }
+.pm .vista-atual-rotulo { flex-basis: 100%; font-size: 11px; font-weight: 500; color: #8b90a0; line-height: 1.3; }
+.pm .vista-atual b { color: #fff; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 200px; }
+.pm .vista-atual > .ti:not(.ti-chevron-down) { color: #d3d6de; }
+.pm .vista-atual .ti-chevron-down { margin-left: auto; color: #8b90a0; }
+/* "Alterada" vira o ponto laranja (a palavra continua para o leitor de tela). */
+.pm .vista-atual .vista-etiqueta-alterada { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: var(--g-media); font-size: 0; color: transparent; overflow: hidden; flex: none; }
+.pm .vistas-lista-suspensa.vidro { left: 0; right: 0; width: auto; min-width: 0; max-height: calc(60 * var(--vh)); overflow-y: auto; color: var(--texto); }
+
+.pm-busca {
+  display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 8px 0 14px; border: 0; border-radius: var(--r-pilula);
+  background: rgba(255, 255, 255, 0.07); color: #8b90a0; font: 500 13px/1 var(--fonte-texto); cursor: text; text-align: left;
+}
+.pm-busca:hover { background: rgba(255, 255, 255, 0.11); color: #d3d6de; }
+.pm-busca .ti { font-size: 16px; color: #d3d6de; }
+.pm-busca span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-busca kbd { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); color: #b9bdc8; }
+
+.pm-corpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 12px 12px; scrollbar-width: thin; scrollbar-color: #3a3e48 transparent; }
+.pm-sec { padding: 12px 6px 8px; }
+.pm-sec + .pm-sec { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.pm-sec-t { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pm-sec-t h3 { margin: 0; font-size: 13px; font-weight: 600; color: #fff; letter-spacing: 0; }
+.pm-lnk { margin-left: auto; background: none; border: 0; color: #b9bdc8; font: 600 12px/1 var(--fonte-texto); cursor: pointer; padding: 6px 8px; border-radius: 8px; }
+.pm-lnk:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.06); }
+.pm-lnk:disabled { opacity: 0.4; cursor: default; }
+.pm-rot { font-size: 11.5px; color: #8b90a0; margin: 12px 0 6px; }
+
+/* Três placas de urgência: filtram e contam. */
+.pm-urg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pm-urg button {
+  border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.05); border-radius: 14px; padding: 10px; color: #d3d6de;
+  text-align: left; cursor: pointer; font: inherit;
+  transition: background-color var(--t-micro), border-color var(--t-micro), transform var(--t-micro) var(--e-mola);
+}
+.pm-urg button:hover { border-color: rgba(255, 255, 255, 0.2); }
+.pm-urg button:active { transform: scale(0.96); }
+.pm-urg button b { display: block; font-size: 20px; font-weight: 500; color: #fff; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.pm-urg button > span { font-size: 11.5px; display: flex; align-items: center; gap: 5px; }
+.pm-urg button > span > i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.pm-urg button[aria-pressed="true"] { background: #fff; color: #14161c; border-color: #fff; }
+.pm-urg button[aria-pressed="true"] b { color: #14161c; }
+
+.pm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pm-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: var(--r-pilula);
+  border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.06); color: #d3d6de;
+  font: 600 12.5px/1 var(--fonte-texto); cursor: pointer; white-space: nowrap;
+  transition: background-color var(--t-micro), border-color var(--t-micro), transform var(--t-micro) var(--e-mola);
+}
+.pm-chip:hover { border-color: rgba(255, 255, 255, 0.2); }
+.pm-chip:active { transform: scale(0.96); }
+.pm-chip[aria-pressed="true"] { background: #fff; color: #14161c; border-color: #fff; }
+.pm-chip.fixo { cursor: default; background: rgba(255, 255, 255, 0.1); }
+.pm-mais {
+  display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 10px 12px; border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 14px; background: none; color: #b9bdc8; font: 600 12.5px/1.3 var(--fonte-texto); cursor: pointer; text-align: left;
+}
+.pm-mais:hover { color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+.pm-mais span { flex: 1; }
+.pm-mais-n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pilula); background: #fff; color: #14161c; font-size: 11px; display: grid; place-items: center; }
+
+/* Camadas por grupo: ícone em círculo, quantos pinos, quantos pedem atenção e a chave. */
+.pm-grupo + .pm-grupo { margin-top: 6px; }
+.pm-grupo-t { display: flex; align-items: center; gap: 8px; padding: 6px 6px 4px; }
+.pm-grupo-t b { font-size: 12px; color: #8b90a0; font-weight: 600; }
+.pm-cam { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 14px; transition: background-color var(--t-micro); }
+.pm-cam:hover { background: rgba(255, 255, 255, 0.05); }
+.pm-cam .q { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.07); color: #d3d6de; transition: background-color var(--t-media), color var(--t-media); }
+.pm-cam .q .ti { font-size: 17px; color: inherit; }
+.pm-cam.on .q { background: #fff; color: #14161c; }
+.pm-cam b { display: block; font-size: 13.5px; font-weight: 600; color: #fff; line-height: 1.25; }
+.pm-cam small { font-size: 11.5px; color: #8b90a0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; line-height: 1.4; }
+.pm-cam small i { width: 6px; height: 6px; border-radius: 50%; background: var(--g-media); display: inline-block; }
+/* A bolinha segue o nível do que é contado (js/mapa/painel-v2.js, CONTA_CRITICOS): crítico em --g-alta, atenção em --g-media. */
+.pm-cam small i.critica { background: var(--g-alta); }
+
+/* A chave do painel escuro: desligada em cinza claro, ligada em branco com a bolinha em tinta. */
+.pm .v2-chave { background: rgba(255, 255, 255, 0.18); }
+.pm .v2-chave[aria-checked="true"] { background: #fff; }
+.pm .v2-chave[aria-checked="true"]::after { background: #14161c; }
+
+.pm-pe { padding: 12px 18px 16px; border-top: 1px solid rgba(255, 255, 255, 0.08); display: grid; gap: 10px; }
+.pm-linha { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: #fff; }
+.pm-linha small { display: block; font-size: 11.5px; font-weight: 400; color: #8b90a0; margin-top: 2px; }
+.pm-linha .v2-chave { margin-left: auto; }
+.pm-ajustes > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: #b9bdc8; list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; border-radius: 6px; }
+.pm-ajustes > summary::-webkit-details-marker { display: none; }
+.pm-ajustes > summary::before { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--t-micro); }
+.pm-ajustes[open] > summary::before { transform: rotate(45deg); }
+.pm-ajustes > summary:hover { color: #fff; }
+.pm-ajustes[open] { display: grid; gap: 8px; }
+.pm-ajustes .pm-linha { font-weight: 500; }
+.pm-acoes { display: flex; gap: 8px; }
+.pm-btn {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 14px; border: 0; border-radius: var(--r-pilula);
+  font: 600 13px/1 var(--fonte-texto); cursor: pointer; transition: background-color var(--t-micro), transform var(--t-micro) var(--e-mola);
+}
+.pm-btn:active { transform: scale(0.96); }
+.pm-btn.leve { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.pm-btn.leve:hover { background: rgba(255, 255, 255, 0.14); }
+.pm-btn.claro { background: #fff; color: #14161c; }
+.pm-btn.claro:hover { background: #eceef3; }
+
+/* ---------- recolhido: "Filtros e camadas" na fileira de cima ---------- */
+.pm-abrir {
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 7px; border: 0; border-radius: var(--r-pilula);
+  background: #14161c; color: #fff; font: 600 13px/1 var(--fonte-texto); cursor: pointer; box-shadow: var(--sombra-2); white-space: nowrap;
+  animation: pm-desliza-esq 0.4s var(--e-sai);
+}
+.pm-abrir .q { width: 30px; height: 30px; border-radius: 50%; background: #fff; color: #14161c; display: grid; place-items: center; }
+.pm-abrir .q .ti { font-size: 16px; color: inherit; }
+.pm-abrir .conta { min-width: 20px; height: 20px; border-radius: var(--r-pilula); background: var(--clima); color: #14161c; font-size: 11px; display: grid; place-items: center; padding: 0 5px; }
+.pm-abrir .conta[hidden] { display: none; }
+.pm-abrir:active { transform: scale(0.96); }
+body.pm-aberto .pm-abrir, body:not(.pm-ligado) .pm-abrir { display: none; }
+@keyframes pm-desliza-esq { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- fileira de cima: o painel tira Filtros e Camadas; pílulas e Agora / +6 h / +24 h entram ---------- */
+body.pm-ligado .sob-topo #btn-filtros, body.pm-ligado .sob-topo #btn-camadas { display: none !important; }
+body.pm-ligado .sob-topo { align-items: center; }
+body.pm-ligado .sob-topo .mapa-controles { margin-left: 0; }
+@media (min-width: 900px) {
+  body.pm-ligado.pm-aberto .sob-topo { left: calc(var(--esq) + var(--pm-w) + 12px); transition: left 0.55s var(--e-sai), right 0.26s var(--e-sai); }
+  /* A busca mora no painel aberto (a caixa dela continua abrindo aqui, ao lado). */
+  body.pm-ligado.pm-aberto .sob-topo #btn-busca { display: none; }
+  body.pm-ligado.pm-com-ficha .sob-topo, body.pm-ligado.pm-com-ficha .base-palco { right: calc(var(--pm-ficha-w) + 24px); }
+  body.pm-ligado.pm-com-ficha .palco .maplibregl-ctrl-bottom-right { right: calc(var(--pm-ficha-w) + 14px); }
+  /* O aviso de ocorrência nova (canto de cima, à direita) encosta na ficha em vez de cair por cima dela. */
+  body.pm-ligado.pm-com-ficha .aviso-novo.aviso-alerta:not(.aviso-discreto) { right: calc(var(--pm-ficha-w) + 28px); }
+  /* O que flutua sobre o mapa abre espaço para o painel: a legenda da Maia, os widgets fixados e a doca. */
+  body.pm-ligado.pm-aberto .palco .mapa-legenda { left: calc(var(--esq) + var(--pm-w) + 12px); }
+  body.pm-ligado.pm-aberto .widgets-mapa { --wm-esq: calc(var(--esq) + var(--pm-w) + 16px); }
+  body.pm-ligado.pm-aberto .palco > .doca { left: calc(50% + (var(--esq) + var(--pm-w)) / 2); }
+  body.pm-ligado.pm-aberto .palco .mapa-dica { left: calc(var(--esq) + var(--pm-w) + 12px); }
+}
+body.pm-ligado.pm-fila-aberta .widgets-mapa { --wm-base: calc(var(--pm-base) + 168px); }
+
+.pm-ativos {
+  flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 5px; min-height: 44px;
+  border-radius: 22px; background: rgba(255, 255, 255, 0.84); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid #fff; box-shadow: var(--sombra-1);
+}
+[data-tema="escuro"] .pm-ativos { background: rgba(27, 30, 36, 0.86); border-color: var(--borda); }
+.pm-vazio { font-size: 12.5px; color: var(--suave); padding: 0 10px; }
+.pm-ativo {
+  white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 12px; border-radius: var(--r-pilula);
+  background: #14161c; color: #fff; font: 600 12px/1 var(--fonte-texto); border: 0; cursor: pointer;
+  animation: pm-aparece 0.45s var(--e-mola);
+}
+.pm-ativo .ti { font-size: 14px; color: inherit; }
+.pm-ativo .x { width: 20px; height: 20px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); display: grid; place-items: center; }
+.pm-ativo .x .ti { font-size: 12px; }
+.pm-ativo:hover .x { background: rgba(255, 255, 255, 0.32); }
+.pm-ativo.cam { background: #fff; color: #14161c; box-shadow: inset 0 0 0 1px var(--linha); }
+.pm-ativo.cam .x { background: var(--nevoa); }
+.pm-limpar { background: none; border: 0; font: 600 12px/1 var(--fonte-texto); color: var(--suave); cursor: pointer; padding: 0 10px; height: 32px; border-radius: var(--r-pilula); }
+.pm-limpar:hover { color: var(--texto); background: color-mix(in srgb, var(--texto) 6%, transparent); }
+@keyframes pm-aparece { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Os números do topo (#kpis, css/cabecalho.css) e Agora / +6 h / +24 h juntos à direita: quebram juntos. */
+.pm-dir { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.pm-quando { display: flex; align-items: center; gap: 8px; }
+.pm-quando .v2-seg { box-shadow: var(--sombra-1); }
+.pm-prev-nota { padding: 6px 10px; border-radius: var(--r-pilula); background: #14161c; color: #fff; white-space: nowrap; }
+.pm-prev-nota[hidden] { display: none; }
+
+/* ---------- fila "Na tela agora" ---------- */
+.palco > .pm-fila {
+  position: absolute; z-index: 1102; left: var(--esq); right: 64px; bottom: var(--pm-base);
+  pointer-events: none; transition: left 0.55s var(--e-sai), right 0.55s var(--e-sai);
+}
+.pm-fila > * { pointer-events: auto; }
+@media (min-width: 900px) {
+  body.pm-aberto .palco > .pm-fila { left: calc(var(--esq) + var(--pm-w) + 12px); }
+  body.pm-com-ficha .palco > .pm-fila { right: calc(var(--pm-ficha-w) + 24px); }
+}
+body:not(.pm-ligado) .palco > .pm-fila, body.tela-aberta .palco > .pm-fila, body.compacto .palco > .pm-fila,
+body.telao-ativo .palco > .pm-fila, body.ronda-ativa .palco > .pm-fila, body.com-linha-tempo .palco > .pm-fila,
+/* O painel de baixo da doca aberto (Resumo do dia…) ou um widget fixado embaixo: a fila sai do caminho. */
+body:has(.doca-btn[aria-expanded="true"]) .palco > .pm-fila,
+body:has(#widgets-mapa .wm-lugar[data-lugar="baixo"] .w-fixo) .palco > .pm-fila { display: none; }
+.pm-fila-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; width: max-content; max-width: 100%; }
+body.pm-fila-aberta .pm-fila-cab { width: auto; }
+.pm-fila-tit {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 12px; border: 0; border-radius: var(--r-pilula);
+  background: rgba(255, 255, 255, 0.88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: var(--sombra-1);
+  color: var(--texto); font: 600 13px/1 var(--fonte-texto); cursor: pointer; white-space: nowrap;
+}
+[data-tema="escuro"] .pm-fila-tit { background: rgba(27, 30, 36, 0.9); }
+.pm-fila-tit .ti { font-size: 14px; transition: transform var(--t-media) var(--e-sai); }
+body:not(.pm-fila-aberta) .pm-fila-tit .ti { transform: rotate(180deg); }
+.pm-legenda { display: flex; gap: 6px; flex-wrap: wrap; }
+.pm-legenda span { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: var(--r-pilula); background: rgba(255, 255, 255, 0.86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 11.5px; font-weight: 500; color: var(--texto); box-shadow: var(--sombra-1); }
+[data-tema="escuro"] .pm-legenda span { background: rgba(27, 30, 36, 0.9); }
+.pm-legenda span[hidden] { display: none; }
+.pm-legenda i { width: 10px; height: 10px; border-radius: 50%; }
+.pm-legenda i.anel { background: #fff; box-shadow: 0 0 0 2.5px var(--c); }
+/* A previsão é "pode piorar", não um clima: a hachura da urgência média, a mesma cor que o MapLibre usa (js/mapa/painel-v2.js). */
+.pm-legenda i.hach { border-radius: 3px; background: repeating-linear-gradient(45deg, var(--g-media) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px var(--g-media); }
+.pm-fila-cab .pm-circ { width: 32px; height: 32px; }
+.pm-fila-cab .pm-circ[data-pm="ant"] { margin-left: auto; }
+body:not(.pm-fila-aberta) .pm-fila :is(.pm-legenda, .pm-circ, .pm-fila-trilho) { display: none; }
+.pm-fila-trilho { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 6px; scrollbar-width: none; }
+.pm-fila-trilho::-webkit-scrollbar { display: none; }
+.pm-fila-vazia { margin: 0; padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.88); color: var(--suave); font-size: 12.5px; box-shadow: var(--sombra-1); }
+.pm-card {
+  flex: 0 0 220px; scroll-snap-align: start; display: grid; gap: 8px; padding: 12px; text-align: left; cursor: pointer;
+  background: var(--cartao); color: var(--texto); border: 1px solid var(--cartao); border-radius: 20px; box-shadow: var(--sombra-2); font: inherit;
+  transition: transform var(--t-media) var(--e-sai), box-shadow var(--t-media), border-color var(--t-media);
+}
+.pm-card.novo { animation: pm-aparece 0.5s var(--e-mola) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+.pm-card:hover, .pm-card.foco { transform: translateY(-4px); box-shadow: var(--sombra-3); }
+.pm-card.sel { border-color: var(--acao); }
+.pm-card-topo { display: flex; align-items: center; gap: 8px; height: 56px; border-radius: 14px; padding: 0 12px; color: #14161c; }
+.pm-card-topo .q { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; }
+.pm-card-topo .q .ti { font-size: 17px; color: #14161c; }
+.pm-card-topo .etq { margin-left: auto; padding: 4px 9px; border-radius: var(--r-pilula); background: rgba(255, 255, 255, 0.7); font: 500 11px/1 var(--fonte-mono); white-space: nowrap; }
+.pm-card b { font-size: 13.5px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
+.pm-card .lin { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--suave); min-width: 0; }
+.pm-card .lin .onde { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-card .lin .num { font-size: 16px; font-weight: 500; color: var(--texto); margin-left: auto; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+
+/* Placas pastel (texto sempre tinta escura; no noturno, as placas escuras com o texto claro). */
+.placa-pessego { background: var(--pessego); } .placa-alta { background: var(--alta-fundo); } .placa-lima { background: var(--lima); }
+.placa-menta { background: var(--menta); } .placa-nevoa { background: var(--nevoa); }
+[data-tema="escuro"] :is(.pm-card-topo, .pm-ficha-tipo) { color: var(--texto); }
+[data-tema="escuro"] .placa-alta { background: #3a2b26; }
+[data-tema="escuro"] :is(.pm-card-topo, .pm-ficha-tipo) .q .ti { color: #14161c; }
+
+/* ---------- ficha à direita ---------- */
+.palco > .pm-ficha {
+  position: absolute; z-index: 1106; right: 12px; top: var(--pm-topo); bottom: var(--pm-base); width: var(--pm-ficha-w);
+  display: flex; flex-direction: column; overflow: hidden; background: var(--cartao); color: var(--texto);
+  border-radius: 24px; box-shadow: var(--sombra-3); border: 1px solid var(--vidro-borda);
+  transform: translateX(calc(100% + 24px)); transition: transform 0.55s var(--e-sai);
+}
+.palco > .pm-ficha[hidden] { display: none; }
+body.pm-com-ficha .palco > .pm-ficha { transform: none; }
+body.tela-aberta .palco > .pm-ficha, body.telao-ativo .palco > .pm-ficha, body.ronda-ativa .palco > .pm-ficha { display: none; }
+.pm-ficha-cab { position: relative; padding: 18px 18px 14px; }
+.pm-ficha-cab .fechar { position: absolute; right: 14px; top: 14px; }
+.pm-ficha-tipo { display: inline-flex; align-items: center; gap: 8px; max-width: calc(100% - 48px); font-size: 12px; font-weight: 600; padding: 6px 12px 6px 6px; border-radius: var(--r-pilula); color: #14161c; }
+.pm-ficha-tipo .q { width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; }
+.pm-ficha-tipo .q .ti { font-size: 14px; color: #14161c; }
+.pm-ficha h3 { margin: 12px 0 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; padding-right: 30px; color: var(--texto); }
+.pm-ficha .onde { font-size: 13px; color: var(--suave); display: flex; align-items: center; gap: 6px; }
+.pm-ficha-num { display: flex; align-items: flex-end; gap: 10px; margin-top: 14px; }
+.pm-ficha-num .num { font-family: var(--fonte-titulo); font-size: 46px; font-weight: 500; line-height: 0.95; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.pm-ficha-num small { font-size: 13px; color: var(--suave); padding-bottom: 6px; }
+.pm-barra { height: 8px; border-radius: var(--r-pilula); background: var(--nevoa); overflow: hidden; margin-top: 10px; }
+.pm-barra i { display: block; height: 100%; width: 0; border-radius: var(--r-pilula); transition: width 0.8s var(--e-sai); }
+.pm-barra i.cheia { width: var(--w); }
+.pm-ficha-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 18px 12px; }
+.pm-tab { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.pm-tab th { padding: 10px 8px 10px 0; text-align: left; font-weight: 400; color: var(--suave); border-bottom: 1px solid var(--linha); vertical-align: top; }
+.pm-tab td { padding: 10px 0; text-align: right; font-weight: 600; border-bottom: 1px solid var(--linha); }
+.pm-tab .ok { color: var(--positivo); }
+.pm-tab .ruim { color: var(--critica-texto); }
+.pm-tab-nota { display: block; font-size: 11px; font-weight: 400; color: var(--suave); margin-top: 2px; }
+/* Ficha do bairro: as abertas agora, cada uma abre a ficha dela. */
+.pm-ficha-sub { margin: 16px 0 6px; font-size: 12px; font-weight: 600; color: var(--suave); letter-spacing: 0.02em; }
+.pm-lista-oc { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pm-lista-oc button {
+  width: 100%; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; text-align: left;
+  border: 0; border-radius: var(--r-m); background: transparent; color: var(--texto); font: inherit; cursor: pointer;
+  transition: background-color var(--t-micro, 0.12s) var(--e-sai, ease-out);
+}
+.pm-lista-oc button:hover { background: var(--nevoa); }
+.pm-lista-oc button:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+.pm-lista-oc .pm-pt { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.pm-lista-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pm-lista-txt b { font-size: 13px; font-weight: 600; line-height: 1.3; }
+.pm-lista-txt small { font-size: 12px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-lista-oc .ti { color: var(--suave); font-size: 16px; flex: none; }
+.pm-lista-mais { margin: 6px 0 0; font-size: 12px; color: var(--suave); }
+.pm-maia { margin-top: 14px; padding: 14px; }
+.pm-maia .maia-orbe { width: 32px; height: 32px; }
+.pm-maia .maia-orbe .maia-rosto { width: 18px; height: 18px; vertical-align: 0; }
+.pm-maia p { margin: 0; font-size: 13px; line-height: 1.5; }
+.pm-maia-pe { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.pm-maia-pe .mono { color: var(--suave); }
+.pm-ficha-pe { padding: 14px 18px 18px; display: flex; gap: 8px; border-top: 1px solid var(--linha); }
+.pm-ficha-pe > * { flex: 1 1 auto; justify-content: center; min-height: 44px; white-space: nowrap; }
+.pm-ficha-pe .btn-sec { gap: 6px; padding-left: 12px; padding-right: 12px; }
+.pm-ficha-pe .btn-seta { justify-content: space-between; }
+
+/* ---------- celular e janela estreita ---------- */
+@media (max-width: 1239px) { .palco > .pm { bottom: var(--pm-base); } }
+@media (max-width: 899px) {
+  /* Folha que sobe de baixo, entre o cabeçalho e o botão do menu. */
+  .palco > .pm { left: 12px; right: 12px; top: var(--pm-topo); bottom: var(--pm-base); width: auto; }
+  body:not(.pm-aberto) .palco > .pm { transform: translateY(calc(100% + 24px)); }
+  .palco > .pm-fila { left: 12px; right: 12px; }
+  .palco > .pm-ficha { left: 12px; right: 12px; top: var(--pm-topo); bottom: var(--pm-base); width: auto; transform: translateY(calc(100% + 24px)); }
+  .pm-legenda, .pm-quando .pm-prev-nota { display: none; }
+  /* A fileira de cima quebra: pílulas numa linha, Agora / +6 h / +24 h na de baixo; sem filtro, nada a mostrar. */
+  body.pm-ligado .sob-topo { flex-wrap: wrap; }
+  .pm-ativos:has(.pm-vazio) { display: none; }
+  .pm-ativos { flex-basis: 100%; order: 5; }
+  .pm-dir { order: 6; margin-left: 0; flex: 0 1 auto; min-width: 0; flex-wrap: wrap; }
+  .pm-fila-cab .pm-circ { display: none; }
+}
+
+/* ---------- reduzir movimento: tudo para ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .palco > .pm, .palco > .pm-ficha, .palco > .pm-fila, .pm-barra i, .pm-card, .pm-fila-tit .ti,
+  body.pm-ligado.pm-aberto .sob-topo { transition: none; }
+  .pm-abrir, .pm-ativo, .pm-card.novo { animation: none; }
+  .pm-card:hover, .pm-card.foco, .pm-urg button:active, .pm-chip:active, .pm-btn:active, .pm-circ:active, .pm-abrir:active { transform: none; }
+}

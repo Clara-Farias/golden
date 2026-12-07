@@ -35,7 +35,7 @@
 .ind-limpar { border: 0; background: none; padding: 0; font: inherit; color: var(--andamento); cursor: pointer; text-decoration: underline; }
 .ind-vistas { margin-left: auto; display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(143, 160, 164, 0.18); }
 .ind-vistas button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; font: inherit; font-size: 12px; color: var(--suave); padding: 5px 9px; border-radius: 8px; cursor: pointer; }
-.ind-vistas button.ativo { background: var(--cartao); color: var(--navy); font-weight: 600; box-shadow: 0 1px 3px rgba(11, 29, 34, 0.12); }
+.ind-vistas button.ativo { background: var(--cartao); color: var(--navy); font-weight: 600; box-shadow: 0 1px 3px rgba(20, 22, 28, 0.12); }
 .ind-info { border: 0; background: none; color: var(--suave); font-size: 18px; padding: 4px; border-radius: 8px; cursor: help; }
 .ind-info:hover { background: rgba(143, 160, 164, 0.18); }
 .ind-mudancas { margin: 0; font-size: 12px; color: var(--ia); }
@@ -51,7 +51,7 @@
 .ind-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; align-content: start; }
 .ind-cartoes.modo-lista { grid-template-columns: 1fr; gap: 4px; }
 .ind-cartoes.modo-calor { grid-template-columns: 1fr; }
-.ind-grupo { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--suave); }
+.ind-grupo { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 12px; color: var(--suave); }
 .ind-grupo:first-child { margin-top: 0; }
 .ind-grupo button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 6px 4px 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; border-radius: 6px; }
 .ind-grupo button:hover { color: var(--navy); }
@@ -73,14 +73,14 @@
   box-shadow: var(--sombra); transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s;
 }
 .ind-cartao.sit-critico { background: color-mix(in srgb, var(--c-critico) 4%, var(--cartao)); }
-.ind-cartao:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(11, 29, 34, 0.1); }
+.ind-cartao:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(20, 22, 28, 0.1); }
 .ind-cartao:focus-visible { outline: 2px solid var(--andamento); outline-offset: 2px; }
 .ind-cartao.ativo { background: var(--sup-2); border-color: #bfdbfe; border-left-color: var(--c); box-shadow: 0 0 0 2px var(--andamento), 0 8px 20px rgba(37, 99, 235, 0.14); }
 .ind-cartao.ativo::after { /* aponta para a ficha */
   content: ''; position: absolute; right: -7px; top: 50%; width: 12px; height: 12px; background: var(--sup-2); transform: translateY(-50%) rotate(45deg);
   border-top: 2px solid var(--andamento); border-right: 2px solid var(--andamento);
 }
-.ind-cartao.entrar { animation: ind-entra 0.35s ease-out both; animation-delay: calc(var(--i, 0) * 25ms); }
+.ind-cartao.entrar { animation: ind-entra 0.35s ease-out both; animation-delay: min(calc(var(--i, 0) * 25ms), 200ms); }
 @keyframes ind-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .ind-topo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ind-area-ic { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--sup-3); color: var(--navy); font-size: 14px; flex: none; }
@@ -183,7 +183,7 @@
 .ind-def { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 10px; margin: 0; font-size: 13px; }
 .ind-def dt { color: var(--suave); }
 .ind-def dd { margin: 0; }
-.ind-ficha h4 { margin: 4px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--suave); }
+.ind-ficha h4 { margin: 4px 0 0; font-size: 12px; color: var(--suave); }
 .ind-portes { font-size: 13px; }
 .ind-portes tr.atual td { font-weight: 700; background: var(--andamento-fundo); }
 .ind-portes small { font-weight: 500; color: var(--suave); }
@@ -209,7 +209,7 @@
   .ind-ficha { display: none; }
   .ind-ficha.escolhida {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; top: 48px; z-index: 30; margin: 0; border-radius: 18px 18px 0 0;
-    box-shadow: 0 -10px 40px rgba(11, 29, 34, 0.25); animation: ind-folha 0.25s ease-out; transition: transform 0.2s ease;
+    box-shadow: 0 -10px 40px rgba(20, 22, 28, 0.25); animation: ind-folha 0.25s ease-out; transition: transform 0.2s ease;
   }
   .ind-ficha.escolhida .ind-ficha-corpo { flex: 1; overscroll-behavior: contain; }
   .ind-ficha.escolhida .ind-puxador { display: grid; place-items: center; padding: 8px 0 2px; cursor: grab; touch-action: none; }
@@ -235,3 +235,15 @@
 .ind-plano a { color: var(--acao); font-weight: 600; }
 .ind-plano small { display: block; }
 .ind-caminho { fill: none; stroke: var(--acao); stroke-width: 1.6; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
+
+/* ---- Fichas como tela (#/indicadores nos modos sem mapa, #tela-ind em #sobre) ----
+   A barra gruda no topo da tela que rola (na gaveta ela fica abaixo do cabeçalho de 56 px) e a ficha logo abaixo dela. */
+#tela-ind .ind-barra { top: 0; }
+@media (min-width: 901px) {
+  #tela-ind .ind-ficha { top: calc(var(--barra-h, 110px) + 8px); max-height: calc(calc(100 * var(--vh)) - 120px - var(--barra-h, 110px)); }
+  #tela-ind .ind-ficha-corpo { flex: 1 1 auto; min-height: 0; }
+}
+/* No celular, a barra de baixo do modo Cartões (64 px, css/inicio-base.css) fica por cima: a folha da ficha para antes dela. */
+@media (max-width: 720px) {
+  .modo-cartoes #tela-ind .ind-ficha.escolhida { bottom: 64px; }
+}

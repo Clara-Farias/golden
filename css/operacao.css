@@ -4,7 +4,7 @@
 
 .op-bloco {
   margin: 12px 0 4px; padding: 10px 12px 12px; border-radius: 12px;
-  background: var(--cartao); border: 1px solid var(--borda); border-left: 4px solid var(--andamento);
+  background: var(--cartao); border: 1px solid var(--borda); 
 }
 .op-bloco .cb-bloco-cab h3 { margin: 0; font-size: 14px; color: var(--titulo); }
 .op-frase { margin: 6px 0; font-size: 13px; color: var(--texto); }
@@ -24,7 +24,7 @@
 
 .op-evidencia {
   margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px;
-  background: var(--positivo-fundo); border: 1px solid var(--borda); border-left: 4px solid var(--positivo);
+  background: var(--positivo-fundo); border: 1px solid var(--borda); 
 }
 .op-evidencia h3 { margin: 0 0 4px; font-size: 14px; color: var(--positivo); }
 .op-evidencia p { margin: 0; font-size: 13px; color: var(--texto); line-height: 1.4; }

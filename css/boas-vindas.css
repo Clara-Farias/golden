@@ -1,0 +1,99 @@
+/* Primeiro acesso do jeito de usar (js/boas-vindas.js). Tela cheia, letras e alvos grandes. */
+.bv {
+  position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: color-mix(in srgb, var(--primaria-escura) 62%, transparent);
+}
+.bv-caixa {
+  line-height: var(--lh-texto);
+  width: min(980px, 100%); max-height: calc(calc(100 * var(--vh)) - 48px); overflow: auto; display: flex; flex-direction: column;
+  background: var(--fundo); color: var(--texto); border: 1px solid var(--borda); border-radius: 20px; box-shadow: var(--elev-3);
+}
+.bv-barra { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px 0; }
+.bv-passo { font: 500 var(--tx-2)/var(--lh-meta) var(--fonte-texto); color: var(--suave); }
+.bv-pular { min-height: 44px; padding: 0 18px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--cartao); color: var(--texto); font: 600 var(--tx-corpo) var(--fonte-texto); cursor: pointer; }
+.bv-corpo { padding: 8px 24px 8px; }
+.bv-tit { margin: 8px 0 6px; font: 700 var(--tx-capa)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+.bv-sub { margin: 0 0 20px; font-size: var(--tx-sub); color: var(--texto-2); max-width: 70ch; }
+.bv-dica { margin: 0 0 4px; font-size: var(--tx-2); color: var(--suave); grid-column: 1 / -1; }
+
+.bv-jeitos, .bv-modos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.bv-jeito, .bv-modo, .bv-modulo {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; text-align: left; cursor: pointer;
+  border: 2px solid var(--borda); border-radius: 16px; background: var(--cartao); color: var(--texto); font: inherit;
+}
+.bv-jeito .ti { font-size: 32px; color: var(--acao); }
+.bv-jeito b, .bv-modo b { font: 700 var(--tx-sub)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+.bv-jeito small, .bv-modo small, .bv-modulo small { font-size: var(--tx-2); line-height: var(--lh-texto); color: var(--texto-2); }
+.bv-jeito.ativo, .bv-modo.ativo, .bv-modulo.ativo { border-color: var(--acao); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acao) 25%, transparent); }
+.bv-jeito.ativo::after, .bv-modo.ativo::after {
+  content: '✓'; position: absolute; top: 12px; right: 14px; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--acao); color: var(--sobre-acao); font: 600 var(--tx-corpo)/26px var(--fonte-texto); text-align: center;
+}
+.bv button:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
+
+.bv-ajustar { margin-top: 18px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--acao); font: 600 var(--tx-corpo) var(--fonte-texto); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.bv-modulos { display: grid; gap: 10px; margin-top: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.bv-modulo { flex-direction: row; align-items: flex-start; gap: 12px; padding: 14px; }
+.bv-mod-ordem {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--borda-forte);
+  font: 600 var(--tx-2)/24px var(--fonte-texto); text-align: center; color: var(--sobre-acao);
+}
+.bv-modulo.ativo .bv-mod-ordem { background: var(--acao); border-color: var(--acao); }
+.bv-mod-txt { display: flex; flex-direction: column; gap: 2px; }
+.bv-mod-txt b { font-size: var(--tx-corpo); font-weight: 600; line-height: var(--lh-titulo); color: var(--titulo); }
+
+/* Prévias desenhadas dos modos */
+.bv-pv { display: block; width: 100%; height: 130px; border-radius: 10px; margin-bottom: 8px; position: relative; overflow: hidden; }
+.bv-pv-mapa { background: linear-gradient(135deg, var(--sup-2), var(--sup-3)); }
+.bv-pv-mapa::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(35deg, transparent 0 22px, color-mix(in srgb, var(--borda) 70%, transparent) 22px 24px); }
+.bv-pv-pino { position: absolute; width: 14px; height: 14px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--critica); }
+.bv-pv-pino.p1 { left: 28%; top: 40%; } .bv-pv-pino.p2 { left: 52%; top: 58%; background: var(--alta); } .bv-pv-pino.p3 { left: 40%; top: 22%; background: var(--positivo); }
+.bv-pv-painel { position: absolute; right: 8px; top: 8px; bottom: 8px; width: 28%; border-radius: 8px; background: var(--cartao); box-shadow: var(--elev-tile); }
+.bv-pv-cartoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; background: var(--sup-2); }
+.bv-pv-cartoes i { display: block; border-radius: 8px; background: var(--cartao); box-shadow: var(--elev-tile); }
+.bv-pv-cartoes i:nth-child(2) { border-left: 3px solid var(--alta); } .bv-pv-cartoes i:nth-child(4) { border-left: 3px solid var(--critica); }
+
+.bv-pe { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px 18px; background: var(--fundo); border-top: 1px solid var(--borda); }
+.bv-voltar, .bv-seguir { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 12px; font: 600 var(--tx-corpo) var(--fonte-texto); cursor: pointer; }
+.bv-voltar { border: 1px solid var(--borda-forte); background: var(--cartao); color: var(--texto); }
+.bv-seguir { border: 0; background: var(--acao); color: var(--sobre-acao); }
+.bv-seguir:hover { background: var(--acao-hover); }
+.bv-demo { margin: 0; padding: 12px 24px 4px; order: -1; font-size: var(--tx-2); color: var(--suave); }
+
+@media (max-width: 720px) {
+  .bv { padding: 0; align-items: stretch; }
+  .bv-caixa { max-height: none; border-radius: 0; }
+  .bv-barra, .bv-corpo, .bv-pe { padding-left: 16px; padding-right: 16px; }
+  .bv-tit { font-size: var(--tx-titulo); }
+  .bv-jeitos, .bv-modos { grid-template-columns: 1fr; }
+  .bv-pe { position: sticky; bottom: 0; background: var(--fundo); border-top: 1px solid var(--borda); }
+}
+
+/* Modo Lista e passo Leitura */
+.bv-pv-lista { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--sup-2); }
+.bv-pv-lista i { display: block; flex: 1; border-radius: 6px; background: var(--cartao); border-left: 3px solid var(--alta); box-shadow: var(--elev-tile); }
+.bv-pv-lista i:first-child { border-left: 3px solid var(--critica); }
+.bv-rot { margin: 0 0 8px; font: 700 var(--tx-sub)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+.bv-letras { display: flex; flex-wrap: wrap; gap: 10px; }
+.bv-letra {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 20px; cursor: pointer;
+  border: 2px solid var(--borda); border-radius: 14px; background: var(--cartao); color: var(--texto); font: 600 var(--tx-corpo) var(--fonte-texto);
+}
+.bv-letra span { font: 700 18px var(--fonte-titulo); }
+.bv-letra-grande span { font-size: 22px; }
+.bv-letra-maior span { font-size: 26px; }
+.bv-letra.ativo { border-color: var(--acao); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acao) 25%, transparent); }
+.bv-exemplo { margin: 14px 0 18px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup-2); font-size: var(--tx-corpo); color: var(--texto); }
+.bv-chaves { display: flex; flex-direction: column; gap: 10px; }
+.bv-chave {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; cursor: pointer; text-align: left;
+  border: 2px solid var(--borda); border-radius: 14px; background: var(--cartao); color: var(--texto); font: inherit;
+}
+.bv-chave-txt { display: flex; flex-direction: column; gap: 2px; }
+.bv-chave-txt b { font: 700 var(--tx-sub)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+.bv-chave-txt small { font-size: var(--tx-2); color: var(--texto-2); }
+.bv-chave-trilho { flex: none; width: 52px; height: 30px; border-radius: 15px; background: var(--borda-forte); position: relative; transition: background .15s; }
+.bv-chave-trilho i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 0 0 1px rgba(20, 22, 28, .08), 0 1px 2px rgba(20, 22, 28, .06); }
+.bv-chave[aria-checked="true"] { border-color: var(--acao); }
+.bv-chave[aria-checked="true"] .bv-chave-trilho { background: var(--acao); }
+.bv-chave[aria-checked="true"] .bv-chave-trilho i { left: 25px; }

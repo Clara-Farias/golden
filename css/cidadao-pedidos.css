@@ -1,8 +1,8 @@
 /* Pedidos do cidadão no portal (js/portal-pedidos.js): formulário, meus pedidos, protocolo e avaliação.
    Usa os tokens de css/cidadao.css (claro e noturno). */
-.p-pino.pedidos { background: #6d28d9; width: 30px; height: 30px; font-size: 16px; }
-.p-pino-mini.pedidos { background: #6d28d9; }
-.p-alfinete { color: #b91c1c; font-size: 44px; line-height: 1; filter: drop-shadow(0 3px 4px rgba(11, 29, 34, 0.4)); cursor: grab; }
+.p-pino.pedidos { background: var(--maia); width: 30px; height: 30px; font-size: 16px; }
+.p-pino-mini.pedidos { background: var(--maia); }
+.p-alfinete { color: var(--g-alta); font-size: 44px; line-height: 1; filter: drop-shadow(0 3px 4px rgba(20, 22, 28, 0.4)); cursor: grab; }
 .p-alfinete:active { cursor: grabbing; }
 
 .pp-tipo { display: inline-flex; align-items: center; gap: 6px; color: var(--ouro-texto); font-weight: 700; margin-bottom: 4px; }
@@ -12,7 +12,7 @@
 #aba-pedidos .p-cab-linha { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 
 .pp-mapa-caixa { border-radius: var(--raio-p); overflow: hidden; border: 1px solid var(--borda); }
-.pp-mapa { height: min(52vh, 380px); background: var(--sup-3); }
+.pp-mapa { height: min(calc(52 * var(--vh)), 380px); background: var(--sup-3); }
 .pp-onde { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--titulo); }
 .pp-acoes-linha { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .pp-sel-bairro { flex: 1 1 200px; }
@@ -35,12 +35,12 @@
 .pp-existe-n { display: flex; gap: 8px; align-items: center; font-size: 17px; color: var(--titulo); }
 
 .pp-enviado { align-items: center; text-align: center; }
-.pp-protocolo { font-family: 'Sora', 'Inter', sans-serif; font-size: 34px; font-weight: 800; letter-spacing: 0.04em; color: var(--titulo); user-select: all; }
+.pp-protocolo { font-family: var(--fonte-mono); font-size: 30px; font-weight: 500; letter-spacing: 0.02em; color: var(--titulo); user-select: all; }
 
 .pp-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.pp-item { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--borda); border-radius: 14px; background: var(--sup-2); color: var(--texto); text-decoration: none; }
+.pp-item { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--borda); border-radius: var(--r-m); background: var(--sup-2); color: var(--texto); text-decoration: none; }
 .pp-item:hover { border-color: var(--primaria); }
-.pp-item-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #ede9fe; color: #6d28d9; font-size: 20px; }
+.pp-item-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--maia-s); color: var(--maia); font-size: 20px; }
 .pp-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pp-item-txt small { color: var(--suave); }
 .pp-avaliar { color: var(--ouro-texto); }
@@ -59,7 +59,7 @@
 .pp-rota.anda line { stroke: var(--primaria); stroke-opacity: 0.8; animation: pp-rota-anda 1s linear infinite; }
 @keyframes pp-rota-anda { to { stroke-dashoffset: -12; } }
 @media (prefers-reduced-motion: reduce) { .pp-rota.anda line { animation: none; } }
-.pp-passos span { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--cartao); border: 2px solid var(--borda); font-weight: 800; }
+.pp-passos span { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--cartao); border: 2px solid var(--borda); font-weight: 700; }
 .pp-passos li.feito span { background: var(--primaria); border-color: var(--primaria); color: var(--sobre-primaria); }
 .pp-passos li.agora { color: var(--titulo); }
 .pp-passos li.agora span { border-color: var(--primaria); color: var(--primaria); box-shadow: 0 0 0 4px var(--ouro-fundo); }

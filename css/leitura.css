@@ -1,0 +1,55 @@
+/* Leitura mais fácil (jeito de usar, fase 2; js/uso.js GC.aplicarLeitura põe os atributos no <html>).
+   - data-letra: `zoom` nos contêineres de conteúdo (telas, gavetas, primeiro acesso), nunca no mapa: o MapLibre erra
+     o clique com zoom. Quem posiciona algo dentro desses contêineres a partir de getBoundingClientRect divide pela
+     escala (GC.escalaDe). No celular, "maior" vale como "grande" (com 1,3 sobrariam cerca de 290 px úteis).
+   - data-contraste="reforcado": tokens neutros mais fortes (texto, bordas, foco). As cores de gravidade não mudam.
+   - data-explicar: o "?" dos termos do glossário (js/glossario.js). */
+
+/* Tamanho do painel (data-escala; GC.ESCALAS_USO em js/uso.js): de fábrica, "compacto" = o painel inteiro como o
+   navegador em 90%, só em tela de computador (no celular a letra ficaria pequena demais). "normal" = 100%.
+   O mapa aguenta o `zoom` no <html> (o MapLibre corrige o clique pela escala); vh/vw passam por var(--vh) (tokens.css)
+   e quem posiciona algo a partir de getBoundingClientRect ou clientX divide pela escala (GC.escalaTela / GC.escalaDe). */
+@media (min-width: 1024px) {
+  html:not([data-escala="normal"]) { --escala-ui: 0.9; zoom: var(--escala-ui); }
+}
+
+html[data-letra="grande"] :is(#sobre > .tela, .gavetas .gaveta-painel, .bv-caixa) { zoom: 1.15; }
+html[data-letra="maior"] :is(#sobre > .tela, .gavetas .gaveta-painel, .bv-caixa) { zoom: 1.3; }
+/* A janela do primeiro acesso mede em px já escalados: o tamanho máximo é o da tela dividido pela escala. */
+html[data-letra="grande"] .bv-caixa { width: min(980px, calc(calc(100 * var(--vw)) / 1.15 - 48px)); max-height: calc((calc(100 * var(--vh)) - 48px) / 1.15); }
+html[data-letra="maior"] .bv-caixa { width: min(980px, calc(calc(100 * var(--vw)) / 1.3 - 48px)); max-height: calc((calc(100 * var(--vh)) - 48px) / 1.3); }
+@media (max-width: 480px) {
+  html[data-letra="maior"] :is(#sobre > .tela, .gavetas .gaveta-painel, .bv-caixa) { zoom: 1.15; }
+  html:is([data-letra="grande"], [data-letra="maior"]) .bv-caixa { width: calc(calc(100 * var(--vw)) / 1.15); max-height: none; min-height: calc(calc(100 * var(--vh)) / 1.15); }
+}
+
+html[data-contraste="reforcado"] {
+  --texto: #0b1417;
+  --texto-2: #142226;
+  --suave: #34454a;
+  --borda: #9fb0b3;
+  --borda-forte: #6d8085;
+  --foco: #000;
+}
+html[data-contraste="reforcado"][data-tema="escuro"] {
+  --texto: #ffffff;
+  --texto-2: #eef4f5;
+  --suave: #d0dcdf;
+  --borda: #5d8089;
+  --borda-forte: #86a6ae;
+  --foco: #fff;
+}
+html[data-contraste="reforcado"] :focus-visible { outline-width: 3px !important; }
+
+/* Termos do glossário: texto comum até "Explicar os termos" ligar. */
+.termo { font: inherit; color: inherit; }
+html[data-explicar] .termo { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+html[data-explicar] .termo::after {
+  content: '?'; display: inline-block; margin-left: 3px; width: 1.05em; height: 1.05em; border-radius: 50%; vertical-align: .1em;
+  background: var(--acao); color: var(--sobre-acao); font: 700 .7em/1.5em var(--fonte-texto); text-align: center;
+}
+.termo-dica {
+  position: fixed; z-index: 9500; max-width: 300px; padding: 10px 12px; border-radius: 10px; pointer-events: none;
+  background: var(--titulo); color: #fff; font: 15px/1.4 var(--fonte-texto); box-shadow: 0 8px 22px rgba(0, 0, 0, .25);
+}
+.termo-dica b { display: block; margin-bottom: 2px; }

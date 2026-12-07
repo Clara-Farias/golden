@@ -2,8 +2,8 @@
    Cabeçalho do painel (revisão de UI/UX, 2026-11-12).
    Carregado depois de css/marca.css: as regras daqui valem sobre as antigas de styles.css e v3.css.
    - nome da cidade e, embaixo, a linha de contexto (perfil · ao vivo com a hora · selo de demonstração);
-   - números com peso pela urgência, rótulo curto antes de a faixa rolar;
-   - botões da mesma altura (36 px), números com 32 px;
+   - botões da mesma altura (36 px);
+   - os números (abertas e fora do prazo) saíram do cabeçalho: são placas sobre o mapa, no fim deste arquivo;
    - contador dos Alertas com o mesmo estilo sempre, e o texto diz o recorte ("2 de 16").
    ============================================================ */
 
@@ -27,34 +27,10 @@ body.perfil-setor .topo-contexto .perfil-chip { background: none; padding: 0; bo
 .topo-vivo .ao-vivo { display: inline-block; width: 7px; height: 7px; flex: none; }
 
 /* Selo de demonstração: "Demo" curto; a frase inteira só quando há espaço. */
-.topo-contexto .selo-demo { padding: 2px 6px; font-size: 11px; }
+.topo-contexto .selo-demo { padding: 2px 6px; font-size: var(--tx-meta); }
 .topo-contexto .selo-demo::before { display: none; }
 .topo-contexto .selo-demo-longo { display: none; }
 @media (min-width: 1440px) { .topo-contexto .selo-demo-longo { display: inline; } }
-
-/* ---------- números-chave ---------- */
-/* Sem o cartão branco dentro do vidro: os números já têm a própria pílula. */
-.topo .faixa { align-items: center; background: none; box-shadow: none; padding: 4px 3px; border-radius: 0; }
-.topo .faixa-num { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 11px; border-radius: 16px; font-size: 13px; }
-.topo .faixa-num b { font-size: 16px; line-height: 1; }
-.fn-curto { display: none; }
-/* O que pede ação pesa mais: críticas e prazos estourados com fundo na cor; em atendimento fica neutro. */
-/* Fundo translúcido na cor (não os tokens *-fundo, que são claros também no tema escuro). */
-.topo .faixa-num.critico { background: color-mix(in srgb, var(--critica) 9%, transparent); border-color: color-mix(in srgb, var(--critica) 30%, transparent); color: var(--texto); }
-.topo .faixa-num.alerta { background: color-mix(in srgb, var(--media) 16%, transparent); border-color: color-mix(in srgb, var(--media-texto) 30%, transparent); color: var(--texto); }
-.topo .faixa-num.andamento { background: transparent; }
-.topo .faixa-num.andamento b { color: var(--suave); }
-.topo .faixa-num.critico:hover, .topo .faixa-num.alerta:hover { border-color: var(--borda-forte); }
-/* Número ligado é um filtro: realce na cor da marca e um × para tirar (o clique no número inteiro tira). */
-.fn-x { display: none; }
-.topo .faixa-num.ativo { background: var(--andamento-fundo); border-color: var(--navy); color: var(--navy); font-weight: 600;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primaria) 15%, transparent); padding-right: 5px; }
-.topo .faixa-num.ativo .fn-x { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 2px; border-radius: 50%;
-  font-size: 13px; vertical-align: 0; background: color-mix(in srgb, var(--navy) 12%, transparent); color: var(--navy); transition: background 0.15s, color 0.15s; }
-.topo .faixa-num.ativo:hover .fn-x { background: var(--navy); color: var(--cartao); }
-
-/* Número em zero não pede nada: volta ao neutro (classe zero em js/dashboard.js). */
-.topo .faixa-num.zero:not(.ativo) {background: transparent; border-color: var(--borda); }
 
 /* ---------- botões: mesma altura ---------- */
 .topo-botoes { align-items: center; }
@@ -62,18 +38,18 @@ body.perfil-setor .topo-contexto .perfil-chip { background: none; padding: 0; bo
 .topo-botoes #btn-mais { min-width: 36px; justify-content: center; padding: 0 9px; }
 
 /* Contador dos Alertas: sempre preenchido; o texto diz o recorte (o contorno de antes não se explicava).
-   Roxo: é contagem, não gravidade (o vermelho fica para o que é crítico). Texto em --chip-texto (escuro no Titã noturno). */
+   Vermelho (retorno de design de 23/11): a cor da IA confundia o alerta com a Maia. */
 .btn-vidro .alertas-contador,
-.btn-vidro .alertas-contador.filtrado { box-shadow: none; background: var(--ia); color: var(--chip-texto); width: auto; padding: 0 7px; font-variant-numeric: tabular-nums; }
+.btn-vidro .alertas-contador.filtrado { box-shadow: none; background: var(--critica); color: #fff; width: auto; padding: 0 7px; font-variant-numeric: tabular-nums; }
 .btn-vidro .alertas-contador { display: inline-flex; align-items: center; height: 20px; border-radius: 10px; }
-.btn-vidro.btn-alertas.ativo .alertas-contador { background: var(--cartao); color: var(--ia); }
+.btn-vidro.btn-alertas.ativo .alertas-contador { background: var(--cartao); color: var(--critica); }
 .alertas-contador .cont-mais { font-weight: 600; opacity: 0.92; white-space: pre; }
 
 /* Avatar: quem usa o painel; é o botão do menu ⋯ (js/app/cabecalho.js põe .com-avatar). Sem usuário, os três pontos. */
 .mais-iniciais[hidden], .com-avatar .mais-pontos { display: none; }
 .topo-botoes #btn-mais.com-avatar { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%;
   border: 2px solid var(--cartao); background: var(--primaria); background-image: none; color: #fff;
-  font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; display: inline-grid; place-items: center;
+  font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; display: inline-grid; place-items: center;
   box-shadow: 0 0 0 1px var(--borda-forte); transition: box-shadow var(--dur-micro, 0.15s); }
 .topo-botoes #btn-mais.com-avatar:hover,
 .topo-botoes #btn-mais.com-avatar[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--primaria); }
@@ -86,14 +62,8 @@ body.perfil-setor .topo-contexto .perfil-chip { background: none; padding: 0; bo
 /* ---------- larguras ---------- */
 /* Até 1280 px: rótulos curtos e o contador só com o número antes de a faixa precisar rolar. */
 @media (max-width: 1280px) {
-  .fn-rot { display: none; }
-  .fn-curto { display: inline; }
   .alertas-contador .cont-mais { display: none; }
   .btn-vidro .alertas-contador { padding: 0 5px; }
-}
-/* Faixa em linha própria (v3.css): a linha de contexto continua. */
-@media (max-width: 980px) {
-  .topo .faixa { padding-bottom: 2px; }
 }
 /* Celular: duas linhas (nome + botões; números). Maia mantém o nome; o avatar continua (é o menu ⋯). */
 @media (max-width: 720px) {
@@ -102,10 +72,96 @@ body.perfil-setor .topo-contexto .perfil-chip { background: none; padding: 0; bo
   .topo-vivo #relogio { display: none; }
   .topo-botoes .btn-vidro { padding: 0 9px; }
   .topo-botoes #chat-aba .rot { display: inline; }
-  .topo .faixa { gap: 4px; }
-  .topo .faixa-num { padding: 0 9px; font-size: 12px; }
-  .topo .faixa-num b { font-size: 15px; }
 }
 @media (max-width: 400px) {
   .topo-contexto .selo-demo { display: none; }
 }
+
+/* Grade de 8 px na moldura do painel (skill spacing; .ux-profile.md). As medidas contam a borda de 1 px:
+   padding 7px + borda = 8px. Componentes em 4/8/16; o espaço entre ícone e texto segue a marca (0,4 em). */
+.topo.vidro { gap: 16px; padding: 7px 11px 7px 15px; }                /* 8 · 12 · 8 · 16, altura 56 */
+.topo-botoes, .sob-topo .mapa-controles { gap: 8px; }
+/* Barra de baixo do cabeçalho: todos os controles com 32 px; a busca é quadrada. */
+.sob-topo .vista-atual, .sob-topo #btn-filtros, .sob-topo #btn-camadas, .legenda-alternar { min-height: 32px; padding-top: 0; padding-bottom: 0; }
+.sob-topo .vistas .vista-atual { min-height: 30px; }                   /* dentro da moldura de 1 px de #vistas: 32 no total */
+.btn-busca { width: 32px; height: 32px; min-height: 32px; }
+/* Busca rápida visível (retorno de design de 23/11): no computador, um campo com texto de apoio e o atalho;
+   no celular, volta a ser só a lupa (o espaço é dos outros controles). */
+.btn-busca-txt, .btn-busca-kbd { display: none; }
+@media (min-width: 721px) {
+  .sob-topo .btn-busca { width: auto; min-width: 240px; justify-content: flex-start; gap: 8px; padding: 0 8px 0 10px; color: var(--suave); font: 500 13px/1 var(--fonte-texto); }
+  .sob-topo .btn-busca .ti { color: var(--texto); font-size: 16px; }
+  .sob-topo .btn-busca:hover { color: var(--texto); }
+  .btn-busca-txt { display: inline; flex: 1; text-align: left; white-space: nowrap; }
+  .btn-busca-kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 4px;
+    border: 1px solid var(--borda); background: var(--cartao); color: var(--suave); font: 600 11px/1 var(--fonte-texto); }
+}
+/* Doca: abas de 32 px numa faixa de 4 px. */
+#doca .doca-botoes.vidro { gap: 4px; padding: 3px 3px 0; }          /* 3 + borda = 4; faixa de 36 */
+.doca-btn { min-height: 32px; padding-top: 6px; padding-bottom: 6px; }
+/* Menu lateral: 8 px de moldura, itens de 40 px a 4 px um do outro. */
+.menu.vidro { gap: 0; }
+.app.menu-recolhido .menu.vidro { padding-top: 7px; padding-bottom: 7px; }
+.app:not(.menu-recolhido) .menu.vidro { padding: 7px; }
+.menu-marca { gap: 8px; }
+.menu-item { gap: 12px; min-height: 40px; }
+.app.menu-recolhido .menu.vidro .menu-item { padding: 8px 0; }
+@media (max-width: 720px) {
+  .topo.vidro { gap: 8px; padding: 7px 7px 7px 11px; }                 /* 8 · 8 · 8 · 12 */
+  .doca-btn { padding: 6px 12px; }
+}
+
+/* Toque (celular e tablet): alvos de 44 x 44 px, a meta AA do .ux-profile.md. O mouse continua com o tamanho compacto. */
+@media (pointer: coarse) {
+  .palco .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+  .menu-alternar, .topo .btn-vidro, .btn-busca, #btn-filtros, #btn-camadas, .legenda-alternar { min-width: 44px; min-height: 44px; }
+  .doca-btn, .vistas > button { min-height: 44px; }
+  .sob-topo .vista-atual, .sob-topo .vistas .vista-atual, .sob-topo #btn-filtros, .sob-topo #btn-camadas { min-height: 44px; }
+  .topo-botoes #btn-mais, .topo-botoes #btn-mais.com-avatar { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  /* Telas sobre o mapa e gavetas: todo controle chega a 44 px no toque (só cresce; o desenho do mouse não muda). */
+  .sobre-fechar, .gaveta-x { min-width: 44px; min-height: 44px; }
+  #sobre :is(button, select, [role="button"], .btn-sec, .btn-primario),
+  .gavetas .gaveta-painel :is(button, select, [role="button"], .btn-sec, .btn-primario) { min-width: 44px; min-height: 44px; }
+  #sobre input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"]),
+  .gavetas .gaveta-painel input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="hidden"]) { min-height: 44px; }
+  #sobre label:has(> input:is([type="checkbox"], [type="radio"])),
+  .gavetas .gaveta-painel label:has(> input:is([type="checkbox"], [type="radio"])) { min-height: 44px; }
+}
+
+/* ---------- números do topo: placas pastel sobre o mapa (aplicacao-v2.md, seção 2; protótipo docs/propostas/v2/mapa.html) ----------
+   Duas placas na fileira de cima do mapa (.sob-topo), logo antes de Agora / +6 h / +24 h: "abertas" em --pessego e
+   "fora do prazo" em --lavanda, com o número grande em tinta (o pastel é só fundo de número; a urgência continua dita
+   pela palavra). Contam até o valor a cada filtro do mapa (js/dashboard.js, GC.contarNumero). "Fora do prazo" filtra
+   o mapa: ligada, a placa vira a cor de ação com o ×; "abertas" tira o recorte. No modo resumido a faixa some, a não
+   ser que um número esteja filtrando (css/resumo-telas.css). */
+.sob-topo #kpis.faixa {
+  display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: nowrap; margin-left: auto;
+  padding: 0; background: none; box-shadow: none; border-radius: 0; overflow: visible;
+}
+.fn-x { display: none; }
+.sob-topo .faixa-num {
+  display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; white-space: nowrap;
+  border: 0; border-radius: 16px; font: 600 12px/1 var(--fonte-texto); color: #14161c; cursor: pointer;
+  box-shadow: var(--sombra-1);
+  transition: background-color var(--t-micro), box-shadow var(--t-media), transform var(--t-micro) var(--e-mola);
+}
+.sob-topo .faixa-num b { font-size: 22px; font-weight: 500; letter-spacing: -0.03em; line-height: 1; color: inherit; font-variant-numeric: tabular-nums; }
+.sob-topo .faixa-num.pessego { background: var(--pessego); }
+.sob-topo .faixa-num.lavanda { background: var(--lavanda); }
+.sob-topo .faixa-num:hover { box-shadow: var(--sombra-2); transform: translateY(-1px); }
+.sob-topo .faixa-num:active { transform: scale(.96); }
+.sob-topo .faixa-num:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.sob-topo .faixa-num.zero:not(.ativo) { background: var(--cartao); box-shadow: inset 0 0 0 1px var(--borda), var(--sombra-1); color: var(--suave); }
+.sob-topo .faixa-num.ativo { background: var(--acao); color: var(--sobre-acao); box-shadow: var(--sombra-2); padding-right: 8px; }
+.sob-topo .faixa-num.ativo .fn-x { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 13px;
+  background: color-mix(in srgb, var(--sobre-acao) 20%, transparent); color: var(--sobre-acao); transition: background var(--t-micro), color var(--t-micro); }
+.sob-topo .faixa-num.ativo:hover .fn-x { background: var(--sobre-acao); color: var(--acao); }
+@media (max-width: 899px) {
+  /* A fileira quebra (css/mapa-painel.css): os números descem com Agora / +6 h / +24 h. */
+  .sob-topo > #kpis.faixa { order: 6; margin-left: 0; }
+  .pm-dir > #kpis.faixa { order: 0; }
+  .sob-topo .faixa-num { height: 40px; padding: 0 12px; gap: 8px; }
+  .sob-topo .faixa-num b { font-size: 19px; }
+}
+@media (pointer: coarse) { .sob-topo .faixa-num { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .sob-topo .faixa-num:hover, .sob-topo .faixa-num:active { transform: none; } }

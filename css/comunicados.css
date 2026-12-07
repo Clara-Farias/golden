@@ -1,0 +1,54 @@
+/* Mural dos servidores no painel (js/tela-comunicados.js, classes cm-). Tokens de identidade-visual/tokens.css. */
+.cm-tela { max-width: 980px; margin: 0 auto; padding: 20px 24px 40px; }
+.cm-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; }
+.cm-cab h1 { margin: 0; font-family: var(--fonte-titulo); font-size: 24px; color: var(--titulo); display: flex; align-items: center; gap: 8px; }
+.cm-cab h1 .ti { color: var(--acao); }
+.cm-sub { margin: 4px 0 0; color: var(--suave); max-width: 70ch; }
+.cm-sub b { color: var(--texto); }
+.cm-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cm-cartao { position: relative; padding: 14px 16px; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; }
+.cm-cartao.atual { box-shadow: 0 0 0 2px var(--acao); }
+.cm-cartao.fora { opacity: 0.8; }
+.cm-cartao h3 { margin: 6px 0 4px; font-size: 17px; }
+.cm-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; }
+.cm-cat, .cm-fixo, .cm-pede { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-weight: 700; background: var(--sup-3); color: var(--texto-2); }
+.cm-cat.seguranca { background: var(--alta-fundo); color: var(--alta-texto); }
+.cm-cat.rh { background: var(--andamento-fundo); color: var(--andamento); }
+.cm-cat.escala, .cm-cat.evento { background: var(--positivo-fundo); color: var(--positivo); }
+.cm-fixo { color: var(--acao); }
+.cm-quando { margin-left: auto; color: var(--suave); }
+.cm-texto { margin: 0 0 8px; white-space: pre-line; font-size: 14px; line-height: 1.5; color: var(--texto-2); }
+.cm-meta { margin: 0 0 10px; font-size: 13px; color: var(--suave); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cm-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 20px; }
+.cm-num { font-size: 13px; color: var(--suave); }
+.cm-num b { color: var(--texto); font-size: 15px; }
+.cm-barra { display: block; height: 6px; margin-top: 4px; border-radius: 999px; background: var(--sup-3); overflow: hidden; }
+.cm-barra i { display: block; height: 100%; background: var(--acao); border-radius: 999px; }
+.cm-barra.ciencia i { background: var(--positivo); }
+.cm-faltam { margin-top: 8px; font-size: 13px; }
+.cm-faltam summary { cursor: pointer; color: var(--acao); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.cm-faltam ul { margin: 4px 0 0; padding-left: 18px; columns: 2 220px; }
+.cm-faltam small { color: var(--suave); }
+.cm-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.cm-perigo { color: var(--critica-texto); }
+.cm-vazio { color: var(--suave); padding: 24px 0; }
+.cm-vazio p { margin: 0 0 8px; }
+.cm-vazio b { color: var(--texto); }
+.cm-fora { margin-top: 18px; }
+.cm-fora > summary { cursor: pointer; font-weight: 600; color: var(--suave); margin-bottom: 10px; min-height: 36px; display: flex; align-items: center; }
+.cm-form { margin: 0 0 16px; padding: 16px; background: var(--cartao); border: 1px solid var(--acao); border-radius: 12px; display: grid; gap: 10px; }
+.cm-form-editar { margin: 8px 0; background: var(--sup-2); }
+.cm-form h2 { margin: 0; font-size: 18px; }
+.cm-campo { display: grid; gap: 4px; font-size: 13px; color: var(--suave); }
+.cm-campo small { font-weight: 400; }
+.cm-campo input, .cm-campo textarea, .cm-campo select { font: 14px/1.4 var(--fonte-texto); color: var(--texto); background: var(--fundo); border: 1px solid var(--borda-forte); border-radius: 8px; padding: 8px 10px; min-height: 38px; }
+.cm-linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.cm-publico { border: 1px solid var(--borda); border-radius: 10px; padding: 8px 12px 10px; margin: 0; display: grid; gap: 4px; }
+.cm-publico legend { font-size: 13px; color: var(--suave); padding: 0 4px; }
+.cm-pastas { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-left: 24px; }
+.cm-op { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 32px; }
+.cm-dica { margin: 0; font-size: 13px; color: var(--suave); display: flex; gap: 6px; }
+.cm-erro { margin: 0; color: var(--critica-texto); font-size: 13px; min-height: 0; }
+.cm-erro:empty { display: none; }
+.cm-pe { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) { .cm-tela { padding: 14px 16px 32px; } .cm-quando { margin-left: 0; width: 100%; } }

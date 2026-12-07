@@ -94,12 +94,12 @@
 .ct-mini { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 10px 1fr; gap: 5px; padding: 6px; border-radius: 8px; height: 58px; box-sizing: border-box; }
 .ct-mini i { grid-column: 1 / -1; border-radius: 3px; }
 .ct-mini b { border-radius: 4px; }
-.ct-mini-claro { background: #eef3f3; }
-.ct-mini-claro i { background: #0f4c5c; }
-.ct-mini-claro b { background: #fff; box-shadow: 0 0 0 1px #dde6e6; }
-.ct-mini-escuro { background: #0b1d22; }
-.ct-mini-escuro i { background: #17343c; }
-.ct-mini-escuro b { background: #143038; box-shadow: 0 0 0 1px #224650; }
+.ct-mini-claro { background: #eceef3; }
+.ct-mini-claro i { background: #14161c; }
+.ct-mini-claro b { background: #fff; box-shadow: 0 0 0 1px #e7e8ee; }
+.ct-mini-escuro { background: #121418; }
+.ct-mini-escuro i { background: #23262e; }
+.ct-mini-escuro b { background: #1b1e24; box-shadow: 0 0 0 1px #2a2d35; }
 .ct-tema-txt { display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
 .ct-tema-txt b { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
 .ct-tema-txt small { color: var(--suave); font-size: 12px; }
@@ -107,7 +107,7 @@
 
 /* Atividade recente, por dia */
 .ct-ativ-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.ct-dia { margin: 4px 0 -6px; font: 700 11px var(--fonte-texto); letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); }
+.ct-dia { margin: 4px 0 -6px; font: 700 11px var(--fonte-texto); color: var(--suave); }
 .ct-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .ct-lista li { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: baseline; padding: 7px 8px; margin: 0 -8px; border-top: 1px solid var(--borda); font-size: 13px; }
 .ct-lista li:first-child { border-top: 0; }
@@ -192,39 +192,26 @@
 .au-col-acao { width: 30%; }
 .au-tabela td { vertical-align: middle; padding-top: 9px; padding-bottom: 9px; }
 .au-tabela td small { display: block; color: var(--suave); font-size: 11.5px; margin-top: 1px; }
-.au-tabela tr.au-dia th { text-align: left; background: var(--sup-3); color: var(--texto-2); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 10px; position: sticky; top: 0; z-index: 1; }
+.au-tabela tr.au-dia th { text-align: left; background: var(--sup-3); color: var(--texto-2); font-size: 11px; font-weight: 700; padding: 6px 10px; position: sticky; top: 0; z-index: 1; }
 [data-tema="escuro"] .au-tabela tr.au-dia th { color: var(--texto); }
 .au-hora { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--suave); }
 .au-ate { color: var(--suave); }
 
-/* Pessoa: iniciais num círculo com a cor da pasta, nome e cargo. */
-.au-pessoa { display: flex; align-items: center; gap: 9px; min-width: 0; }
+/* Pessoa: iniciais num círculo pastel (a mesma cor para a mesma pasta), nome e cargo. */
+.au-pessoa { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .au-pessoa-txt { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .au-pessoa-txt small { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .au-quem b { font-weight: 600; }
-.au-av { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 11px var(--fonte-titulo); letter-spacing: 0.02em; --c: var(--primaria); color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--cartao)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent); }
-.au-av-0 { --c: #0f4c5c; } .au-av-1 { --c: #b45309; } .au-av-2 { --c: #6d28d9; }
-.au-av-3 { --c: #15803d; } .au-av-4 { --c: #be185d; } .au-av-5 { --c: #1d4ed8; }
-[data-tema="escuro"] .au-av-0 { --c: #5cc8c8; } [data-tema="escuro"] .au-av-1 { --c: #f59e0b; } [data-tema="escuro"] .au-av-2 { --c: #b19cfa; }
-[data-tema="escuro"] .au-av-3 { --c: #4ade80; } [data-tema="escuro"] .au-av-4 { --c: #f472b6; } [data-tema="escuro"] .au-av-5 { --c: #93c5fd; }
-.au-av-anonimo { --c: var(--suave); font-size: 15px; }
+.au-av { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 11px var(--fonte-texto); letter-spacing: 0.02em; color: #14161c; background: var(--nevoa); }
+.au-av-0 { background: var(--pessego); } .au-av-1 { background: var(--ceu); } .au-av-2 { background: var(--menta); }
+.au-av-3 { background: var(--lima); } .au-av-4 { background: var(--nevoa); }
+[data-tema="escuro"] .au-av { color: var(--texto); }
+.au-av-anonimo { background: var(--sup-3); color: var(--suave); font-size: 15px; }
 
-/* Ação: ícone num quadrado com a cor do tipo; o nome filtra pela ação. */
-.au-acao { --c: var(--suave); }
-.au-acao-in { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.au-ic { flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 14px; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
-.au-acao[data-grupo="acesso"] { --c: var(--andamento); }
-.au-acao[data-grupo="conta"] { --c: var(--ia); }
-.au-acao[data-grupo="usuarios"] { --c: var(--conjunta); }
-.au-acao[data-grupo="ocorrencias"] { --c: var(--secundaria-texto); }
-.au-acao[data-grupo="crise"] { --c: var(--critica-texto); }
-.au-acao[data-grupo="metas"] { --c: var(--positivo); }
-.au-acao[data-grupo="tarefas"] { --c: var(--media-texto); }
-[data-tema="escuro"] .au-acao[data-grupo="acesso"] { --c: #93c5fd; }
-[data-tema="escuro"] .au-acao[data-grupo="usuarios"] { --c: #a5b4fc; }
-[data-tema="escuro"] .au-acao[data-grupo="crise"] { --c: #fca5a5; }
-[data-tema="escuro"] .au-acao[data-grupo="metas"] { --c: #4ade80; }
-[data-tema="escuro"] .au-acao[data-grupo="tarefas"] { --c: #facc15; }
+/* Ação: ícone num círculo neutro (o que vem da Maia em violeta; o que pede atenção em pêssego); o nome filtra. */
+.au-acao-in { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.au-ic { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; color: var(--texto-2); background: var(--sup-3); }
+.au-acao[data-grupo="maia"] .au-ic { background: var(--maia-s); color: var(--maia); }
 .au-link.au-acao-link { text-decoration-color: transparent; }
 .au-link.au-acao-link:hover { text-decoration-color: currentColor; }
 .au-alvo { overflow-wrap: anywhere; }
@@ -243,11 +230,11 @@
 .au-link:focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; border-radius: 3px; }
 .au-alvo-link i { font-size: 13px; color: var(--secundaria-texto); vertical-align: -1px; }
 /* O que pede atenção: barra laranja à esquerda e o nome da ação em laranja; a linha só levemente tingida. */
-.au-atencao td { background: color-mix(in srgb, var(--alta-fundo) 55%, transparent); }
-.au-atencao td:first-child { box-shadow: inset 3px 0 0 var(--alta); padding-left: 12px; }
-.au-atencao .au-acao { --c: var(--alta-texto); }
-.au-atencao .au-acao-in > :not(.au-ic) { color: var(--alta-texto); font-weight: 600; }
-[data-tema="escuro"] .au-atencao td { background: rgba(194, 65, 12, 0.08); }
+/* O que pede atenção: a faixa de 3 px e o ícone em pêssego, sem pintar a linha inteira (aplicacao-v2.md §6). */
+.au-atencao td:first-child { box-shadow: inset 3px 0 0 var(--g-alta); padding-left: 12px; }
+.au-atencao .au-ic { background: var(--pessego); color: #7a2810; }
+[data-tema="escuro"] .au-atencao .au-ic { color: var(--alta-texto); }
+.au-atencao .au-acao-in > :not(.au-ic) { color: var(--critica-texto); font-weight: 600; }
 .au-vazio .au-vazio-dica { font-size: 12px; }
 .au-rodape { margin: 10px 0 0; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--suave); }
 .au-vazio { padding: 24px 0; text-align: center; color: var(--suave); display: flex; flex-direction: column; gap: 10px; align-items: center; }
@@ -304,9 +291,155 @@
   [data-tema="escuro"] .au-tabela tr.au-atencao { background: rgba(194, 65, 12, 0.10); }
   /* Como bloco, quem prende no topo é a linha do dia (a célula ficaria presa só dentro dela). O fundo opaco e a
      sombra embaixo separam o que passa por baixo; o recuo à direita deixa o botão de fechar livre. */
-  .au-tabela tr.au-dia { position: sticky; top: 0; z-index: 2; padding: 6px 52px 6px 0; background: var(--cartao); box-shadow: 0 8px 8px -8px rgba(15, 76, 92, 0.3); }
+  .au-tabela tr.au-dia { position: sticky; top: 0; z-index: 2; padding: 6px 52px 6px 0; background: var(--cartao); box-shadow: 0 8px 8px -8px rgba(20, 22, 28, 0.3); }
   .au-tabela tr.au-dia th { position: static; border-radius: 6px; }
   .au-rodape { flex-wrap: wrap; }
+}
+
+/* ---- Auditoria, Cobranças e Regras na v2 (identidade-visual/aplicacao-v2.md §6 e §7) ----
+   As três telas de trabalho usam as mesmas peças au-*: topo (.au-topo), números em placa pastel (.au-num .placa,
+   os que filtram com .au-kpi), variação em .tend (.au-delta), filtros soltos no palco (.au-filtros, sem moldura),
+   busca em pílula, período no .v2-seg (.au-periodo), campos em pílula e chaves em .chip-filtro. A lista fica na
+   moldura (.rel-cartao). A tabela da auditoria (.au-tabela) é só de #tela-auditoria. */
+#tela-auditoria { gap: 18px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-topo { align-items: flex-end; flex-wrap: wrap; gap: 12px 16px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-topo > div { flex: 1 1 280px; min-width: 0; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-topo p { margin: 6px 0 0; max-width: 72ch; font-size: 14px; color: var(--suave); }
+
+/* Números: placa pastel, texto na cor da placa (tinta no claro, --texto no escuro), ícone num círculo. */
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-kpis { gap: 12px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-num { --c: currentColor; padding: 16px 18px; gap: 8px; border: 0; box-shadow: none; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-num small, :is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-delta-ref, :is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-kpi-acao { color: color-mix(in srgb, currentColor 72%, transparent); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-num-topo small { font-size: 13px; font-weight: 600; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-num-ic { width: 32px; height: 32px; border-radius: 50%; color: inherit; background: color-mix(in srgb, var(--cartao) 62%, transparent); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-num-valor { align-items: baseline; gap: 4px 10px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) :is(.au-num-valor, .au-num, .hc-num-valor) > b { font-size: 32px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.05; color: inherit; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-num > small:first-child { font-size: 13px; font-weight: 600; }
+/* A variação é uma .tend; sobre a placa ela fica clara e o sentido vem da cor do texto, da seta e do leitor. */
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-delta { align-self: center; padding: 3px 9px; font-size: 12px; background: color-mix(in srgb, var(--cartao) 62%, transparent); color: inherit; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-delta.bom { color: #0d4a39; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-delta.ruim { color: #7a2810; }
+[data-tema="escuro"] :is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-delta.bom { color: var(--positivo); }
+[data-tema="escuro"] :is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-delta.ruim { color: var(--alta-texto); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-spark { height: 28px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-spark i { border-radius: 3px 3px 0 0; background: color-mix(in srgb, currentColor 20%, transparent); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-spark i.atual { background: currentColor; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-spark i.zero { background: color-mix(in srgb, currentColor 14%, transparent); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-kpi:hover .au-spark i:not(.atual):not(.zero) { background: color-mix(in srgb, currentColor 32%, transparent); }
+/* O número que filtra é um cartão com link: sobe 2 px no mouse; ligado, ganha o anel em tinta. */
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-kpi { transition: transform var(--t-media) var(--e-sai), box-shadow var(--t-media) var(--e-sai); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-kpi:hover { transform: translateY(-2px); box-shadow: var(--sombra-2); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-kpi:active { transform: scale(0.98); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-kpi:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-kpi[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--texto); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-kpi-acao { font-size: 12px; }
+
+/* Filtros no palco: busca em pílula, período no segmentado da v2, campos em pílula e chaves em chip. */
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-filtros { padding: 0; gap: 12px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-linha { align-items: center; gap: 10px 12px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-busca { flex: 0 1 360px !important; min-width: 220px; height: 42px; gap: 8px; padding: 0 14px; border-radius: var(--r-pilula); background: var(--cartao); border: 1px solid var(--borda); color: var(--suave); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-busca:focus-within { border-color: var(--acao); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acao) 15%, transparent); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-busca i { position: static; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-busca input { flex: 1; min-height: 0; padding: 0; border: 0; background: none; outline: none; font-size: 13.5px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-periodo { overflow-x: auto; border-color: var(--borda); border-radius: var(--r-pilula); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-periodo button { min-height: 0; padding: 6px 12px; border: 0; background: none; color: var(--suave); font: 600 12px var(--fonte-texto); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-periodo button:hover { color: var(--texto); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-periodo button[aria-pressed="true"] { background: none; color: var(--sobre-acao); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-periodo:not(.v2-seg-pronto) button[aria-pressed="true"] { background: var(--acao); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-mais-filtros { align-items: flex-end; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-mais-filtros label { flex: 0 1 210px; gap: 5px; font-size: 12px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-filtros select { min-height: 40px; padding: 0 12px; border: 1px solid var(--borda); border-radius: var(--r-pilula); background-color: var(--cartao); cursor: pointer; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-filtros select:hover { border-color: var(--borda-forte); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-filtros select:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-chave { min-height: 40px; padding: 0 14px; gap: 6px; font-size: 12.5px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-chave[aria-pressed="true"] { background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); font-weight: 600; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-chave[aria-pressed="true"] i { color: currentColor; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-limpar { min-height: 40px; color: var(--texto-2); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-limpar:hover { color: var(--texto); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Tabela na moldura: cabeçalho suave, o dia em nota mono presa no alto, horas em mono e linha que acende. */
+#tela-auditoria .au-lista { padding: 6px 20px 16px; }
+#tela-auditoria .au-tabela thead th { padding-top: 12px; padding-bottom: 10px; }
+#tela-auditoria .au-tabela tr.au-dia th { padding: 18px 10px 8px; background: var(--cartao); color: var(--suave); font: 500 11.5px var(--fonte-mono); letter-spacing: 0.01em; border-bottom: 1px solid var(--borda); }
+#tela-auditoria .au-tabela td { padding-top: 11px; padding-bottom: 11px; }
+#tela-auditoria .au-hora { font: 500 12px var(--fonte-mono); color: var(--suave); }
+#tela-auditoria .au-vezes { padding: 2px 9px; border-color: var(--borda); border-radius: var(--r-pilula); background: var(--cartao); }
+#tela-auditoria .au-vezes:hover { border-color: var(--borda-forte); color: var(--texto); }
+#tela-auditoria .au-sublinha td { background: var(--sup-2); }
+#tela-auditoria .au-link:hover { color: var(--texto); }
+#tela-auditoria .au-link:focus-visible, #tela-auditoria .au-vezes:focus-visible { outline: 3px solid var(--foco); }
+#tela-auditoria .au-alvo-link i { color: var(--suave); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-rodape { margin-top: 14px; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-vazio { padding: 36px 0; }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-vazio p { font-size: 14px; color: var(--texto-2); }
+:is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-vazio p i { font-size: 18px; color: var(--suave); }
+
+/* A linha abre a folha do evento: a hora é o botão (teclado e leitor de tela), o resto da linha só o mouse. */
+#tela-auditoria .au-tabela tbody tr[data-ev] { cursor: pointer; }
+#tela-auditoria .au-ver { min-height: 0; padding: 2px 6px; margin: -2px -6px; border: 0; border-radius: var(--r-pilula); background: none; font: inherit; color: inherit; cursor: pointer; }
+#tela-auditoria .au-ver:hover, #tela-auditoria tr[data-ev]:hover .au-ver { background: var(--sup-3); color: var(--texto); }
+#tela-auditoria .au-ver:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
+#tela-auditoria .au-tabela tr.au-sel > td { background: var(--sup-2); }
+#tela-auditoria .au-tabela tr.au-sel > td:first-child { box-shadow: inset 3px 0 0 var(--texto); }
+#tela-auditoria .au-tabela tr.au-sel .au-ver { background: var(--texto); color: var(--cartao); }
+
+/* Folha do evento (GC.pecasV2.folha, presa ao <body>): grupo e selo no alto, a pessoa, a tabela e o que veio perto. */
+.au-folha .au-folha-topo { display: flex; align-items: center; gap: 10px; padding-right: 52px; }
+.au-folha .au-folha-topo .mono { font: 500 12px var(--fonte-mono); color: var(--suave); }
+.au-folha .au-folha-topo[data-grupo="maia"] .au-ic { background: var(--maia-s); color: var(--maia); }
+.au-folha-selo { padding: 3px 10px; border-radius: var(--r-pilula); background: var(--pessego); color: #14161c; font-size: 12px; font-weight: 600; }
+.au-folha .v2-folha-cab .sub { font-variant-numeric: tabular-nums; }
+.au-folha-pessoa { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 14px; border-radius: var(--r-m); background: var(--sup-2); }
+.au-folha-pessoa b { display: block; font-size: 15px; font-weight: 600; }
+.au-folha-pessoa small { display: block; font-size: 12.5px; color: var(--suave); }
+.au-folha-pessoa .au-folha-filtro { grid-column: 1 / -1; justify-self: start; margin-top: 8px; border-radius: var(--r-pilula); }
+.au-folha .au-folha-av { width: 44px; height: 44px; font-size: 14px; }
+.au-folha-atencao { display: flex; gap: 10px; margin: 0; padding: 12px 14px; border-radius: var(--r-m); background: var(--pessego); color: #14161c; font-size: 13px; line-height: 1.45; }
+.au-folha-atencao i { font-size: 17px; flex: none; margin-top: 1px; }
+.au-folha-kv td:first-child { color: var(--suave); padding-right: 16px; white-space: nowrap; vertical-align: top; }
+.au-folha-kv td:last-child { overflow-wrap: anywhere; }
+.au-folha-kv .mono { font: 500 12.5px var(--fonte-mono); }
+.au-folha-rot { margin: 6px 0 8px; font-size: 12px; font-weight: 600; color: var(--suave); }
+.au-folha-viz { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.au-folha-viz-i { width: 100%; min-height: 44px; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--r-m); background: none; font: inherit; color: inherit; text-align: left; }
+button.au-folha-viz-i { cursor: pointer; }
+button.au-folha-viz-i:hover { background: var(--sup-2); }
+button.au-folha-viz-i:focus-visible { outline: 3px solid var(--foco); }
+.au-folha-viz-i.atual { border-color: var(--texto); background: var(--cartao); }
+.au-folha-viz-i .mono { font: 500 12px var(--fonte-mono); color: var(--suave); }
+.au-folha-viz-i b { display: block; font-size: 13.5px; font-weight: 600; }
+.au-folha-viz-i small { display: block; font-size: 12px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.au-folha-viz-i > i { color: var(--suave); }
+.au-folha .v2-folha-pe .btn-sec, .au-folha .v2-folha-pe .btn-primario { width: auto; margin: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+[data-tema="escuro"] :is(.au-folha-selo, .au-folha-atencao) { color: var(--texto); }
+
+@media (max-width: 720px) {
+  #tela-auditoria { gap: 14px; }
+  #tela-auditoria .au-kpis { gap: 8px; }
+  :is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-num { padding: 12px; }
+  :is(#tela-auditoria, #tela-cobrancas, #tela-regras) :is(.au-num-valor, .au-num, .hc-num-valor) > b { font-size: 24px; }
+  :is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-num-ic { width: 28px; height: 28px; font-size: 15px; }
+  :is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-busca { flex-basis: 100% !important; min-width: 0; }
+  :is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-periodo { flex: 1 1 auto; }
+  :is(#tela-auditoria, #tela-cobrancas, #tela-regras) .au-periodo button { flex: 1; padding: 6px 8px; }
+  #tela-auditoria .au-abrir-filtros { min-height: 40px; }
+  #tela-auditoria .au-mais-filtros label { flex: 1 1 100%; }
+  #tela-auditoria .au-lista { padding: 4px 14px 14px; }
+  /* Cartão por evento: a ação em cima, a pessoa numa linha só (o cargo corta), o alvo embaixo. */
+  #tela-auditoria .au-tabela tbody tr:not(.au-dia) { row-gap: 6px; padding: 12px 4px; }
+  #tela-auditoria .au-tabela tbody td { padding: 0; height: auto; min-height: 0; }
+  /* Os links do texto (pessoa, ação, alvo) não crescem até 44 px: o alvo do toque aumenta por fora, sem mexer na linha. */
+  #tela-auditoria .au-tabela .au-link { position: relative; min-height: 0; }
+  #tela-auditoria .au-tabela .au-link::after { content: ''; position: absolute; inset: -8px -4px; }
+  #tela-auditoria .au-tabela td.au-hora { font-size: 11.5px; }
+  #tela-auditoria .au-tabela td.au-quem small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tela-auditoria .au-tabela td.au-quem small::before { content: none; }
+  #tela-auditoria .au-pessoa-txt { flex-direction: column; align-items: flex-start; }
+  #tela-auditoria .au-ic { width: 26px; height: 26px; font-size: 14px; }
+  /* O dia ocupa a largura toda; o recuo deixa o botão de fechar livre só no texto. */
+  #tela-auditoria .au-tabela tr.au-dia { padding: 0; box-shadow: 0 8px 8px -8px rgba(20, 22, 28, 0.25); }
+  #tela-auditoria .au-tabela tr.au-dia th { padding: 14px 52px 8px 4px; border-radius: 0; }
+  #tela-auditoria .au-tabela tbody tr.au-atencao:not(.au-dia) { background: none; border-radius: 0; box-shadow: inset 3px 0 0 var(--g-alta); padding-left: 10px; }
 }
 
 /* ---- menu ⋯ do cabeçalho: quem usa o painel ---- */
@@ -369,7 +502,7 @@ a.item-mais { text-decoration: none; }
 .us-email { overflow: hidden; text-overflow: ellipsis; }
 .us-avatar { width: 36px !important; height: 36px !important; font-size: 12.5px !important; letter-spacing: 0.02em; }
 .us-avatar-pasta { background: color-mix(in srgb, var(--secundaria) 18%, var(--cartao)); color: var(--secundaria-texto); }
-.us-voce { display: inline-block; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--acao) 12%, transparent); color: var(--secundaria-texto); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.us-voce { display: inline-block; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--acao) 12%, transparent); color: var(--secundaria-texto); font-size: 10.5px; font-weight: 700; }
 .us-eu td { background: color-mix(in srgb, var(--acao) 4%, transparent); }
 .us-papel { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--texto); }
 .us-papel i { font-size: 15px; color: var(--suave); }
@@ -417,7 +550,7 @@ a.item-mais { text-decoration: none; }
 .us-menu-sep { border: 0; border-top: 1px solid var(--borda); margin: 4px 6px; }
 .us-acao-perigo:hover, .us-acao-icone.us-acao-perigo:hover { color: var(--critica-texto); background: var(--critica-fundo); border-color: transparent; }
 /* Linha de grupo: a secretaria (ou "Cidade toda") com o número de pessoas. */
-.us-grupo th { text-align: left; padding: 14px 8px 6px !important; font: 700 11.5px var(--fonte-texto) !important; letter-spacing: 0.04em; text-transform: uppercase; color: var(--texto-2) !important; border-top: 0 !important; }
+.us-grupo th { text-align: left; padding: 14px 8px 6px !important; font: 700 11.5px var(--fonte-texto) !important; color: var(--texto-2) !important; border-top: 0 !important; }
 .us-grupo th small { font-weight: 500; color: var(--suave); margin-left: 6px; text-transform: none; letter-spacing: 0; }
 .us-grupo + tr td { border-top: 0; }
 .us-btn-perigo { background: var(--critica) !important; }
@@ -433,7 +566,7 @@ a.item-mais { text-decoration: none; }
 .us-senha code { flex: 1; font: 700 22px/1 ui-monospace, Consolas, monospace; letter-spacing: 0.06em; color: var(--texto); }
 
 /* ---- Acesso restrito e Página não encontrada (#tela-aviso, js/tela-aviso.js) ---- */
-.tela-aviso:not([hidden]) { display: grid; place-items: center; min-height: 60vh; }
+.tela-aviso:not([hidden]) { display: grid; place-items: center; min-height: calc(60 * var(--vh)); }
 .av-caixa { position: relative; isolation: isolate; max-width: 520px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 12px; }
 /* Curvas de nível esmaecidas atrás do aviso (sem dado na tela); somem para fora da caixa pela borda. */
 .av-grafismo { position: absolute; z-index: -1; left: 50%; top: 50%; width: 180%; height: 160%; transform: translate(-50%, -50%); color: var(--secundaria); pointer-events: none;

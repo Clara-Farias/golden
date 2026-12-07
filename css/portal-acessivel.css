@@ -1,66 +1,83 @@
-/* Barra de acessibilidade do Portal do Cidadão (js/portal-acessivel.js), no padrão do gov.br. */
-.pa-barra { background: var(--navy-escuro, #0a3a47); color: #fff; font-size: 14px; }
-.pa-in { max-width: 1120px; margin: 0 auto; padding: 6px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.pa-rot { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; margin-right: auto; }
-.pa-rot i { font-size: 18px; }
-.pa-grupo { display: inline-flex; align-items: center; gap: 4px; }
-.pa-sub { opacity: .8; margin-right: 2px; }
-.pa-barra button { font: inherit; font-weight: 600; color: #fff; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .28);
-  border-radius: 999px; min-height: 34px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.pa-barra button:hover { background: rgba(255, 255, 255, .18); }
-.pa-barra button[aria-pressed="true"] { background: #fff; color: var(--navy-escuro, #0a3a47); border-color: #fff; }
-.pa-barra button:focus-visible { outline: 3px solid #ffd400; outline-offset: 2px; }
-.pa-barra .pa-a1 { font-size: 16px; }
-.pa-barra .pa-a2 { font-size: 18px; }
-/* Celular: uma linha só (os botões de contraste e de ouvir ficam só com o ícone; o nome vai no aria-label). */
-@media (max-width: 560px) {
-  .pa-in { gap: 6px; padding: 6px 12px; flex-wrap: nowrap; }
-  .pa-rot span, .pa-sub, .pa-barra button[data-pa] span { display: none; }
-  .pa-rot i { font-size: 22px; }
-  .pa-barra button { min-height: 38px; min-width: 40px; padding: 4px 9px; justify-content: center; }
-  .pa-barra button[data-pa] i { font-size: 19px; }
-}
-/* Cabeçalho do portal no celular estreito: o nome da cidade não fica mais por baixo do botão do bairro
-   (já acontecia no staging). */
-@media (max-width: 420px) {
-  .p-topo-acoes { min-width: 0; flex-shrink: 1; }
-  #p-meu-bairro { max-width: 150px; min-width: 0; }
-  .p-marca b { font-size: 16px; }
+/* Portal do Cidadão, fase 5 das melhorias da versão da Clara: barra de acessibilidade (js/portal-acessivel.js),
+   "Mais procurados" na capa, "Onde ser atendido" (js/portal-regiao.js) e os blocos novos da folha de serviços. */
+/* A barra fica sobre o palco, acima do topo: pílulas claras; a escolhida em tinta. */
+.p-acess { color: var(--texto); font-size: 13px; }
+.p-acess-in { max-width: 1196px; margin: 0 auto; padding: 8px 16px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; }
+.p-acess-rot { color: var(--suave); font-weight: 500; }
+.p-acess-grupo { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-pilula); background: color-mix(in srgb, var(--cartao) 70%, transparent); border: 1px solid color-mix(in srgb, var(--cartao) 90%, transparent); }
+.p-acess-btn { min-width: 36px; min-height: 32px; padding: 2px 10px; border: 0; border-radius: var(--r-pilula); background: transparent; color: var(--texto); font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  transition: background var(--t-micro), color var(--t-micro), transform var(--t-micro) var(--e-mola); }
+.p-acess-btn:hover { background: var(--cartao); }
+.p-acess-btn:active { transform: scale(0.96); }
+.p-acess-btn[aria-pressed="true"] { background: var(--primaria); color: var(--sobre-primaria); }
+.p-acess-btn:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.p-acess-grande { font-size: 15px; }
+.p-acess-maior { font-size: 17px; }
+.p-acess-larga { font-weight: 600; }
+@media (pointer: coarse) { .p-acess-btn { min-height: 44px; min-width: 44px; } }
+@media (max-width: 520px) {
+  /* A faixa rola de lado; a ponta direita esmaece para mostrar que há mais ("Ouvir os avisos"). */
+  .p-acess-in { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+    -webkit-mask: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  .p-acess-in > :last-child { margin-right: 24px; }
+  .p-acess-in > * { flex: none; }
+  /* O rótulo continua para o leitor de tela (nomeia o grupo), só some da vista. */
+  .p-acess-rot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
-/* Texto maior: zoom nas partes de texto. O mapa fica do mesmo tamanho (o zoom atrapalharia o arrastar). */
-.pa-texto-maior .p-topo-in,
-.pa-texto-maior .p-capa-texto,
-.pa-texto-maior .p-pagina,
-.pa-texto-maior .p-atendimento-in,
-.pa-texto-maior .p-rodape,
-.pa-texto-maior .p-folha-caixa,
-.pa-texto-maior .p-maia,
-.pa-texto-maior .p-dlg { zoom: var(--pa-zoom, 1); }
+/* Letra maior: zoom no conteúdo, nunca no mapa (a capa leva só o texto; o mapa fica de fora). */
+html[data-letra="grande"] :is(.p-capa-texto, .p-pagina, .p-atendimento, .p-folha-caixa, .p-maia) { zoom: 1.15; }
+html[data-letra="maior"] :is(.p-capa-texto, .p-pagina, .p-atendimento, .p-folha-caixa, .p-maia) { zoom: 1.3; }
+@media (max-width: 480px) { html[data-letra="maior"] :is(.p-capa-texto, .p-pagina, .p-atendimento, .p-folha-caixa, .p-maia) { zoom: 1.15; } }
+/* Alto contraste: os neutros do portal mais fortes (as cores de urgência não mudam). */
+html[data-contraste="reforcado"] { --texto: #0b0c10; --suave: #2a2d36; --borda: #6b7080; --link: #2a44b8; --fundo: #ffffff; --sup-2: #ffffff; }
+html[data-contraste="reforcado"] body { background: #fff; }
+html[data-contraste="reforcado"] a { text-decoration: underline; }
 
-/* Alto contraste: preto, branco e amarelo, como no gov.br. */
-html.pa-contraste {
-  --fundo: #000; --cartao: #000; --sup-2: #000; --sup-3: #0d0d0d;
-  --navy: #000; --navy-escuro: #000; --topo: #000; --titulo: #fff; --pino: #000;
-  --primaria: #ffd400; --primaria-hover: #ffe45c; --sobre-primaria: #000;
-  --ouro: #ffd400; --ouro-claro: #ffd400; --ouro-fundo: #000; --ouro-texto: #ffd400; --link: #ffd400;
-  --texto: #fff; --suave: #fff; --borda: #fff;
-  --urgente: #ff8080; --urgente-fundo: #000; --urgente-borda: #ff8080; --urgente-texto: #ff8080;
-  --atencao: #ffd400; --atencao-fundo: #000; --atencao-texto: #ffd400;
-  --info: #8fbaff; --info-fundo: #000; --ok: #6bff9a; --ok-fundo: #000; --positivo: #6bff9a; --foco: #ffd400; --acao: #ffd400;
-  --c-saude: #fff; --c-saude-fundo: #000; --c-escolas: #fff; --c-escolas-fundo: #000; --c-obras: #fff; --c-obras-fundo: #000;
-  --sombra: none; --sombra-alta: none;
-}
-html.pa-contraste body { background: #000; color: #fff; }
-html.pa-contraste .pa-barra { background: #000; border-bottom: 1px solid #fff; }
-html.pa-contraste a { color: #ffd400; text-decoration: underline; }
-html.pa-contraste .p-capa .ga-relevo, html.pa-contraste .p-postal .ga-relevo { display: none; }
-html.pa-contraste .p-btn, html.pa-contraste .p-chip-pedir { background: #ffd400; color: #000; border-color: #ffd400; text-decoration: none; }
-html.pa-contraste .p-chip-pedir i { color: #000; }
-html.pa-contraste .p-busca { border: 2px solid #fff; background: #000; }
-html.pa-contraste .p-busca input { color: #fff; background: #000; }
-html.pa-contraste .p-marca { text-decoration: none; }
-html.pa-contraste .p-btn-sec, html.pa-contraste .p-btn-claro { background: #000; color: #ffd400; border: 2px solid #ffd400; }
-html.pa-contraste .ps-zap { background: #000; color: #6bff9a; border: 2px solid #6bff9a; }
-html.pa-contraste :focus-visible { outline: 3px solid #ffd400 !important; outline-offset: 2px; }
-html.pa-contraste img { filter: grayscale(1) contrast(1.4); }
+/* Mais procurados (capa) */
+.p-procurados { margin: 12px 0 0; }
+.p-procurados h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--suave); letter-spacing: 0; }
+.p-procurados ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.p-procurados a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 14px; border-radius: var(--r-pilula); border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); text-decoration: none; font-size: 14px; font-weight: 500;
+  transition: box-shadow var(--t-media), border-color var(--t-micro), transform var(--t-micro) var(--e-mola); }
+.p-procurados a .ti { color: var(--suave); }
+.p-procurados a:hover { border-color: var(--borda-forte, #d5d7e0); box-shadow: var(--sombra-2); transform: translateY(-1px); }
+.p-procurados a:active { transform: scale(0.97); }
+.p-procurados a:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+@media (pointer: coarse) { .p-procurados a { min-height: 44px; } }
+
+/* Onde ser atendido (#sec-regiao) */
+.pr-unidades { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.pr-unidade { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--borda); border-radius: var(--r-m); background: var(--cartao); flex-wrap: wrap; }
+.pr-unidade > .ti { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 22px; color: var(--ouro-texto); background: var(--ouro-fundo); }
+.pr-unidade > span { flex: 1 1 160px; display: flex; flex-direction: column; }
+.pr-unidade small { color: var(--suave); }
+.pr-pe { margin: 0; color: var(--suave); }
+/* 200 px: as cinco regionais cabem numa linha na moldura larga (com 240 sobrava uma sozinha embaixo). */
+.pr-regionais { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.pr-regional h3 { margin: 0 0 6px; font-size: 16px; }
+.pr-regional p { margin: 0 0 6px; font-size: 14px; line-height: 1.45; }
+.pr-regional small { display: block; color: var(--suave); font-family: var(--fonte-mono); font-size: 12px; }
+
+/* Folha de serviços: remédio no posto, simulação de benefícios e Refis do IPTU (js/portal-servicos.js) */
+.ps-remedio-lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ps-remedio-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid var(--borda); border-radius: var(--r-pilula); }
+.ps-estoque { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; padding: 2px 10px 2px 8px; border-radius: 999px; white-space: nowrap; }
+.ps-estoque::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ps-estoque.tem { background: var(--ok-fundo); color: var(--ok); }
+.ps-estoque.tem::before { background: var(--g-ok); }
+.ps-estoque.pouco { background: var(--atencao-fundo); color: var(--atencao-texto); }
+.ps-estoque.pouco::before { background: var(--g-media); }
+.ps-estoque.falta::before { background: var(--g-alta); }
+.ps-estoque.falta { background: var(--urgente-fundo, #fef2f2); color: var(--urgente-texto, #7f1d1d); }
+.ps-sim { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 0 0 10px; }
+.ps-sim label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+.ps-sim input[type="number"] { min-height: 44px; padding: 6px 16px; border: 1px solid var(--borda); border-radius: var(--r-pilula); font: inherit; background: var(--cartao); color: var(--texto); }
+.ps-sim .ps-check { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; min-height: 44px; }
+.ps-resultado { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ps-resultado li { padding: 12px 16px; border: 1px solid var(--borda); border-radius: var(--r-m); display: flex; flex-direction: column; gap: 2px; }
+.ps-resultado li.sim { border-color: transparent; background: var(--menta); color: var(--tinta, var(--texto)); }
+.ps-resultado small { color: var(--suave); }
+.ps-refis { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+.ps-refis th, .ps-refis td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--borda); }
+.ps-refis td:not(:first-child), .ps-refis th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }

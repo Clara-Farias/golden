@@ -34,7 +34,7 @@
 .doca-botoes.vidro {
   -webkit-backdrop-filter: none; backdrop-filter: none;
   border-color: color-mix(in srgb, var(--doca-fundo) 70%, #000);
-  box-shadow: 0 -6px 18px -8px rgba(11, 29, 34, 0.45);
+  box-shadow: 0 -6px 18px -8px rgba(20, 22, 28, 0.45);
   padding: 4px 5px 0;
 }
 .doca-botoes.vidro::before { background-position: 20% 30%; background-size: 560px auto; }
@@ -70,7 +70,7 @@
 .dashboard .dash-topo {
   position: sticky; top: 0; z-index: 5;
   -webkit-backdrop-filter: none; backdrop-filter: none;
-  border-bottom: 0; box-shadow: 0 6px 18px -10px rgba(11, 29, 34, 0.5);
+  border-bottom: 0; box-shadow: 0 6px 18px -10px rgba(20, 22, 28, 0.5);
 }
 .dashboard .dash-topo::before { background-size: 900px auto; background-position: right 40%; }
 .dashboard .dash-topo h2 { color: var(--doca-texto); }
@@ -96,7 +96,7 @@
 @media (max-width: 720px) {
   .dashboard .dash-topo { background: var(--doca-fundo); }
   /* A barra sólida não passa por baixo do ☰ do canto: fica à direita dele e rola de lado se faltar espaço. */
-  .doca-botoes.vidro { max-width: calc(100vw - 96px); overflow-x: auto; scrollbar-width: none; }
+  .doca-botoes.vidro { max-width: calc(calc(100 * var(--vw)) - 96px); overflow-x: auto; scrollbar-width: none; }
   .doca-botoes.vidro::-webkit-scrollbar { display: none; }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {

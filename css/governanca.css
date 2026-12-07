@@ -1,0 +1,69 @@
+/* Governança da Maia (#/governanca) e Fontes e integrações (#/fontes): js/tela-governanca.js e js/tela-fontes.js */
+.gv-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.gv-kpi { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--cartao); display: flex; flex-direction: column; gap: 2px; }
+.gv-kpi small { font-size: 12px; color: var(--suave); }
+.gv-kpi b { font-family: var(--fonte-titulo); font-size: 24px; line-height: 1.1; color: var(--texto); font-variant-numeric: tabular-nums; }
+.gv-kpi span { font-size: 12px; color: var(--suave); }
+.gv-kpi.ruim b { color: var(--critica-texto); }
+.gv-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.gv-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--borda); background: var(--cartao); font: inherit; font-size: 13px; color: var(--texto); cursor: pointer; }
+.gv-chip small { color: var(--suave); font-variant-numeric: tabular-nums; }
+.gv-chip.ativo { border-color: var(--primaria); background: var(--primaria); color: #fff; }
+.gv-chip.ativo small { color: inherit; }
+.gv-grupo { margin: 0 0 12px; }
+.gv-grupo h3 { margin: 0 0 6px; font-size: 14px; color: var(--titulo); }
+.gv-grupo h3 small { font-weight: 500; color: var(--suave); }
+.gv-fontes { list-style: none; margin: 0; padding: 0; }
+.gv-fonte { border-top: 1px solid var(--borda); }
+.gv-fonte:first-child { border-top: 0; }
+.gv-fonte.s-atrasada { box-shadow: inset 3px 0 0 var(--alta); }
+.gv-fonte-linha { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 10px; border: 0; background: none; font: inherit; color: var(--texto); text-align: left; cursor: pointer; }
+.gv-fonte-linha:hover { background: var(--sup-2); }
+.gv-fonte-linha:focus-visible { outline: 2px solid var(--secundaria); outline-offset: -2px; }
+.gv-fonte-nome { min-width: 0; display: flex; flex-direction: column; }
+.gv-fonte-nome b { font-size: 14px; font-weight: 600; }
+.gv-fonte-nome small, .gv-fonte-idade small { font-size: 12px; color: var(--suave); }
+.gv-fonte-idade { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.gv-selo { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--sup-2); color: var(--texto); }
+.gv-selo.atrasada { background: var(--alta-fundo); color: var(--alta-texto); }
+.gv-selo.em_dia { color: var(--positivo); }
+.gv-fonte-ficha { padding: 4px 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.gv-dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px 16px; font-size: 13px; }
+.gv-dl dt { color: var(--suave); font-size: 12px; }
+.gv-dl dd { margin: 0; }
+.gv-consulta pre { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--sup-2); font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+.gv-consulta summary { cursor: pointer; font-size: 13px; color: var(--acao); }
+.gv-aviso { margin: 0; font-size: 13px; color: var(--positivo); }
+.gv-nota { margin: 0; font-size: 13px; color: var(--suave); }
+.gv-fonte-ficha .btn-sec { align-self: flex-start; }
+.gv-vazio { color: var(--suave); }
+.gv-sec { margin: 0 0 14px; }
+.gv-sec h3 { margin: 0 0 8px; font-size: 15px; color: var(--titulo); }
+.gv-sec-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+.gv-sec-cab h3 { margin: 0; }
+.gv-rolagem { overflow-x: auto; }
+.gv-matriz th[scope="col"] { font-size: 12px; white-space: nowrap; }
+.gv-matriz th[scope="row"] { text-align: left; font-weight: 600; }
+.gv-matriz th[scope="row"] small { font-weight: 400; color: var(--suave); }
+.gv-sim { color: var(--positivo); white-space: nowrap; }
+.gv-nao { color: var(--suave); }
+.gv-principios { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.gv-principios li { padding: 10px 12px; border: 1px solid var(--borda); border-radius: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.gv-principios b { font-size: 14px; }
+.gv-conf { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gv-conf a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--borda); border-radius: 10px; color: var(--texto); text-decoration: none; }
+.gv-conf a:hover { border-color: var(--acao); }
+.gv-conf b { font-family: var(--fonte-titulo); font-size: 20px; min-width: 2ch; text-align: right; color: var(--suave); font-variant-numeric: tabular-nums; }
+.gv-conf li.tem b { color: var(--alta-texto); }
+.gv-conf span { display: flex; flex-direction: column; }
+.gv-conf small { color: var(--suave); font-size: 12px; }
+@media (max-width: 520px) {
+  .gv-fonte-linha { flex-wrap: wrap; }
+  .gv-fonte-idade { align-items: flex-start; }
+}
+
+/* Dados e fontes: abas Fontes (#/fontes) e Tabelas (#/dados), GC.abasDados em js/tela-fontes.js */
+.dad-abas { margin: 0 0 16px; }
+.dad-abas .v2-seg button { padding: 9px 16px; font-size: 14px; min-height: 40px; }
+.dad-acoes { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.gv-tabela-link { margin: 0 0 10px; }

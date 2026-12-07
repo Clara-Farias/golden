@@ -1,0 +1,37 @@
+/* Portal do Cidadão 2, fase 3: votações, consultas e avisos no celular (js/portal-participacao.js, classes pq-).
+   Usa os tokens de css/cidadao.css (claro e noturno). Alvos de 44 px; uma coluna no celular. */
+.pq-ciclos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 720px) { .pq-ciclos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pq-ciclo { gap: 8px; }
+.pq-ciclo h3 { font-size: 18px; color: var(--titulo); }
+.pq-tipo { display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 700; color: var(--ouro-texto); }
+.pq-frase { font-weight: 600; color: var(--titulo); }
+.pq-prazo { display: flex; gap: 6px; align-items: center; color: var(--suave); font-size: 14px; }
+
+.pq-resultado { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pq-resultado li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'op pct' 'barra barra'; gap: 4px 10px; align-items: center; }
+.pq-op { grid-area: op; font-weight: 600; }
+.pq-op small { display: block; font-weight: 500; color: var(--suave); }
+.pq-resultado b { grid-area: pct; color: var(--titulo); }
+.pq-barra { grid-area: barra; display: block; height: 10px; border-radius: 999px; background: var(--sup-3); overflow: hidden; }
+.pq-barra span { display: block; height: 100%; border-radius: 999px; background: var(--primaria); }
+.pq-pergunta { font-weight: 700; color: var(--titulo); margin-top: 6px; }
+
+.pq-escolhas { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pq-escolhas legend { font-weight: 700; color: var(--titulo); margin-bottom: 6px; }
+.pq-linha { flex-direction: row; flex-wrap: wrap; }
+.pq-escolha { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--sup-2); cursor: pointer; }
+.pq-escolha input { width: 20px; height: 20px; flex: none; accent-color: var(--primaria); }
+.pq-escolha span { display: flex; flex-direction: column; font-weight: 600; }
+.pq-escolha small { font-weight: 500; color: var(--suave); }
+.pq-escolha:has(input:checked) { border-color: var(--primaria); background: var(--ouro-fundo); }
+.pq-escolha:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.pq-bairros summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--link); }
+.pq-bairros .pq-escolhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+.pq-msgs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pq-msgs li { max-width: 520px; padding: 10px 12px; border-radius: var(--r-m) 14px 14px 4px; background: var(--sup-2); border: 1px solid var(--borda); }
+.pq-msgs li.whatsapp { background: #e7f8ee; border-color: #b7e4c7; color: #14161c; }
+.pq-canal { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 700; color: var(--suave); }
+.pq-msgs li.whatsapp .pq-canal { color: #1f6f43; }
+.pq-msgs p { margin-top: 4px; }

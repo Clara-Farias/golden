@@ -1,0 +1,210 @@
+/* Tela Contratos (js/tela-contratos.js). Usa as peças comuns das telas (sec-topo, rel-cartao, btn-sec, painel-vazio).
+   Classes ctr- (o prefixo ct- já é de css/conta.css). */
+#tela-contratos .ctr-topo-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+#tela-contratos a.btn-sec { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+#tela-contratos .ctr-topo p { margin: 2px 0 0; }
+#tela-contratos .rel-cartao h3 small, #tela-contratos .rel-cartao h4 small { font-weight: 400; font-size: 12px; color: var(--suave); margin-left: 6px; }
+.ctr-ajuda { margin-top: 4px; font-size: 12px; color: var(--suave); }
+.ctr-ajuda summary { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; list-style: none; border-radius: 6px; }
+.ctr-ajuda summary::-webkit-details-marker { display: none; }
+.ctr-ajuda summary:hover { color: var(--acao); }
+.ctr-ajuda p { margin: 6px 0 0; max-width: 72ch; line-height: 1.5; }
+
+.ctr-kpi:focus-visible, .ctr-item:focus-visible, .ctr-link:focus-visible, .ctr-fechar:focus-visible, .ctr-aba:focus-visible,
+.ctr-ajuda summary:focus-visible, .ctr-ficha:focus-visible, .ctr-filtro select:focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; }
+
+.ctr-barra-filtros { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 0; }
+.ctr-filtro { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--suave); }
+.ctr-filtro select {
+  font: inherit; font-size: 14px; font-weight: 400; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda);
+  border-radius: 8px; padding: 8px 10px; min-height: 38px; min-width: 170px; cursor: pointer;
+}
+
+/* Números do recorte: cada um filtra a lista */
+.ctr-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 12px 0 16px; }
+.ctr-kpi {
+  text-align: left; font: inherit; cursor: pointer; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px;
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; color: var(--texto);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.ctr-kpi:hover { border-color: var(--acao); transform: translateY(-1px); }
+.ctr-kpi.so-numero { cursor: default; }
+.ctr-kpi.so-numero:hover { border-color: var(--borda); transform: none; }
+.ctr-kpi.ativo { background: var(--sup-2); border-color: var(--acao); box-shadow: inset 0 0 0 1px var(--acao); }
+.ctr-kpi small { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--suave); }
+.ctr-kpi.ruim small::before, .ctr-kpi.atencao small::before, .ctr-kpi.critico small::before, .ctr-kpi.bom small::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--alta); }
+.ctr-kpi.atencao small::before { background: var(--media); }
+.ctr-kpi.critico small::before { background: var(--critica); }
+.ctr-kpi.bom small::before { background: var(--positivo); }
+.ctr-kpi b { font-size: 24px; line-height: 1.15; font-family: var(--fonte-titulo); font-variant-numeric: tabular-nums; }
+.ctr-kpi span { font-size: 12px; color: var(--suave); }
+
+/* Lista e ficha lado a lado */
+.ctr-colunas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: 16px; align-items: start; }
+.ctr-lista-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ctr-lista-topo h3 { margin: 0; }
+.ctr-abas { display: inline-flex; border: 1px solid var(--borda); border-radius: 999px; padding: 2px; }
+.ctr-aba { font: inherit; font-size: 12px; font-weight: 600; border: 0; background: none; color: var(--suave); border-radius: 999px; padding: 6px 12px; cursor: pointer; min-height: 32px; }
+.ctr-aba.ativo { background: var(--sup-2); color: var(--texto); }
+.ctr-itens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ctr-item {
+  width: 100%; text-align: left; font: inherit; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda);
+  border-radius: 10px; padding: 10px 12px; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px;
+}
+.ctr-item:hover { border-color: var(--acao); }
+.ctr-item.aberto { border-color: var(--acao); box-shadow: inset 3px 0 0 var(--acao); background: var(--sup-2); }
+.ctr-item-topo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ctr-item-topo small, .ctr-item-quem { font-size: 12px; color: var(--suave); }
+.ctr-item > b { grid-column: 1; font-size: 14px; }
+.ctr-item-valor { grid-column: 2; grid-row: 2 / span 2; align-self: center; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ctr-item-quem { grid-column: 1; }
+.ctr-item-porque { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; color: var(--texto-2, var(--texto)); }
+
+.ctr-sit { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: var(--sup-2); color: var(--suave); }
+.ctr-sit.critica { background: var(--critica-fundo); color: var(--critica-texto); }
+.ctr-sit.alta { background: var(--alta-fundo); color: var(--alta-texto); }
+.ctr-sit.media { background: var(--media-fundo); color: var(--media-texto); }
+.ctr-sit.ok { background: var(--positivo-fundo); color: var(--positivo); }
+
+.ctr-aside h3 { margin-top: 0; display: flex; align-items: center; gap: 6px; }
+.ctr-decidir { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ctr-decidir li { display: flex; flex-direction: column; gap: 2px; }
+.ctr-decidir small { font-size: 12px; color: var(--suave); line-height: 1.4; }
+.ctr-link { font: inherit; font-weight: 600; color: var(--acao); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: none; }
+.ctr-link:hover { text-decoration: underline; }
+.ctr-legenda { font-size: 12px; color: var(--suave); margin: 6px 0 0; line-height: 1.45; }
+
+/* Ficha */
+/* Presa ao lado da lista, com rolagem própria (a ficha é mais alta que a tela). */
+.ctr-ficha { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 4px; max-height: calc(calc(100 * var(--vh)) - 120px); overflow: auto; overscroll-behavior: contain; }
+.ctr-ficha-topo { position: relative; padding-right: 36px; }
+.ctr-ficha-topo > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ctr-ficha-topo small { font-size: 12px; color: var(--suave); }
+.ctr-ficha-topo h3 { margin: 6px 0 0; font-size: 17px; }
+.ctr-fechar { position: absolute; top: -4px; right: -4px; width: 36px; height: 36px; border: 0; background: none; border-radius: 8px; cursor: pointer; color: var(--suave); font-size: 18px; }
+.ctr-fechar:hover { background: var(--sup-2); color: var(--texto); }
+.ctr-ficha-resumo { font-size: 14px; line-height: 1.45; margin: 6px 0; }
+.ctr-ficha h4 { margin: 14px 0 6px; font-size: 13px; text-transform: none; color: var(--titulo, var(--texto)); }
+.ctr-ficha dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 8px 0 0; font-size: 13px; }
+.ctr-ficha dt { color: var(--suave); }
+.ctr-ficha dd { margin: 0; }
+.ctr-ficha dd small { color: var(--suave); }
+.ctr-ficha p { font-size: 13px; line-height: 1.45; margin: 0 0 6px; }
+.ctr-ficha-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ctr-decisao { border: 1px solid var(--critica-borda, var(--critica)); background: var(--critica-fundo); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+.ctr-decisao h4 { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; color: var(--critica-texto); }
+.ctr-ok { color: var(--positivo); font-weight: 600; }
+.ctr-aviso { background: var(--media-fundo); color: var(--media-texto); border-radius: 8px; padding: 6px 10px; display: flex; gap: 6px; align-items: flex-start; }
+.ctr-aviso.critica { background: var(--critica-fundo); color: var(--critica-texto); }
+
+.ctr-valores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ctr-valores div { display: flex; flex-direction: column; }
+.ctr-valores small { font-size: 11px; color: var(--suave); }
+.ctr-valores b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.ctr-barra { height: 8px; border-radius: 999px; background: var(--trilho, var(--sup-2)); overflow: hidden; margin: 6px 0; }
+.ctr-barra i { display: block; height: 100%; width: var(--v); background: var(--acao); border-radius: inherit; }
+.ctr-barra i.ok { background: var(--positivo); }
+.ctr-barra i.media { background: var(--media); }
+.ctr-barra i.critica { background: var(--critica); }
+.ctr-limite p { margin: 0; }
+.ctr-aditivos, .ctr-multas { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.4; }
+.ctr-aditivos small, .ctr-multas small { color: var(--suave); margin-left: 4px; }
+
+/* SLA em barras com a meta */
+.ctr-sla-barras { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; height: 84px; align-items: end; }
+.ctr-sla-barras span { position: relative; height: var(--h); background: var(--acao); border-radius: 3px 3px 0 0; opacity: 0.85; }
+.ctr-sla-barras span.abaixo { background: var(--alta); opacity: 1; }
+.ctr-sla-barras span b { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 600; color: var(--suave); }
+.ctr-sla-barras em { position: absolute; left: 0; right: 0; bottom: var(--meta); border-top: 2px dashed var(--texto); pointer-events: none; }
+.ctr-sla-meses { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-top: 2px; }
+.ctr-sla-meses small { font-size: 9px; color: var(--suave); text-align: center; }
+
+/* Linha do tempo */
+.ctr-tempo { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--borda); display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.ctr-ev { position: relative; display: flex; gap: 8px; line-height: 1.35; }
+.ctr-ev::before { content: ''; position: absolute; left: -20px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--cartao); border: 2px solid var(--suave); }
+.ctr-ev time { flex: 0 0 74px; color: var(--suave); font-variant-numeric: tabular-nums; }
+.ctr-ev.aditivo::before { border-color: var(--acao); }
+.ctr-ev.multa::before, .ctr-ev.glosa::before, .ctr-ev.sla::before { border-color: var(--alta); }
+.ctr-ev.alerta::before { border-color: var(--critica); background: var(--critica); }
+.ctr-ev.vencimento::before { border-color: var(--media); }
+.ctr-ev.futuro { color: var(--suave); }
+.ctr-hoje { position: relative; font-weight: 700; color: var(--acao); }
+.ctr-hoje::before { content: ''; position: absolute; left: -21px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--acao); }
+
+.ctr-veu { display: none; }
+
+@media (max-width: 1100px) {
+  .ctr-colunas { grid-template-columns: minmax(0, 1fr); }
+  .ctr-ficha { position: static; max-height: none; overflow: visible; }
+  /* Uma coluna só: a ficha aberta vem antes da lista. */
+  .ctr-colunas.com-ficha .ctr-ficha { order: -1; }
+}
+/* Celular: a ficha é uma folha por cima da lista */
+@media (max-width: 720px) {
+  #tela-contratos .sec-topo { flex-direction: column; }
+  .ctr-rot { display: none; }
+  .ctr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ctr-colunas.com-ficha .ctr-veu { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: 40; }
+  .ctr-colunas.com-ficha .ctr-ficha { position: fixed; left: 0; right: 0; bottom: 0; max-height: calc(85 * var(--vh)); overflow: auto; z-index: 41; border-radius: 16px 16px 0 0; }
+  .ctr-valores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .ctr-kpi { transition: none; } .ctr-kpi:hover { transform: none; } }
+
+/* Decidir o vencimento (fase 2): quatro saídas com uma linha de efeito e o formulário da escolhida */
+.ctr-decisao.feita { border-color: var(--borda); background: var(--sup-2); }
+.ctr-decisao.feita h4 { color: var(--texto); }
+.ctr-saidas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0 4px; }
+.ctr-saida {
+  font: inherit; text-align: left; cursor: pointer; background: var(--cartao); color: var(--texto); border: 1px solid var(--borda);
+  border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-height: 44px;
+}
+.ctr-saida:hover { border-color: var(--acao); }
+.ctr-saida.ativo { border-color: var(--acao); box-shadow: inset 0 0 0 1px var(--acao); background: var(--sup-2); }
+.ctr-saida b { font-size: 13px; }
+.ctr-saida small { font-size: 11px; color: var(--suave); line-height: 1.35; }
+.ctr-saida:focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; }
+.ctr-form { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; }
+.ctr-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--suave); }
+.ctr-form-largo { flex: 1 1 100%; }
+.ctr-form input, .ctr-form textarea { font: inherit; font-size: 14px; font-weight: 400; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 10px; }
+.ctr-form input:focus-visible, .ctr-form textarea:focus-visible { outline: 2px solid var(--acao); outline-offset: 1px; }
+.ctr-form-efeito { flex: 1 1 100%; margin: 0; font-size: 13px; }
+.ctr-form-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.ctr-msg { margin: 6px 0 0; font-size: 13px; font-weight: 600; }
+.ctr-msg.ok { color: var(--positivo); }
+.ctr-msg.erro { color: var(--critica-texto, var(--critica)); }
+.ctr-ev.encaminhamento::before { border-color: var(--positivo); }
+@media (max-width: 720px) { .ctr-saidas { grid-template-columns: minmax(0, 1fr); } }
+
+/* Fiscalização (fase 3): o que o fiscal lançou no portal do servidor */
+.ctr-sla-barras span.lancado { outline: 2px solid var(--texto); outline-offset: -2px; }
+.ctr-ev.ocorrencia::before { border-color: var(--media); }
+
+/* Licitações (melhorias de 23/11, js/data-licitacoes.js): o bloco na ficha e a tela #/contratos/licitacoes */
+.ctr-lic-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.ctr-fases { list-style: none; margin: 6px 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; counter-reset: fase; }
+.ctr-fases li { counter-increment: fase; font-size: 11px; color: var(--suave); border-top: 4px solid var(--borda); padding-top: 4px; line-height: 1.3; }
+.ctr-fases li.feita { border-top-color: var(--positivo); }
+.ctr-fases li.atual { border-top-color: var(--acao); color: var(--texto); font-weight: 700; }
+.ctr-voltar { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.ctr-voltar:focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; }
+.ctr-lic-resumo { margin: 4px 0 12px; font-size: 14px; }
+.ctr-lic-fases { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: start; }
+.ctr-lic-fase h3 { margin: 0 0 8px; font-size: 15px; display: flex; align-items: baseline; gap: 6px; }
+.ctr-lic-fase ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ctr-lic { border: 1px solid var(--borda); border-left: 4px solid var(--borda); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; background: var(--cartao); }
+.ctr-lic.atrasa { border-left-color: var(--critica); }
+.ctr-lic small { color: var(--suave); }
+.ctr-lic .ctr-sit { align-self: flex-start; }
+@media (max-width: 720px) {
+  .ctr-fases { grid-template-columns: repeat(5, minmax(56px, 1fr)); overflow-x: auto; }
+}
+.ctr-lic .ctr-link { display: inline; line-height: inherit; }
+
+/* Exercícios anteriores (DEA): o aviso "pode virar dívida" e os processos ligados ao contrato */
+.ctr-aviso-dea { align-items: flex-start; line-height: 1.45; }
+.ctr-aviso-dea .orc-link { white-space: nowrap; }
+.ctr-dea-lista { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.ctr-dea-lista li { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ctr-dea-lista small { color: var(--suave); }
