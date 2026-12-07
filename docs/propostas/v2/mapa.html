@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas v2 · Mapa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+/* ===== tela do mapa ===== */
+.principal { padding: 14px 14px 14px 4px; }
+.mp { position: relative; height: max(700px, calc(100vh - 150px)); border-radius: var(--r-l); overflow: hidden; background: #eef1f6; isolation: isolate; }
+.mp-svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.mp-svg:active { cursor: grabbing; }
+.mp-bairro { transform-box: fill-box; transform-origin: center; fill: #f8f9fb; stroke: none; transition: fill .6s var(--e-sai), opacity .4s; }
+.mp-bairro.sel { fill: #fff; }
+.mp-rua { fill: none; stroke: #fff; stroke-linecap: round; }
+.mp-rua.fora { stroke: #dfe3ea; }
+.mp-rio { fill: none; stroke: #cfe0f4; stroke-linecap: round; }
+.mp-parque { fill: #dcefe3; }
+.mp-nome { font: 500 9px var(--f-ui); fill: #9aa0ad; text-anchor: middle; pointer-events: none; letter-spacing: .02em; transition: opacity .3s; }
+.mp-prev { fill: url(#hach-tensa); opacity: 0; transition: opacity .6s; pointer-events: none; }
+.mp-risco { fill: rgba(229,72,77,.10); stroke: #e5484d; stroke-width: 1.2; stroke-dasharray: 4 3; transition: opacity .4s; }
+
+/* pinos */
+.pinos { position: absolute; inset: 0; pointer-events: none; }
+.pino { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; padding: 0; cursor: pointer; background: none;
+  transform: translate(calc(var(--x) * 1px - 50%), calc(var(--y) * 1px - 50%)) scale(var(--s, 1)); transition: transform .5s var(--e-mola), opacity .35s; will-change: transform; }
+.pino.some { --s: 0; opacity: 0; pointer-events: none; }
+.pino.esmaece { opacity: .18; }
+.pino .bola { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--tinta); box-shadow: 0 0 0 3px var(--anel, var(--g-ok)), 0 6px 14px -4px rgba(20,22,28,.35); transition: transform var(--t-micro) var(--e-mola); }
+.pino:hover .bola, .pino.foco .bola { transform: scale(1.15); }
+.pino .ic { width: 17px; height: 17px; }
+.pino.oc .bola { background: var(--cor); color: #fff; box-shadow: 0 0 0 3px #fff, 0 6px 14px -4px rgba(20,22,28,.4); width: 30px; height: 30px; }
+.pino .selo { position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--tinta); color: #fff; font: 600 10px var(--f-ui); display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
+.pino .aneis { position: absolute; inset: 0; pointer-events: none; }
+.pino .aneis i { position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--anel, var(--g-alta)); opacity: 0; }
+.pino.foco .aneis i, .pino.pulsa .aneis i { animation: foco 2.4s ease-out infinite; }
+.pino.foco .aneis i:nth-child(2), .pino.pulsa .aneis i:nth-child(2) { animation-delay: .8s; }
+.pino.foco .aneis i:nth-child(3), .pino.pulsa .aneis i:nth-child(3) { animation-delay: 1.6s; }
+@keyframes foco { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(2.6); opacity: 0; } }
+.pino.critico { --cor: var(--g-alta); } .pino.medio { --cor: var(--g-media); } .pino.baixo { --cor: #e0a722; }
+
+/* painel da esquerda (escuro, como a referência imobiliária) */
+.pn { position: absolute; z-index: 5; left: 14px; top: 14px; bottom: 14px; width: 318px; display: flex; flex-direction: column; background: rgba(20,22,28,.94); color: #fff; border-radius: 24px; box-shadow: var(--sombra-3); backdrop-filter: blur(16px);
+  transition: transform .55s var(--e-sai), opacity .4s; }
+.pn.fechado { transform: translateX(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
+.pn-cab { padding: 18px 18px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.pn-cab-l { display: flex; align-items: center; gap: 10px; }
+.pn-cab h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.pn-cab .btn-circ { margin-left: auto; background: rgba(255,255,255,.08); border: 0; color: #fff; width: 36px; height: 36px; }
+.vis-sel { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 8px 0 14px; border-radius: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); cursor: pointer; text-align: left; color: #fff; width: 100%; }
+.vis-sel small { display: block; font-size: 11px; color: #8b90a0; }
+.vis-sel b { font-size: 14px; font-weight: 600; }
+.vis-sel .alt { width: 8px; height: 8px; border-radius: 50%; background: var(--g-media); margin-left: 4px; display: inline-block; opacity: 0; transition: opacity .3s; }
+.vis-sel.alterada .alt { opacity: 1; }
+.vis-sel .ic { margin-left: auto; color: #8b90a0; }
+.pn-busca { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.07); color: #8b90a0; font-size: 13px; }
+.pn-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: #fff; font: inherit; }
+.pn-corpo { flex: 1; overflow-y: auto; padding: 6px 12px 12px; scrollbar-width: thin; scrollbar-color: #3a3e48 transparent; }
+.pn-sec { padding: 12px 6px 8px; }
+.pn-sec + .pn-sec { border-top: 1px solid rgba(255,255,255,.07); }
+.pn-sec-t { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pn-sec-t h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.pn-sec-t .mono { color: #8b90a0; }
+.pn-sec-t .lnk { margin-left: auto; background: none; border: 0; color: #b9bdc8; font-size: 12px; font-weight: 600; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
+.pn-sec-t .lnk:hover { color: #fff; background: rgba(255,255,255,.06); }
+.pn-rot { font-size: 11.5px; color: #8b90a0; margin: 10px 0 6px; }
+.pn-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pn .chip { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.08); color: #d3d6de; height: 32px; padding: 0 12px; }
+.pn .chip:hover { border-color: rgba(255,255,255,.2); }
+.pn .chip[aria-pressed="true"] { background: #fff; color: var(--tinta); border-color: #fff; }
+.urg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.urg button { position: relative; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); border-radius: 14px; padding: 10px; color: #d3d6de; text-align: left; cursor: pointer; transition: background var(--t-micro), border-color var(--t-micro), transform var(--t-micro) var(--e-mola); }
+.urg button:active { transform: scale(.96); }
+.urg button b { display: block; font-size: 20px; font-weight: 500; color: #fff; letter-spacing: -0.03em; }
+.urg button span { font-size: 11.5px; display: flex; align-items: center; gap: 5px; }
+.urg button i { width: 8px; height: 8px; border-radius: 50%; }
+.urg button[aria-pressed="true"] { background: #fff; color: var(--tinta); border-color: #fff; }
+.urg button[aria-pressed="true"] b { color: var(--tinta); }
+.grupo { margin-top: 4px; border-radius: 16px; }
+.grupo-t { display: flex; align-items: center; gap: 8px; padding: 8px 6px; }
+.grupo-t b { font-size: 12px; color: #8b90a0; font-weight: 600; }
+.grupo-t .lnk { margin-left: auto; }
+.cam { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 14px; transition: background var(--t-micro); }
+.cam:hover { background: rgba(255,255,255,.05); }
+.cam .q { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.07); color: #d3d6de; transition: background var(--t-media), color var(--t-media); }
+.cam.on .q { background: #fff; color: var(--tinta); }
+.cam b { display: block; font-size: 13.5px; font-weight: 600; }
+.cam small { font-size: 11.5px; color: #8b90a0; display: flex; align-items: center; gap: 5px; }
+.cam small i { width: 6px; height: 6px; border-radius: 50%; }
+.pn-pe { padding: 12px 18px 16px; border-top: 1px solid rgba(255,255,255,.08); display: grid; gap: 10px; }
+.pn-linha { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.pn-linha small { display: block; font-size: 11.5px; color: #8b90a0; }
+.pn-linha .chave { margin-left: auto; }
+.pn-acoes { display: flex; gap: 8px; }
+.pn-acoes .btn { flex: 1; justify-content: center; height: 42px; padding: 0 14px; font-size: 13px; }
+.pn-acoes .btn-leve { background: rgba(255,255,255,.08); border: 0; color: #fff; }
+.pn-acoes .btn-claro { background: #fff; color: var(--tinta); }
+.abrir-pn { position: absolute; z-index: 4; left: 14px; top: 14px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 8px; border-radius: 999px; background: var(--tinta); color: #fff; border: 0; font-weight: 600; font-size: 13px; cursor: pointer; box-shadow: var(--sombra-2);
+  opacity: 0; pointer-events: none; transform: translateX(-10px); transition: opacity .3s, transform .4s var(--e-sai); }
+.abrir-pn.vis { opacity: 1; pointer-events: auto; transform: none; }
+.abrir-pn .q { width: 30px; height: 30px; border-radius: 50%; background: #fff; color: var(--tinta); display: grid; place-items: center; }
+.abrir-pn .conta { min-width: 20px; height: 20px; border-radius: 999px; background: var(--clima); color: var(--tinta); font-size: 11px; display: grid; place-items: center; padding: 0 5px; }
+
+/* barra de cima, sobre o mapa */
+.mp-topo { position: absolute; z-index: 4; top: 14px; left: 346px; right: 14px; display: flex; align-items: flex-start; gap: 10px; transition: left .55s var(--e-sai); pointer-events: none; }
+.mp-topo > * { pointer-events: auto; }
+.mp.sem-pn .mp-topo { left: 14px; }
+.mp-topo { transition: left .55s var(--e-sai), right .55s var(--e-sai); }
+.mp.com-ficha .mp-topo { right: 388px; }
+.mp.sem-pn .mp-topo .ativos { margin-left: 190px; }
+.ativos { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 5px; border-radius: 999px; background: rgba(255,255,255,.82); backdrop-filter: blur(14px); box-shadow: var(--sombra-1); border: 1px solid #fff; min-height: 44px; transition: margin .55s var(--e-sai); }
+.ativos .vazio { font-size: 12.5px; color: var(--suave); padding: 0 10px; }
+.ativo { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 12px; border-radius: 999px; background: var(--tinta); color: #fff; font-size: 12px; font-weight: 600; border: 0; cursor: pointer; animation: aparece .45s var(--e-mola); }
+.ativo .x { width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; }
+.ativo.cam-a { background: #fff; color: var(--tinta); border: 1px solid var(--linha); }
+.ativo.cam-a .x { background: var(--tela); }
+.ativos .limpar { background: none; border: 0; font-size: 12px; font-weight: 600; color: var(--suave); cursor: pointer; padding: 0 10px; }
+@keyframes aparece { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.mp-topo .dir { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.numeros { display: flex; gap: 6px; }
+.num-pill { white-space: nowrap; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; border-radius: 16px; font-size: 12px; font-weight: 600; box-shadow: var(--sombra-1); }
+.num-pill b { font-size: 22px; font-weight: 500; letter-spacing: -0.03em; }
+.tempo-seg { box-shadow: var(--sombra-1); }
+
+/* controles da direita */
+.zoom { position: absolute; z-index: 4; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; padding: 5px; border-radius: 999px; background: rgba(255,255,255,.85); backdrop-filter: blur(12px); box-shadow: var(--sombra-1); transition: right .5s var(--e-sai); }
+.zoom .btn-circ { border: 0; width: 38px; height: 38px; }
+.mp.com-ficha .zoom { right: 388px; }
+
+/* legenda */
+.legenda { display: flex; gap: 6px; flex-wrap: wrap; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,.85); backdrop-filter: blur(10px); font-size: 11.5px; font-weight: 500; box-shadow: var(--sombra-1); }
+.legenda i { width: 10px; height: 10px; border-radius: 50%; }
+.legenda i.anel { background: #fff; box-shadow: 0 0 0 2.5px var(--c); }
+.legenda i.hach { border-radius: 3px; background: repeating-linear-gradient(45deg, #f2643f 0 2px, transparent 2px 4px); border: 1px solid #f2643f; }
+
+/* faixa de cartões embaixo */
+.faixa { position: absolute; z-index: 4; left: 346px; right: 14px; bottom: 14px; transition: left .55s var(--e-sai), right .5s var(--e-sai); }
+.mp.sem-pn .faixa { left: 14px; }
+.mp.com-ficha .faixa { right: 388px; }
+.faixa-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.faixa-cab b { font-size: 13px; font-weight: 600; background: rgba(255,255,255,.85); padding: 6px 12px; border-radius: 999px; backdrop-filter: blur(10px); }
+.faixa-cab .btn-circ { width: 32px; height: 32px; border: 0; background: rgba(255,255,255,.85); }
+.faixa-cab .btn-circ:first-of-type { margin-left: auto; }
+.faixa-trilho { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 4px 2px 6px; scrollbar-width: none; }
+.faixa-trilho::-webkit-scrollbar { display: none; }
+.card { flex: 0 0 220px; scroll-snap-align: start; background: #fff; border-radius: 20px; padding: 12px; box-shadow: var(--sombra-2); border: 1px solid #fff; cursor: pointer; text-align: left; display: grid; gap: 8px;
+  transition: transform var(--t-media) var(--e-sai), box-shadow var(--t-media), border-color var(--t-media); animation: aparece .5s var(--e-mola) both; }
+.card:hover, .card.foco { transform: translateY(-4px); box-shadow: var(--sombra-3); }
+.card.foco { border-color: var(--tinta); }
+.card-topo { display: flex; align-items: center; gap: 8px; height: 56px; border-radius: 14px; padding: 0 12px; }
+.card-topo .q { width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+.card-topo .etq { margin-left: auto; background: rgba(255,255,255,.7); }
+.card b { font-size: 13.5px; font-weight: 600; line-height: 1.3; display: block; }
+.card .lin { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--suave); }
+.card .lin .num { font-size: 18px; font-weight: 500; color: var(--tinta); margin-left: auto; }
+
+/* ficha da direita (como a do datacenter) */
+.ficha { position: absolute; z-index: 6; right: 14px; top: 14px; bottom: 14px; width: 360px; background: #fff; border-radius: 24px; box-shadow: var(--sombra-3); display: flex; flex-direction: column; overflow: hidden;
+  transform: translateX(calc(100% + 24px)); transition: transform .55s var(--e-sai); }
+.mp.com-ficha .ficha { transform: none; }
+.ficha-cab { padding: 18px 18px 14px; position: relative; }
+.ficha-cab .btn-circ { position: absolute; right: 14px; top: 14px; width: 36px; height: 36px; }
+.ficha-tipo { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; padding: 6px 12px 6px 6px; border-radius: 999px; }
+.ficha-tipo .q { width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+.ficha h3 { margin: 12px 0 2px; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; padding-right: 30px; }
+.ficha .onde { font-size: 13px; color: var(--suave); display: flex; align-items: center; gap: 6px; }
+.ficha-num { display: flex; align-items: flex-end; gap: 10px; margin-top: 14px; }
+.ficha-num .num { font-size: 46px; font-weight: 500; line-height: .95; }
+.ficha-num small { font-size: 13px; color: var(--suave); padding-bottom: 6px; }
+.ficha-corpo { flex: 1; overflow-y: auto; padding: 0 18px 12px; }
+.ficha-tab { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.ficha-tab td { padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.ficha-tab td:last-child { text-align: right; font-weight: 600; }
+.ficha-tab .ok { color: var(--c-tranquila-t); } .ficha-tab .ruim { color: var(--c-tensa-t); }
+.ficha .balao-maia { margin-top: 14px; }
+.ficha-pe { padding: 14px 18px 18px; display: flex; gap: 8px; border-top: 1px solid var(--linha); }
+.ficha-pe .btn { flex: 1; justify-content: center; }
+.barra-prazo { height: 8px; border-radius: 999px; background: var(--tela); overflow: hidden; margin-top: 10px; }
+.barra-prazo i { display: block; height: 100%; border-radius: 999px; transition: width .8s var(--e-sai); }
+
+.mp .dica { z-index: 8; }
+
+@media (max-width: 1240px) { .numeros, .faixa-cab .legenda { display: none; } }
+.faixa-cab b { white-space: nowrap; }
+/* celular */
+@media (max-width: 900px) {
+  .mp { height: 78vh; }
+  .pn { width: auto; right: 14px; top: auto; height: 70%; }
+  .mp-topo { left: 14px; flex-wrap: wrap; }
+  .mp-topo .ativos { max-width: 100%; }
+  .numeros { display: none; }
+  .legenda { display: none; }
+  .faixa { left: 14px; }
+  .ficha { width: auto; left: 14px; top: auto; height: 72%; transform: translateY(calc(100% + 24px)); }
+  .mp.com-ficha .faixa, .mp.com-ficha .zoom { right: 14px; }
+  .zoom { top: auto; bottom: 236px; transform: none; }
+  .mp-topo .dir { margin-left: 0; }
+  .mp.sem-pn .mp-topo .ativos { margin-left: 0; margin-top: 52px; }
+}
+</style>
+</head>
+<body>
+<section id="tela" hidden>
+  <div class="mp sem-ficha" id="mp">
+    <svg class="mp-svg" id="mp-svg" role="img" aria-label="Mapa de Vila Dourada"></svg>
+    <div class="pinos" id="pinos"></div>
+
+    <!-- painel de filtros e camadas -->
+    <aside class="pn" id="pn" aria-label="Filtros e camadas">
+      <div class="pn-cab">
+        <div class="pn-cab-l"><h2>Mapa da cidade</h2><button class="btn-circ" type="button" id="fechar-pn" aria-label="Recolher o painel"><svg class="ic s" aria-hidden="true"><use href="#i-esquerda"/></svg></button></div>
+        <button class="vis-sel" type="button" id="vis-sel"><div><small>Visualização</small><b id="vis-nome">Cidade inteira</b><i class="alt" aria-hidden="true"></i></div><svg class="ic s" aria-hidden="true"><use href="#i-baixo"/></svg></button>
+        <label class="pn-busca"><svg class="ic s" aria-hidden="true"><use href="#i-busca"/></svg><input type="search" id="busca" placeholder="Buscar bairro, rua ou unidade" aria-label="Buscar no mapa"></label>
+      </div>
+      <div class="pn-corpo">
+        <section class="pn-sec" aria-labelledby="f-oc">
+          <div class="pn-sec-t"><h3 id="f-oc">Ocorrências</h3><span class="mono" id="oc-conta">22</span><button class="lnk" type="button" id="oc-limpar">Limpar</button></div>
+          <div class="urg" id="urg" role="group" aria-label="Urgência">
+            <button type="button" data-urg="critica" aria-pressed="false"><b class="num" id="u-critica">0</b><span><i style="background:var(--g-alta)"></i>Alta</span></button>
+            <button type="button" data-urg="alta" aria-pressed="false"><b class="num" id="u-alta">0</b><span><i style="background:var(--g-media)"></i>Média</span></button>
+            <button type="button" data-urg="media" aria-pressed="false"><b class="num" id="u-media">0</b><span><i style="background:var(--g-baixa)"></i>Baixa</span></button>
+          </div>
+          <div class="pn-rot">Situação</div>
+          <div class="pn-chips" id="recorte"></div>
+          <div class="pn-rot">Secretaria</div>
+          <div class="pn-chips" id="secretarias"></div>
+        </section>
+        <section class="pn-sec" aria-labelledby="f-cam">
+          <div class="pn-sec-t"><h3 id="f-cam">Camadas</h3><span class="mono" id="cam-conta">0 ligadas</span><button class="lnk" type="button" id="cam-limpar">Desligar todas</button></div>
+          <div id="grupos"></div>
+        </section>
+      </div>
+      <div class="pn-pe">
+        <div class="pn-linha"><div>Só o que pede atenção<small>Com 2 camadas ou mais, some o que está em dia</small></div><button class="chave" type="button" role="switch" aria-checked="true" id="so-atencao" aria-label="Só o que pede atenção"></button></div>
+        <div class="pn-acoes"><button class="btn btn-leve" type="button" id="limpar-tudo">Limpar tudo</button><button class="btn btn-claro" type="button" id="salvar-vis">Salvar visualização</button></div>
+      </div>
+    </aside>
+    <button class="abrir-pn" type="button" id="abrir-pn"><span class="q"><svg class="ic s" aria-hidden="true"><use href="#i-ajustes"/></svg></span>Filtros e camadas<span class="conta" id="abrir-conta">0</span></button>
+
+    <!-- barra de cima -->
+    <div class="mp-topo">
+      <div class="ativos" id="ativos" aria-live="polite"></div>
+      <div class="dir">
+        <div class="numeros">
+          <span class="num-pill" style="background:var(--pessego)"><b class="num" id="n-abertas">0</b>abertas</span>
+          <span class="num-pill" style="background:var(--lavanda)"><b class="num" id="n-fora">0</b>fora do prazo</span>
+        </div>
+        <div class="seg vidro tempo-seg" id="seg-tempo" role="group" aria-label="Quando">
+          <button type="button" data-h="0" aria-pressed="true">Agora</button>
+          <button type="button" data-h="6" aria-pressed="false">+6 h</button>
+          <button type="button" data-h="24" aria-pressed="false">+24 h</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="zoom">
+      <button class="btn-circ" type="button" id="z-mais" aria-label="Aproximar"><svg class="ic s"><use href="#i-mais"/></svg></button>
+      <button class="btn-circ" type="button" id="z-menos" aria-label="Afastar"><svg class="ic s"><use href="#i-menos"/></svg></button>
+      <button class="btn-circ" type="button" id="z-cidade" aria-label="Ver a cidade inteira"><svg class="ic s"><use href="#i-mira"/></svg></button>
+    </div>
+
+
+
+    <div class="faixa">
+      <div class="faixa-cab"><b id="faixa-titulo">Na tela agora</b><div class="legenda" id="legenda">
+      <span><i class="anel" style="--c:var(--g-ok)"></i>em dia</span>
+      <span><i class="anel" style="--c:var(--g-media)"></i>atenção</span>
+      <span><i class="anel" style="--c:var(--g-alta)"></i>crítico</span>
+      <span id="leg-prev" hidden><i class="hach"></i>previsto</span>
+    </div><button class="btn-circ" type="button" id="f-ant" aria-label="Cartões anteriores"><svg class="ic s"><use href="#i-esquerda"/></svg></button><button class="btn-circ" type="button" id="f-prox" aria-label="Próximos cartões"><svg class="ic s"><use href="#i-direita"/></svg></button></div>
+      <div class="faixa-trilho" id="faixa"></div>
+    </div>
+
+    <aside class="ficha" id="ficha" aria-label="Detalhe"></aside>
+  </div>
+</section>
+
+<script src="base.js"></script>
+<script>
+(() => {
+  'use strict';
+  V2.casca({ ativa: 'mapa' });
+  const { $, $$, el, ic, esc } = V2;
+  const mp = $('#mp'), svg = $('#mp-svg'), pinosBox = $('#pinos');
+  const W = 1000, H = 700;
+  const cid = V2.cidade({ W, H, pad: 70, semente: 7, curva: 34 });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+
+  /* ---------- dados ---------- */
+  const CAMADAS = {
+    leitos: { nome: 'Leitos e UBS', ic: 'leito', grupo: 'saude' }, farmacias: { nome: 'Farmácias', ic: 'remedio', grupo: 'saude' }, vigilancia: { nome: 'Vigilância em saúde', ic: 'virus', grupo: 'saude' },
+    risco: { nome: 'Áreas de risco', ic: 'chuva', grupo: 'chuva' }, habitacao: { nome: 'Habitação', ic: 'moradia', grupo: 'chuva' },
+    frota: { nome: 'Ônibus', ic: 'onibus', grupo: 'mobilidade' }, transito: { nome: 'Trânsito', ic: 'transito', grupo: 'mobilidade' }, seguranca: { nome: 'Segurança', ic: 'escudo', grupo: 'mobilidade' },
+    coleta: { nome: 'Coleta', ic: 'caminhao', grupo: 'cidade' }, obras: { nome: 'Obras', ic: 'obra', grupo: 'cidade' }, escolas: { nome: 'Escolas', ic: 'escola', grupo: 'cidade' }, predios: { nome: 'Prédios públicos', ic: 'reparticao', grupo: 'cidade' },
+    economia: { nome: 'Economia local', ic: 'loja', grupo: 'gestao' }, eventos: { nome: 'Grandes eventos', ic: 'evento', grupo: 'gestao' },
+  };
+  const GRUPOS = [['saude', 'Saúde'], ['chuva', 'Chuva e moradia'], ['mobilidade', 'Mobilidade e segurança'], ['cidade', 'Serviços e obras'], ['gestao', 'Economia e gestão']];
+  const SECS = [['infra', 'Infraestrutura'], ['limpeza', 'Limpeza Urbana'], ['saude', 'Saúde'], ['defesa', 'Defesa Civil'], ['transito', 'Trânsito'], ['social', 'Social']];
+  const TIPOS_OC = { infra: ['Buraco na via', 'Vazamento de água', 'Poste apagado'], limpeza: ['Lixo acumulado', 'Bueiro entupido'], saude: ['Falta de remédio', 'UBS lotada'], defesa: ['Alagamento', 'Árvore caída'], transito: ['Semáforo apagado', 'Acidente sem vítima'], social: ['Pessoa em situação de rua'] };
+  const IC_OC = { infra: 'obra', limpeza: 'caminhao', saude: 'leito', defesa: 'chuva', transito: 'transito', social: 'pessoa' };
+  const rnd = cid.rnd;
+  const pick = (l) => l[Math.floor(rnd() * l.length)];
+  // ocorrências: concentradas em Porto Dourado, Centro e Morro (o momento do dia)
+  const quentes = ['3,3', '3,3', '3,3', '2,2', '2,2', '2,3', '2,3', '3,4'];
+  const ocorrencias = [];
+  for (let i = 0; i < 24; i++) {
+    const b = i < 10 ? cid.porId(quentes[i % quentes.length]) : pick(cid.bairros);
+    const sec = i < 4 ? 'defesa' : i < 7 ? 'limpeza' : pick(SECS)[0];
+    const sev = i < 3 ? 'critica' : i < 9 ? (i % 2 ? 'alta' : 'critica') : rnd() < .45 ? 'alta' : 'media';
+    const [x, y] = cid.ponto(b, i + 1);
+    const prazoUso = Math.round(30 + rnd() * 90);
+    ocorrencias.push({ id: 'oc' + i, tipo: 'oc', sev, sec, bairro: b, x, y, titulo: pick(TIPOS_OC[sec]), prazoUso, fora: prazoUso > 100, andamento: rnd() < .4, minutos: Math.round(10 + rnd() * 300) });
+  }
+  const itens = [];
+  const QTD = { leitos: 6, farmacias: 6, vigilancia: 3, risco: 4, habitacao: 3, frota: 6, transito: 4, seguranca: 4, coleta: 5, obras: 6, escolas: 8, predios: 5, economia: 4, eventos: 2 };
+  const NOMES_UN = { leitos: ['UBS Centro', 'UBS Norte', 'Hospital Municipal', 'UBS Lagoa', 'UPA Sul', 'UBS Primavera'], farmacias: ['Farmácia Centro', 'Farmácia Norte', 'Farmácia Sul', 'Farmácia Lagoa', 'Farmácia Leste', 'Farmácia Oeste'], escolas: ['EM Monteiro', 'EM Aurora', 'CMEI Sol', 'EM Rui Barbosa', 'CMEI Lua', 'EM Cecília', 'EM Paulo Freire', 'CMEI Ipê'], obras: ['Recape da Av. Dourada', 'Praça Bela Vista', 'Ponte do Beira-Rio', 'Creche Primavera', 'UBS Sul', 'Drenagem do Porto'], frota: ['Linha 101', 'Linha 204', 'Linha 310', 'Linha 115', 'Linha 402', 'Linha 520'] };
+  Object.entries(QTD).forEach(([c, n]) => {
+    for (let i = 0; i < n; i++) {
+      const b = c === 'risco' ? cid.porId(['2,3', '3,3', '4,3', '1,3'][i]) : pick(cid.bairros);
+      const [x, y] = cid.ponto(b, i + 7);
+      const r = rnd(), sit = c === 'risco' && i < 2 ? 'critica' : r < .62 ? 'ok' : r < .86 ? 'atencao' : 'critica';
+      const nome = (NOMES_UN[c] && NOMES_UN[c][i]) || `${CAMADAS[c].nome.replace(/s$/, '')} ${b.nome}`;
+      const valor = c === 'leitos' ? Math.round(55 + rnd() * 45) : c === 'escolas' ? Math.round(80 + rnd() * 19) : c === 'obras' ? Math.round(10 + rnd() * 85) : Math.round(rnd() * 20);
+      itens.push({ id: c + i, tipo: c, sit, bairro: b, x, y, nome, valor });
+    }
+  });
+  const UNID = { leitos: ['%', 'ocupação'], escolas: ['%', 'frequência'], obras: ['%', 'executado'] };
+
+  /* ---------- estado ---------- */
+  const est = { urg: new Set(), recorte: 'todas', secs: new Set(), camadas: new Set(['leitos', 'risco']), soAtencao: true, h: 0, busca: '', sel: null, destaque: null, painel: true };
+  const PADRAO = JSON.stringify({ urg: [], recorte: 'todas', secs: [], camadas: ['leitos', 'risco'] });
+
+  /* ---------- desenho do mapa ---------- */
+  const gView = el('g');
+  svg.appendChild(gView);
+  const fundo = el('rect', { x: -2000, y: -2000, width: 5000, height: 5000, fill: '#eef1f6' });
+  gView.appendChild(fundo);
+  // parques e rio
+  [[160, 140, 60, 38], [820, 520, 70, 44], [520, 600, 50, 30], [880, 160, 46, 30]].forEach(([cx, cy, rx, ry]) => gView.appendChild(el('ellipse', { cx, cy, rx, ry, class: 'mp-parque' })));
+  const gB = el('g'); gView.appendChild(gB);
+  cid.bairros.forEach((b) => { b.path = el('path', { d: b.d, class: 'mp-bairro', 'data-b': b.id }); gB.appendChild(b.path); });
+  const gPrev = el('g'); gView.appendChild(gPrev);
+  cid.bairros.forEach((b) => { b.prev = el('path', { d: b.d, class: 'mp-prev' }); gPrev.appendChild(b.prev); });
+  gView.appendChild(el('path', { d: 'M-50 610 C150 560 300 660 470 600 S760 520 1050 560', class: 'mp-rio', 'stroke-width': 26 }));
+  const gR = el('g'); gView.appendChild(gR);
+  cid.ruas.forEach((r) => gR.appendChild(el('path', { d: r.d, class: 'mp-rua' + (r.interna ? '' : ' fora'), 'stroke-width': r.interna ? 9 : 5 })));
+  // ruas menores dentro dos bairros
+  cid.bairros.forEach((b) => { for (let k = 0; k < 2; k++) { const a = b.pts[k * 2 + 1], c = b.pts[(k * 2 + 5) % 8]; gR.appendChild(el('path', { d: `M${a[0]} ${a[1]}L${c[0]} ${c[1]}`, class: 'mp-rua', 'stroke-width': 3, opacity: .8 })); } });
+  const gRisco = el('g'); gView.appendChild(gRisco);
+  const gNomes = el('g'); gView.appendChild(gNomes);
+  cid.bairros.forEach((b) => { const t = el('text', { x: b.cx, y: b.cy + 22, class: 'mp-nome' }); t.textContent = b.nome.toUpperCase(); gNomes.appendChild(t); });
+
+  /* ---------- vista (zoom e arrasto) ---------- */
+  const vista = { x: 0, y: 0, k: 1 };
+  let caixa = { w: 1, h: 1, esc: 1, ox: 0, oy: 0 };
+  function medir() {
+    const r = mp.getBoundingClientRect();
+    const esc = Math.max(r.width / W, r.height / H); // slice
+    caixa = { w: r.width, h: r.height, esc, ox: (r.width - W * esc) / 2, oy: (r.height - H * esc) / 2 };
+  }
+  const tela = (x, y) => [caixa.ox + (x * vista.k + vista.x) * caixa.esc, caixa.oy + (y * vista.k + vista.y) * caixa.esc];
+  function aplicarVista() {
+    gView.setAttribute('transform', `translate(${vista.x} ${vista.y}) scale(${vista.k})`);
+    gNomes.style.opacity = vista.k > 1.15 ? 1 : .55;
+    posicionarPinos();
+  }
+  let anim = null;
+  function irPara(alvo, ms = 900) {
+    cancelAnimationFrame(anim);
+    const de = { ...vista }, t0 = performance.now();
+    if (V2.reduz) { Object.assign(vista, alvo); aplicarVista(); return; }
+    const passo = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 4); vista.x = de.x + (alvo.x - de.x) * e; vista.y = de.y + (alvo.y - de.y) * e; vista.k = de.k + (alvo.k - de.k) * e; aplicarVista(); if (k < 1) anim = requestAnimationFrame(passo); };
+    anim = requestAnimationFrame(passo);
+  }
+  function focar(x, y, k = 2) {
+    // centra o ponto na área livre (entre o painel e a ficha)
+    const esq = est.painel && innerWidth > 900 ? 340 : 0, dir = est.sel && innerWidth > 900 ? 380 : 0;
+    const cxTela = esq + (caixa.w - esq - dir) / 2, cyTela = (caixa.h - 200) / 2 + 40;
+    irPara({ k, x: (cxTela - caixa.ox) / caixa.esc - x * k, y: (cyTela - caixa.oy) / caixa.esc - y * k });
+  }
+  const cidadeInteira = () => irPara({ x: 0, y: 0, k: 1 });
+  // arrastar e rodinha
+  let arr = null;
+  svg.addEventListener('pointerdown', (e) => { arr = { x: e.clientX, y: e.clientY, vx: vista.x, vy: vista.y, moveu: false }; svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', (e) => { if (!arr) return; const dx = (e.clientX - arr.x) / caixa.esc, dy = (e.clientY - arr.y) / caixa.esc; if (Math.abs(dx) + Math.abs(dy) > 3) arr.moveu = true; vista.x = arr.vx + dx; vista.y = arr.vy + dy; aplicarVista(); });
+  svg.addEventListener('pointerup', () => { arr = null; });
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault(); const r = mp.getBoundingClientRect();
+    const mx = (e.clientX - r.left - caixa.ox) / caixa.esc, my = (e.clientY - r.top - caixa.oy) / caixa.esc;
+    const k2 = Math.max(.8, Math.min(4, vista.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    vista.x = mx - (mx - vista.x) * k2 / vista.k; vista.y = my - (my - vista.y) * k2 / vista.k; vista.k = k2; aplicarVista();
+  }, { passive: false });
+  $('#z-mais').onclick = () => { const c = [(caixa.w / 2 - caixa.ox) / caixa.esc, (caixa.h / 2 - caixa.oy) / caixa.esc]; const k2 = Math.min(4, vista.k * 1.4); irPara({ k: k2, x: c[0] - (c[0] - vista.x) * k2 / vista.k, y: c[1] - (c[1] - vista.y) * k2 / vista.k }, 450); };
+  $('#z-menos').onclick = () => { const c = [(caixa.w / 2 - caixa.ox) / caixa.esc, (caixa.h / 2 - caixa.oy) / caixa.esc]; const k2 = Math.max(.8, vista.k / 1.4); irPara({ k: k2, x: c[0] - (c[0] - vista.x) * k2 / vista.k, y: c[1] - (c[1] - vista.y) * k2 / vista.k }, 450); };
+  $('#z-cidade').onclick = cidadeInteira;
+
+  /* ---------- pinos ---------- */
+  const dica = V2.dica(mp);
+  const todos = [...ocorrencias, ...itens];
+  todos.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (p.tipo === 'oc') { b.className = 'pino oc ' + ({ critica: 'critico', alta: 'medio', media: 'baixo' }[p.sev]); b.innerHTML = `<span class="aneis"><i></i><i></i><i></i></span><span class="bola">${ic(IC_OC[p.sec])}</span>`; b.setAttribute('aria-label', `${p.titulo}, ${p.bairro.nome}`); }
+    else { b.className = 'pino'; b.style.setProperty('--anel', { ok: 'var(--g-ok)', atencao: 'var(--g-media)', critica: 'var(--g-alta)' }[p.sit]); b.innerHTML = `<span class="aneis"><i></i><i></i><i></i></span><span class="bola">${ic(CAMADAS[p.tipo].ic)}</span>${p.sit !== 'ok' && UNID[p.tipo] ? `<span class="selo">${p.valor}</span>` : ''}`; b.setAttribute('aria-label', `${p.nome}, ${p.bairro.nome}`); }
+    if (p.sev === 'critica' && p.tipo === 'oc' && p.fora) b.classList.add('pulsa');
+    b.style.transitionDelay = '0ms';
+    b.addEventListener('click', (e) => { e.stopPropagation(); selecionar(p); });
+    b.addEventListener('pointerenter', () => { const [x, y] = tela(p.x, p.y); dica.mostrar(`<b>${esc(p.titulo || p.nome)}</b><span class="mono">${esc(p.bairro.nome)}${p.tipo === 'oc' ? ' · há ' + tempo(p.minutos) : ''}</span>`, x, y - 18); destacarCard(p.id, true); });
+    b.addEventListener('pointerleave', () => { dica.esconder(); destacarCard(p.id, false); });
+    pinosBox.appendChild(b); p.el = b;
+  });
+  function posicionarPinos() { todos.forEach((p) => { const [x, y] = tela(p.x, p.y); p.el.style.setProperty('--x', x.toFixed(1)); p.el.style.setProperty('--y', y.toFixed(1)); }); }
+  const tempo = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim();
+
+  /* ---------- filtros ---------- */
+  function ocVisivel(o) {
+    if (est.urg.size && !est.urg.has(o.sev)) return false;
+    if (est.recorte === 'criticas' && o.sev !== 'critica') return false;
+    if (est.recorte === 'fora' && !o.fora) return false;
+    if (est.recorte === 'andamento' && !o.andamento) return false;
+    if (est.secs.size && !est.secs.has(o.sec)) return false;
+    if (est.busca && !(o.bairro.nome + ' ' + o.titulo).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(est.busca)) return false;
+    return true;
+  }
+  function itemVisivel(it) {
+    if (!est.camadas.has(it.tipo)) return false;
+    if (est.soAtencao && est.camadas.size >= 2 && it.sit === 'ok') return false;
+    if (est.busca && !(it.bairro.nome + ' ' + it.nome).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(est.busca)) return false;
+    return true;
+  }
+  function render(primeira) {
+    let ordem = 0;
+    const visiveis = [];
+    todos.forEach((p) => {
+      const vis = p.tipo === 'oc' ? ocVisivel(p) : itemVisivel(p);
+      const estava = !p.el.classList.contains('some');
+      if (vis && !estava || primeira && vis) p.el.style.transitionDelay = V2.reduz ? '0ms' : (Math.min(ordem++, 20) * 35) + 'ms'; else p.el.style.transitionDelay = '0ms';
+      p.el.classList.toggle('some', !vis);
+      p.el.classList.toggle('esmaece', !!est.destaque && vis && (p.tipo === 'oc' ? est.destaque !== 'oc' : p.tipo !== est.destaque));
+      if (vis) visiveis.push(p);
+    });
+    // áreas de risco desenhadas
+    gRisco.innerHTML = '';
+    if (est.camadas.has('risco')) itens.filter((i) => i.tipo === 'risco' && itemVisivel(i)).forEach((i, k) => { const r = 34 + k * 6; const c = el('circle', { cx: i.x, cy: i.y, r, class: 'mp-risco' }); gRisco.appendChild(c); if (!V2.reduz) c.animate([{ r: 0, opacity: 0 }, { r, opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.16,1,.3,1)' }); });
+    // números
+    const ocs = ocorrencias.filter(ocVisivel);
+    ['critica', 'alta', 'media'].forEach((s) => V2.contar($('#u-' + s), ocorrencias.filter((o) => o.sev === s && (!est.secs.size || est.secs.has(o.sec))).length, { ms: 500 }));
+    V2.contar($('#n-abertas'), ocs.length, { ms: 500 }); V2.contar($('#n-fora'), ocs.filter((o) => o.fora).length, { ms: 500 });
+    $('#oc-conta').textContent = ocs.length + ' de ' + ocorrencias.length;
+    $('#cam-conta').textContent = est.camadas.size === 1 ? '1 ligada' : est.camadas.size + ' ligadas';
+    desenharPainel(); desenharAtivos(); desenharFaixa(visiveis);
+    const alterada = JSON.stringify({ urg: [...est.urg], recorte: est.recorte, secs: [...est.secs], camadas: [...est.camadas] }) !== PADRAO;
+    $('#vis-sel').classList.toggle('alterada', alterada);
+    $('#abrir-conta').textContent = est.urg.size + est.secs.size + est.camadas.size + (est.recorte !== 'todas' ? 1 : 0);
+  }
+
+  /* ---------- painel ---------- */
+  const RECORTES = [['todas', 'Todas'], ['criticas', 'Só urgência alta'], ['fora', 'Fora do prazo'], ['andamento', 'Em atendimento']];
+  function desenharPainel() {
+    $$('#urg button').forEach((b) => b.setAttribute('aria-pressed', est.urg.has(b.dataset.urg)));
+    $('#recorte').innerHTML = RECORTES.map(([id, n]) => `<button class="chip" type="button" data-rec="${id}" aria-pressed="${est.recorte === id}">${n}</button>`).join('');
+    $('#secretarias').innerHTML = SECS.map(([id, n]) => `<button class="chip" type="button" data-sec="${id}" aria-pressed="${est.secs.has(id)}">${n}</button>`).join('');
+    $('#grupos').innerHTML = GRUPOS.map(([g, nome]) => {
+      const cams = Object.entries(CAMADAS).filter(([, c]) => c.grupo === g);
+      const todasOn = cams.every(([id]) => est.camadas.has(id));
+      return `<div class="grupo"><div class="grupo-t"><b>${nome}</b><button class="lnk" type="button" data-grupo="${g}">${todasOn ? 'Desligar o grupo' : 'Ligar o grupo'}</button></div>
+        ${cams.map(([id, c]) => { const ls = itens.filter((i) => i.tipo === id), at = ls.filter((i) => i.sit !== 'ok').length, on = est.camadas.has(id);
+          return `<div class="cam${on ? ' on' : ''}" data-cam-linha="${id}"><span class="q">${ic(c.ic, 's')}</span><div><b>${c.nome}</b><small>${ls.length} no mapa${at ? ` · <i style="background:var(--g-media)"></i>${at} pedem atenção` : ' · em dia'}</small></div><button class="chave" type="button" role="switch" aria-checked="${on}" data-cam="${id}" aria-label="${c.nome}"></button></div>`; }).join('')}</div>`;
+    }).join('');
+  }
+  $('#pn').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.urg) { est.urg.has(t.dataset.urg) ? est.urg.delete(t.dataset.urg) : est.urg.add(t.dataset.urg); }
+    else if (t.dataset.rec) est.recorte = t.dataset.rec;
+    else if (t.dataset.sec) { est.secs.has(t.dataset.sec) ? est.secs.delete(t.dataset.sec) : est.secs.add(t.dataset.sec); }
+    else if (t.dataset.cam) { est.camadas.has(t.dataset.cam) ? est.camadas.delete(t.dataset.cam) : est.camadas.add(t.dataset.cam); }
+    else if (t.dataset.grupo) { const cams = Object.entries(CAMADAS).filter(([, c]) => c.grupo === t.dataset.grupo).map(([id]) => id); const todasOn = cams.every((id) => est.camadas.has(id)); cams.forEach((id) => todasOn ? est.camadas.delete(id) : est.camadas.add(id)); }
+    else if (t.id === 'oc-limpar') { est.urg.clear(); est.secs.clear(); est.recorte = 'todas'; }
+    else if (t.id === 'cam-limpar') est.camadas.clear();
+    else if (t.id === 'limpar-tudo') { est.urg.clear(); est.secs.clear(); est.recorte = 'todas'; est.camadas.clear(); }
+    else if (t.id === 'so-atencao') { est.soAtencao = !est.soAtencao; t.setAttribute('aria-checked', est.soAtencao); }
+    else if (t.id === 'fechar-pn') { painel(false); return; }
+    else if (t.id === 'salvar-vis') { $('#vis-nome').textContent = 'Chuva no Porto'; t.textContent = 'Salva'; setTimeout(() => { t.textContent = 'Salvar visualização'; }, 1600); render(); $('#vis-sel').classList.remove('alterada'); return; }
+    else return;
+    render();
+  });
+  // passar o mouse numa camada destaca os pinos dela
+  $('#pn').addEventListener('pointerover', (e) => { const l = e.target.closest('[data-cam-linha]'); const n = l && est.camadas.has(l.dataset.camLinha) ? l.dataset.camLinha : (e.target.closest('#urg') ? 'oc' : null); if (n !== est.destaque) { est.destaque = n; todos.forEach((p) => p.el.classList.toggle('esmaece', !!n && !p.el.classList.contains('some') && (p.tipo === 'oc' ? n !== 'oc' : p.tipo !== n))); } });
+  $('#pn').addEventListener('pointerleave', () => { est.destaque = null; todos.forEach((p) => p.el.classList.remove('esmaece')); });
+  $('#busca').addEventListener('input', (e) => { est.busca = e.target.value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); render(); const b = cid.bairros.find((x) => est.busca.length > 2 && x.nome.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(est.busca)); if (b) focar(b.cx, b.cy, 2); });
+  function painel(aberto) { est.painel = aberto; $('#pn').classList.toggle('fechado', !aberto); mp.classList.toggle('sem-pn', !aberto); $('#abrir-pn').classList.toggle('vis', !aberto); }
+  $('#abrir-pn').onclick = () => painel(true);
+
+  /* ---------- filtros ativos sobre o mapa ---------- */
+  function desenharAtivos() {
+    const a = [];
+    est.urg.forEach((u) => a.push(['urg', u, 'Urgência ' + { critica: 'alta', alta: 'média', media: 'baixa' }[u]]));
+    if (est.recorte !== 'todas') a.push(['rec', est.recorte, RECORTES.find((r) => r[0] === est.recorte)[1]]);
+    est.secs.forEach((s) => a.push(['sec', s, SECS.find((x) => x[0] === s)[1]]));
+    est.camadas.forEach((c) => a.push(['cam', c, CAMADAS[c].nome]));
+    $('#ativos').innerHTML = a.length ? a.map(([t, v, n]) => `<button class="ativo${t === 'cam' ? ' cam-a' : ''}" type="button" data-tira="${t}:${v}" aria-label="Tirar ${esc(n)}">${t === 'cam' ? ic(CAMADAS[v].ic, 'xs') : ''}${esc(n)}<span class="x">${ic('x', 'xs')}</span></button>`).join('') + '<button class="limpar" type="button" data-tira="tudo">Limpar</button>'
+      : '<span class="vazio">Sem filtro: todas as ocorrências abertas</span>';
+  }
+  $('#ativos').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tira]'); if (!b) return;
+    const [t, v] = b.dataset.tira.split(':');
+    if (t === 'tudo') { est.urg.clear(); est.secs.clear(); est.recorte = 'todas'; est.camadas.clear(); }
+    else if (t === 'urg') est.urg.delete(v); else if (t === 'rec') est.recorte = 'todas'; else if (t === 'sec') est.secs.delete(v); else if (t === 'cam') est.camadas.delete(v);
+    render();
+  });
+
+  /* ---------- faixa de cartões ---------- */
+  const COR_CARD = { critica: 'var(--pessego)', alta: '#fdeedd', media: 'var(--lima)', ok: 'var(--menta)', atencao: '#fdeedd' };
+  function desenharFaixa(vis) {
+    const lista = vis.slice().sort((a, b) => peso(b) - peso(a)).slice(0, 16);
+    $('#faixa-titulo').textContent = `Na tela agora · ${vis.length}`;
+    $('#faixa').innerHTML = lista.map((p, i) => {
+      const oc = p.tipo === 'oc', sit = oc ? p.sev : p.sit;
+      const etq = oc ? { critica: 'urgência alta', alta: 'média', media: 'baixa' }[p.sev] : { ok: 'em dia', atencao: 'atenção', critica: 'crítico' }[p.sit];
+      return `<button class="card${est.sel === p ? ' foco' : ''}" type="button" data-card="${p.id}" style="animation-delay:${i * 40}ms">
+        <span class="card-topo" style="background:${COR_CARD[sit]}"><span class="q">${ic(oc ? IC_OC[p.sec] : CAMADAS[p.tipo].ic, 's')}</span><span class="etq">${etq}</span></span>
+        <b>${esc(oc ? p.titulo : p.nome)}</b>
+        <span class="lin">${ic('pino', 'xs')}${esc(p.bairro.nome)}<span class="num">${oc ? tempo(p.minutos) : UNID[p.tipo] ? p.valor + UNID[p.tipo][0] : ''}</span></span>
+      </button>`;
+    }).join('');
+  }
+  const peso = (p) => p.tipo === 'oc' ? ({ critica: 30, alta: 20, media: 10 }[p.sev] + (p.fora ? 5 : 0)) : ({ critica: 25, atencao: 12, ok: 1 }[p.sit]);
+  function destacarCard(id, on) { const c = $(`[data-card="${id}"]`); if (c) c.classList.toggle('foco', on || (est.sel && est.sel.id === id)); }
+  $('#faixa').addEventListener('click', (e) => { const c = e.target.closest('[data-card]'); if (c) selecionar(todos.find((p) => p.id === c.dataset.card)); });
+  $('#faixa').addEventListener('pointerover', (e) => { const c = e.target.closest('[data-card]'); todos.forEach((p) => p.el.classList.toggle('foco', !!c && p.id === c.dataset.card || est.sel === p)); });
+  $('#f-ant').onclick = () => { $('#faixa').scrollBy({ left: -460 }); };
+  $('#f-prox').onclick = () => { $('#faixa').scrollBy({ left: 460 }); };
+
+  /* ---------- ficha ---------- */
+  const NOME_SEC = Object.fromEntries(SECS);
+  function selecionar(p) {
+    est.sel = p;
+    todos.forEach((x) => x.el.classList.toggle('foco', x === p));
+    mp.classList.add('com-ficha');
+    const oc = p.tipo === 'oc';
+    const cor = oc ? { critica: 'var(--pessego)', alta: '#fdeedd', media: 'var(--lima)' }[p.sev] : COR_CARD[p.sit];
+    const linhas = oc
+      ? [['Secretaria', NOME_SEC[p.sec]], ['Aberta há', tempo(p.minutos)], ['Equipe', p.andamento ? '<span class="ok">a caminho</span>' : '<span class="ruim">sem equipe</span>'], ['Prazo de atendimento', `<span class="${p.fora ? 'ruim' : ''}">${p.fora ? 'fora do prazo' : (100 - p.prazoUso) + '% restante'}</span>`], ['Relatos de moradores', Math.round(1 + p.prazoUso / 12)]]
+      : [['Camada', CAMADAS[p.tipo].nome], ['Situação', `<span class="${p.sit === 'ok' ? 'ok' : 'ruim'}">${{ ok: 'em dia', atencao: 'pede atenção', critica: 'crítico' }[p.sit]}</span>`], ...(UNID[p.tipo] ? [[UNID[p.tipo][1][0].toUpperCase() + UNID[p.tipo][1].slice(1), p.valor + UNID[p.tipo][0]]] : []), ['Atualizado', 'há 4 min'], ['Responsável', 'Secretaria da pasta']];
+    $('#ficha').innerHTML = `<div class="ficha-cab">
+        <span class="ficha-tipo" style="background:${cor}"><span class="q">${ic(oc ? IC_OC[p.sec] : CAMADAS[p.tipo].ic, 'xs')}</span>${oc ? 'Ocorrência · urgência ' + { critica: 'alta', alta: 'média', media: 'baixa' }[p.sev] : CAMADAS[p.tipo].nome}</span>
+        <button class="btn-circ" type="button" id="fechar-ficha" aria-label="Fechar o detalhe">${ic('x', 's')}</button>
+        <h3>${esc(oc ? p.titulo : p.nome)}</h3>
+        <div class="onde">${ic('pino', 'xs')}${esc(p.bairro.nome)}</div>
+        ${oc ? `<div class="ficha-num"><span class="num" data-n>0</span><small>% do prazo usado</small></div><div class="barra-prazo"><i style="width:0;background:${p.fora ? 'var(--g-alta)' : 'var(--tinta)'}"></i></div>`
+             : UNID[p.tipo] ? `<div class="ficha-num"><span class="num" data-n>0</span><small>${UNID[p.tipo][0]} de ${UNID[p.tipo][1]}</small></div>` : ''}
+      </div>
+      <div class="ficha-corpo">
+        <table class="ficha-tab">${linhas.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+        <div class="balao-maia"><span class="maia-orbe" style="width:32px;height:32px">${ic('maia', 's')}</span><div><p>${oc ? (p.sec === 'defesa' || p.bairro.id === '3,3' ? 'Mais 3 relatos parecidos a menos de 400 m. A chuva das 15 h deve piorar este ponto.' : 'Caso parecido no mesmo bairro há 12 dias. Vale juntar à principal.') : p.sit === 'ok' ? 'Em dia. Nada previsto para as próximas 24 h.' : 'Pelo ritmo de hoje, piora até a noite.'}</p>
+          <div class="acoes"><span class="quando">${oc ? 'em 3 h' : 'em 10 h'}</span><span class="mono">confiança alta</span></div></div></div>
+      </div>
+      <div class="ficha-pe"><button class="btn btn-leve p" type="button">Passar demanda</button><button class="btn btn-tinta p" type="button" style="padding-right:6px">Abrir${'<span class="seta" style="width:28px;height:28px">' + ic('seta', 'xs') + '</span>'}</button></div>`;
+    const n = $('#ficha [data-n]'); if (n) V2.contar(n, oc ? p.prazoUso : p.valor, { ms: 700 });
+    const barra = $('#ficha .barra-prazo i'); if (barra) requestAnimationFrame(() => { barra.style.width = Math.min(100, p.prazoUso) + '%'; });
+    $('#fechar-ficha').onclick = fecharFicha;
+    $$('.card').forEach((c) => c.classList.toggle('foco', c.dataset.card === p.id));
+    const c = $(`[data-card="${p.id}"]`); if (c) c.scrollIntoView({ inline: 'center', block: 'nearest', behavior: V2.reduz ? 'auto' : 'smooth' });
+    medir(); focar(p.x, p.y, Math.max(vista.k, 2.1));
+  }
+  function fecharFicha() { est.sel = null; mp.classList.remove('com-ficha'); todos.forEach((x) => x.el.classList.remove('foco')); $$('.card').forEach((c) => c.classList.remove('foco')); }
+  svg.addEventListener('click', () => { if (!arr || !arr.moveu) fecharFicha(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharFicha(); });
+
+  /* ---------- previsão (+6 h, +24 h) ---------- */
+  const PREV = { 6: { '3,3': .95, '2,3': .8, '4,3': .6, '3,2': .4 }, 24: { '2,2': .7, '3,3': .5, '1,3': .45, '2,3': .6 } };
+  V2.segmentado($('#seg-tempo'), (b) => {
+    est.h = +b.dataset.h; const p = PREV[est.h] || {};
+    cid.bairros.forEach((bb) => { bb.prev.style.opacity = p[bb.id] || 0; bb.path.style.fill = p[bb.id] ? `rgb(${V2.mistura([248, 249, 251], [252, 215, 196], p[bb.id])})` : ''; });
+    $('#leg-prev').hidden = !est.h;
+    $('#mapa-hora') && ($('#mapa-hora').textContent = est.h ? `+${est.h} h` : 'agora');
+    if (est.h) { const alvo = cid.porId(est.h === 6 ? '3,3' : '2,2'); focar(alvo.cx, alvo.cy, 1.6); } else cidadeInteira();
+  });
+
+  /* ---------- começo ---------- */
+  medir(); aplicarVista(); render(true);
+  if (innerWidth < 900) painel(false); // no celular o painel começa fechado, como folha
+  new ResizeObserver(() => { medir(); aplicarVista(); }).observe(mp);
+  // abertura: bairros entram do centro, depois os pinos
+  if (!V2.reduz) cid.bairros.forEach((b) => b.path.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 200 + Math.hypot(b.r - 2, b.c - 3) * 80, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' }));
+  document.addEventListener('v2:clima', () => render());
+})();
+</script>
+</body>
+</html>

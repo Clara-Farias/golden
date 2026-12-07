@@ -1,0 +1,168 @@
+name: Vila Dourada - $(Date:yyyyMMdd).$(Rev:r)
+
+# PR validation comes from a branch policy on main; the YAML uses `pr: none`.
+# Static site, single pipeline, GitOps model of dinheiro-na-mao-front without a dev environment:
+#   PR to main     -> validation only (tests and scan); no image, no GitOps PR.
+#   Commit on main -> semantic-release version, web image tagged with it and a GitOps PR for
+#   compose.web.yaml (host port 3001) with the release notes. Commits that release nothing
+#   build nothing.
+trigger:
+  batch: true
+  branches:
+    include:
+      - main
+pr: none
+
+pool:
+  name: Desenvolvimento
+
+resources:
+  repositories:
+    - repository: templates
+      type: git
+      name: Devops/pipeline-templates
+    # Referenced so the project's repo-scoped job token can clone it in create-gitops-pr.sh.
+    - repository: infra
+      type: git
+      name: Vila Dourada/infra
+
+variables:
+  # Connection shared from the Devops project (named by Azure DevOps when shared).
+  registryServiceConnection: harbor-Devops-Vila Dourada
+  registryHost: harbor.goldendev.com.br
+  # Must match the image reference in deploy/compose.web.yaml.
+  webImageRepository: vila-dourada/web
+  gitOpsProject: Vila Dourada
+  gitOpsRepository: infra
+  gitOpsTargetBranch: main
+  webComposeTemplate: deploy/compose.web.yaml
+
+stages:
+  - stage: Validate
+    displayName: Test and scan
+    condition: |
+      and(succeeded(), or(
+        and(
+          eq(variables['Build.Reason'], 'PullRequest'),
+          in(variables['System.PullRequest.TargetBranch'], 'main', 'refs/heads/main')
+        ),
+        and(
+          ne(variables['Build.Reason'], 'PullRequest'),
+          eq(variables['Build.SourceBranch'], 'refs/heads/main')
+        )
+      ))
+    jobs:
+      - job: WebValidation
+        displayName: Web validation
+        variables:
+          # SONAR_TOKEN (secret) for the SonarQube scan, created by Devops/onboard onboard-sonarqube.ps1.
+          - group: sonarqube-vila-dourada
+        workspace:
+          clean: all
+        steps:
+          - checkout: self
+            clean: true
+            # Full history: SonarQube uses git blame to tell new code from old.
+            fetchDepth: 0
+            path: s/source
+          - template: steps/verify-tools.yml@templates
+            parameters:
+              verifyNodeTools: true
+          # No dependencies: the tests use node:test and the site has no build step.
+          - bash: |
+              set -euo pipefail
+              node --version
+              npm test
+            displayName: Unit tests
+            workingDirectory: $(Pipeline.Workspace)/s/source
+          # Static analysis (settings in sonar-project.properties). No coverage report: the project uses the
+          # "Golden - Sem cobertura" quality gate. On PRs it waits for the quality gate and fails with it
+          # (the build validation blocks the merge); on main it only publishes the analysis.
+          - template: steps/sonarqube-scan.yml@templates
+            parameters:
+              projectKey: vila-dourada
+              mainBranch: main
+              waitQualityGate: ${{ eq(variables['Build.Reason'], 'PullRequest') }}
+
+      # Secret scan of the full Git history (Betterleaks container); fails the build on findings.
+      - template: jobs/betterleaks-scan.yml@templates
+
+      # KICS plus the pinned-image check (no latest or untagged images) on the web Compose source.
+      - template: jobs/security-scan.yml@templates
+        parameters:
+          composeTemplate: ${{ variables.webComposeTemplate }}
+
+  - stage: Release
+    displayName: Semantic release and push main image
+    dependsOn: Validate
+    condition: |
+      and(
+        succeeded(),
+        ne(variables['Build.Reason'], 'PullRequest'),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main')
+      )
+    jobs:
+      - job: ReleaseAndPush
+        workspace:
+          clean: all
+        steps:
+          - checkout: self
+            clean: true
+            fetchDepth: 0
+            fetchTags: true
+            persistCredentials: true
+            path: s/source
+          - checkout: templates
+            clean: true
+            fetchDepth: 1
+            path: s/pipeline-templates
+          - template: steps/verify-tools.yml@templates
+            parameters:
+              verifyNodeTools: true
+              verifyDockerTools: true
+              verifySemanticRelease: true
+          # Sets hasPendingRelease / nextSemanticVersion without publishing anything.
+          - template: steps/semantic-release-preview.yml@templates
+          - template: steps/docker-build-push.yml@templates
+            parameters:
+              containerRegistryServiceConnection: ${{ variables.registryServiceConnection }}
+              registryHost: ${{ variables.registryHost }}
+              dockerImages:
+                - repository: ${{ variables.webImageRepository }}
+                  dockerfile: Dockerfile
+              tags:
+                - $(nextSemanticVersion)
+              condition: and(succeeded(), eq(variables['hasPendingRelease'], 'true'))
+          # Creates and pushes the git tag only after the image is in the registry; the release
+          # notes go to the run summary and the release-notes artifact (GitOps PR description).
+          - template: steps/semantic-release.yml@templates
+            parameters:
+              releaseNotesArtifact: release-notes
+          # Semantic version when released (released=true), otherwise sha-<sha> with released=false.
+          - template: steps/resolve-image-tag.yml@templates
+
+  - stage: GitOpsRelease
+    displayName: Create or update GitOps PR (compose.web.yaml)
+    dependsOn: Release
+    condition: |
+      and(
+        succeeded(),
+        eq(dependencies.Release.outputs['ReleaseAndPush.setVersion.released'], 'true')
+      )
+    variables:
+      imageTag: $[ stageDependencies.Release.ReleaseAndPush.outputs['setVersion.imageTag'] ]
+    jobs:
+      - template: jobs/gitops-pr.yml@templates
+        parameters:
+          gitOpsRepositoryAlias: infra
+          gitOpsProject: ${{ variables.gitOpsProject }}
+          gitOpsRepository: ${{ variables.gitOpsRepository }}
+          gitOpsTargetBranch: ${{ variables.gitOpsTargetBranch }}
+          composeFile: compose.web.yaml
+          sourceComposeTemplate: ${{ variables.webComposeTemplate }}
+          composeVariables:
+            WEB_IMAGE_TAG: $(imageTag)
+            WEB_EXPOSED_PORT: '3001'
+          prTitle: Update compose.web.yaml to $(imageTag)
+          prDescription: Release $(imageTag) of $(Build.Repository.Name) at commit $(Build.SourceVersion).
+          prDescriptionArtifact: release-notes

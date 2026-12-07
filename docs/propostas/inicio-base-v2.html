@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova base do painel</title>
+<meta name="description" content="Protótipo da nova base do painel do prefeito: Início em blocos, trilho com seis destinos e o lançador de funções.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../../identidade-visual/tokens.css">
+<style>
+  /* ============ Página da proposta (não faz parte da tela) ============ */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--fundo); color: var(--texto); font: 400 var(--tx-2)/var(--lh-texto) var(--fonte-texto); }
+  .doc { max-width: 1520px; margin: 0 auto; padding: 24px 16px 64px; }
+  .doc-topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .doc-topo h1 { margin: 0; font: 800 var(--tx-capa)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .doc-topo p { margin: 6px 0 0; color: var(--texto-2); max-width: 72ch; }
+  .doc-ctl { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ctl { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--borda-forte); background: var(--cartao); color: var(--texto); font: 600 var(--tx-2) var(--fonte-texto);
+    transition: background var(--dur-micro), transform var(--dur-micro); }
+  .ctl:hover { background: var(--sup-3); }
+  .ctl:active { transform: scale(.97); }
+  .ctl[aria-pressed="true"] { border-color: var(--acao); color: var(--secundaria-texto); box-shadow: inset 0 0 0 1px var(--acao); }
+  .ctl .ti { font-size: 18px; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+  .palco { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 1500px) { .palco { grid-template-columns: minmax(0, 1fr) 300px; } }
+  .notas { background: var(--cartao); border-radius: var(--raio-cartao); box-shadow: var(--elev-1); padding: 20px; }
+  .notas h2 { margin: 0 0 12px; font: 700 var(--tx-sub)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .notas ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: var(--texto-2); }
+  .notas b { color: var(--texto); }
+
+  /* ============ A moldura do app (ref. 1 e 4) ============ */
+  .moldura { container: app / inline-size; margin: 0 auto; width: 100%; transition: max-width var(--dur-media) var(--ease-move); }
+  .moldura.celular { max-width: 390px; }
+  .app { position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr); min-height: 860px;
+    background: var(--sup-2); border-radius: 28px; box-shadow: var(--elev-3); overflow: clip; }
+
+  /* ---- trilho: seis destinos, funções e conta ---- */
+  .trilho { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 10px; background: var(--cartao);
+    border-right: 1px solid var(--borda); }
+  .trilho .marca { width: 40px; height: 40px; margin-bottom: 14px; }
+  .trilho nav { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+  .tr-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-height: 56px;
+    padding: 8px 2px 6px; border-radius: 14px; border: 0; background: none; cursor: pointer; text-decoration: none;
+    color: var(--suave); font: 600 11px/1.2 var(--fonte-texto); transition: background var(--dur-micro), color var(--dur-micro), transform var(--dur-micro); }
+  .tr-item .ti { font-size: 22px; }
+  .tr-item:hover { background: var(--sup-3); color: var(--texto); }
+  .tr-item:active { transform: scale(.97); }
+  .tr-item[aria-current="page"] { background: var(--primaria); color: #fff; box-shadow: 0 8px 18px -10px var(--primaria); }
+  .tr-selo { position: absolute; top: 4px; right: 12px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: var(--critica); color: #fff; font: 700 11px/18px var(--fonte-texto); text-align: center; }
+  .trilho .fim { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+  .tr-funcoes { background: var(--placa-marca); color: var(--secundaria-texto); }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; background: var(--grad-marca); color: #fff;
+    font: 700 14px var(--fonte-titulo); display: grid; place-items: center; }
+
+  /* ---- área principal ---- */
+  .principal { padding: 22px 28px 28px; min-width: 0; }
+  .topo { display: grid; grid-template-columns: auto minmax(260px, 560px) auto; align-items: center; gap: 20px; margin-bottom: 20px; }
+  .ola h1 { margin: 0; font: 700 var(--tx-titulo)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .ola p { margin: 2px 0 0; color: var(--suave); font-size: var(--tx-2); }
+  .ola p b { color: var(--secundaria-texto); font-weight: 600; }
+  .comando { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px 0 14px; border-radius: 14px;
+    background: var(--cartao); box-shadow: var(--elev-1); transition: box-shadow var(--dur-curta); justify-self: center; width: 100%; }
+  .comando:focus-within { box-shadow: 0 0 0 2px var(--ia), var(--elev-2); }
+  .comando img { width: 22px; height: 22px; }
+  .comando input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: 400 15px var(--fonte-texto); color: var(--texto); }
+  .comando input::placeholder { color: var(--suave); }
+  .comando kbd { font: 600 11px var(--fonte-texto); color: var(--suave); border: 1px solid var(--borda); border-radius: 6px; padding: 2px 6px; }
+  .acoes-topo { display: flex; gap: 8px; justify-content: flex-end; }
+  .btn-ic { position: relative; width: 44px; height: 44px; border-radius: 12px; border: 0; cursor: pointer; background: var(--cartao);
+    box-shadow: var(--elev-1); color: var(--texto); display: grid; place-items: center; transition: transform var(--dur-micro), box-shadow var(--dur-micro); }
+  .btn-ic .ti { font-size: 20px; }
+  .btn-ic:hover { box-shadow: var(--elev-2); }
+  .btn-ic:active { transform: scale(.97); }
+  .btn-alertas { width: auto; padding: 0 14px 0 12px; display: inline-flex; gap: 8px; font: 600 var(--tx-2) var(--fonte-texto); }
+  .btn-alertas .n { background: var(--critica); color: #fff; border-radius: 9px; padding: 1px 7px; font-size: 12px; }
+
+  /* ---- grade em blocos ---- */
+  .grade { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.25fr) minmax(0, 1.1fr);
+    grid-template-areas:
+      "man man dec mapa"
+      "k1  k2  dec mapa"
+      "k3  k4  age sec"; }
+  .b-man { grid-area: man; } .b-dec { grid-area: dec; } .b-mapa { grid-area: mapa; } .b-age { grid-area: age; } .b-sec { grid-area: sec; }
+  .k1 { grid-area: k1; } .k2 { grid-area: k2; } .k3 { grid-area: k3; } .k4 { grid-area: k4; }
+
+  .cartao { background: var(--cartao); border-radius: 22px; box-shadow: var(--elev-1); padding: 18px 20px; min-width: 0;
+    display: flex; flex-direction: column; }
+  .cab { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .cab h2 { margin: 0; font: 700 var(--tx-sub)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .cab .cont { color: var(--suave); font: 600 var(--tx-2) var(--fonte-texto); }
+  .cab .ir { margin-left: auto; }
+  .placa { width: 36px; height: 36px; flex: none; border-radius: 11px; display: grid; place-items: center; background: var(--placa-marca); color: var(--secundaria-texto); }
+  .placa .ti { font-size: 20px; }
+  .link { color: var(--secundaria-texto); font-weight: 600; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size var(--dur-curta) var(--ease-sai); }
+  .link:hover { background-size: 100% 1px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 11px; cursor: pointer;
+    font: 600 var(--tx-2) var(--fonte-texto); border: 1px solid var(--borda-forte); background: var(--cartao); color: var(--texto); white-space: nowrap;
+    transition: background var(--dur-micro), transform var(--dur-micro); }
+  .btn:hover { background: var(--sup-3); }
+  .btn:active { transform: scale(.97); }
+  .btn.pri { background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); }
+  .btn.pri:hover { background: var(--acao-hover); }
+
+  /* manchete: o bloco de marca da tela (um só) */
+  .b-man { position: relative; overflow: hidden; background: var(--grad-marca); color: #fff; box-shadow: var(--elev-2), inset 0 1px 0 rgba(255,255,255,.12); padding: 22px 24px; }
+  .b-man .curvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .b-man .curvas path { fill: none; stroke: rgba(255,255,255,.13); stroke-width: 1.2; stroke-dasharray: 900; stroke-dashoffset: 900; animation: desenhar 1.6s var(--ease-sai) .2s forwards; }
+  .b-man .curvas path:nth-child(2) { animation-delay: .32s; } .b-man .curvas path:nth-child(3) { animation-delay: .44s; }
+  .b-man .curvas path:nth-child(4) { animation-delay: .56s; } .b-man .curvas path:nth-child(5) { animation-delay: .68s; }
+  @keyframes desenhar { to { stroke-dashoffset: 0; } }
+  .man-sel { position: relative; display: inline-flex; align-items: center; gap: 6px; font: 600 12px var(--fonte-texto); color: rgba(255,255,255,.85); }
+  .man-sel .vivo { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.25); }
+  .b-man h2 { position: relative; margin: 10px 0 6px; font: 800 30px/1.15 var(--fonte-titulo); max-width: 22ch; }
+  .b-man h2 .num { color: var(--acento); font-variant-numeric: tabular-nums; }
+  .b-man p { position: relative; margin: 0 0 16px; color: rgba(255,255,255,.86); }
+  .man-acoes { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+  .b-man .btn { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.1); color: #fff; }
+  .b-man .btn:hover { background: rgba(255,255,255,.18); }
+  .b-man .btn.claro { background: #fff; color: var(--primaria); border-color: #fff; }
+  .b-man .btn.claro:hover { background: #e9f2f3; }
+
+  /* decisões (como Assignments da ref. 4) */
+  .dec-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .dec { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 2px 12px; padding: 10px 12px; border-radius: 16px; background: var(--sup-2);
+    border: 1px solid var(--borda); transition: transform var(--dur-micro), box-shadow var(--dur-micro), background var(--dur-micro); }
+  .dec:hover { background: var(--cartao); box-shadow: var(--elev-2); transform: translateY(-2px); }
+  .dec .placa { grid-row: span 2; }
+  .dec small { color: var(--suave); font-size: 12px; }
+  .dec b { display: block; font: 600 var(--tx-2)/1.35 var(--fonte-texto); color: var(--texto); }
+  .dec .btn { grid-column: 2; justify-self: start; margin-top: 6px; min-height: 36px; }
+  .dec-nota { margin: 12px 0 0; color: var(--suave); font-size: 12px; }
+
+  /* cartões de número */
+  .kpi { cursor: pointer; text-decoration: none; color: inherit; transition: transform var(--dur-micro), box-shadow var(--dur-micro); }
+  .kpi:hover { transform: translateY(-2px); box-shadow: var(--elev-2); }
+  .kpi .cab { margin-bottom: 6px; }
+  .kpi .cab h2 { font-size: 15px; }
+  .estado { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: 600 12px var(--fonte-texto); }
+  .estado.critico { color: var(--critica-texto); } .estado.atencao { color: var(--media-texto); } .estado.ok { color: var(--positivo); }
+  .numero { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 10px; }
+  .numero strong { font: 800 var(--tx-kpi)/1 var(--fonte-titulo); color: var(--titulo); font-variant-numeric: tabular-nums; }
+  .numero span { color: var(--texto-2); }
+  .kpi.critico .numero strong { color: var(--critica); }
+  .barra { display: flex; gap: 3px; height: 8px; border-radius: 4px; overflow: hidden; background: var(--sup-3); }
+  .barra i { display: block; height: 100%; transform-origin: left; animation: crescer var(--dur-longa) var(--ease-sai) .3s both; }
+  @keyframes crescer { from { transform: scaleX(0); } }
+  .legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; color: var(--suave); font-size: 12px; }
+  .legenda i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .meta { position: relative; height: 8px; border-radius: 4px; background: var(--sup-3); }
+  .meta i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--secundaria); transform-origin: left; animation: crescer var(--dur-longa) var(--ease-sai) .3s both; }
+  .meta b { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--texto); }
+
+  /* mapa como cartão (ref. 2) */
+  .b-mapa { padding: 18px 20px 20px; }
+  .mapa-ctl { display: flex; gap: 8px; margin-bottom: 10px; }
+  .mapa-ctl select { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--borda-forte);
+    background: var(--cartao); color: var(--texto); font: 500 var(--tx-2) var(--fonte-texto); }
+  .mapa { position: relative; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--secundaria) 6%, var(--cartao)); border: 1px solid var(--borda); }
+  .mapa svg { display: block; width: 100%; height: auto; }
+  .mapa .b { stroke: var(--cartao); stroke-width: 3; cursor: pointer; transition: opacity var(--dur-curta); opacity: 0; animation: surgir var(--dur-media) var(--ease-sai) forwards; }
+  .mapa .b:hover { opacity: .8 !important; }
+  @keyframes surgir { to { opacity: 1; } }
+  .mapa text { font: 600 9px var(--fonte-texto); fill: var(--texto-2); pointer-events: none; }
+  .mapa .pino { stroke: #fff; stroke-width: 2; }
+  .mapa-abrir { position: absolute; right: 10px; bottom: 10px; }
+  .bairros { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .bairros li a { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 10px; color: var(--texto); text-decoration: none; }
+  .bairros li a:hover { background: var(--sup-3); }
+  .bairros .ponto { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .bairros .q { margin-left: auto; color: var(--suave); font-size: 12px; white-space: nowrap; }
+
+  /* agenda (ref. 4, calendário) */
+  .dias { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 12px; }
+  .dia { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 12px; border: 0; background: none; cursor: pointer; color: var(--suave); font: 500 11px var(--fonte-texto); }
+  .dia b { font: 700 16px var(--fonte-titulo); color: var(--texto); }
+  .dia[aria-pressed="true"] { background: var(--primaria); color: rgba(255,255,255,.8); }
+  .dia[aria-pressed="true"] b { color: #fff; }
+  .dia .marca-dia { width: 5px; height: 5px; border-radius: 50%; background: var(--acento); margin-top: 3px; }
+  .dia .marca-dia.vazia { background: transparent; }
+  .eventos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .ev { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .ev time { font: 700 13px var(--fonte-titulo); color: var(--titulo); padding-top: 2px; }
+  .ev div { padding: 8px 10px; border-radius: 12px; background: var(--sup-2); border: 1px solid var(--borda); }
+  .ev b { display: block; font-weight: 600; font-size: 13px; }
+  .ev small { color: var(--suave); font-size: 12px; }
+
+  /* secretarias */
+  .pastas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .pastas a { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--sup-2); border: 1px solid var(--borda);
+    color: var(--texto); text-decoration: none; font-size: 13px; font-weight: 500; transition: background var(--dur-micro); }
+  .pastas a:hover { background: var(--sup-3); }
+  .pastas .ponto { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+  /* ---- lançador "Todas as funções" ---- */
+  .veu { position: absolute; inset: 0; z-index: 20; background: rgba(11, 29, 34, .32); opacity: 0; pointer-events: none; transition: opacity var(--dur-media) var(--ease-sai); }
+  .veu.aberto { opacity: 1; pointer-events: auto; }
+  .lancador { position: absolute; z-index: 21; top: 16px; bottom: 16px; left: 96px; width: min(760px, calc(100% - 112px)); display: flex; flex-direction: column;
+    background: var(--cartao); border-radius: 24px; box-shadow: var(--elev-3); padding: 22px 24px; opacity: 0; transform: translateX(-12px); pointer-events: none;
+    transition: opacity var(--dur-media) var(--ease-sai), transform var(--dur-media) var(--ease-sai); }
+  .lancador.aberto { opacity: 1; transform: none; pointer-events: auto; }
+  .lanc-topo { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .lanc-topo h2 { margin: 0; font: 700 var(--tx-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .lanc-topo .btn-ic { margin-left: auto; box-shadow: none; background: var(--sup-3); }
+  .lanc-busca { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .lanc-busca label { font: 600 13px var(--fonte-texto); color: var(--texto-2); }
+  .lanc-busca div { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--borda-forte); }
+  .lanc-busca div:focus-within { border-color: var(--acao); box-shadow: 0 0 0 1px var(--acao); }
+  .lanc-busca input { flex: 1; border: 0; outline: 0; font: 400 15px var(--fonte-texto); background: none; color: var(--texto); }
+  .lanc-corpo { overflow: auto; margin: 0 -8px; padding: 0 8px; }
+  .grupo + .grupo { margin-top: 18px; }
+  .grupo h3 { margin: 0 0 8px; font: 700 14px var(--fonte-titulo); color: var(--texto-2); }
+  .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .tile { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; border: 1px solid var(--borda); text-decoration: none; color: var(--texto);
+    transition: transform var(--dur-micro), box-shadow var(--dur-micro), border-color var(--dur-micro); }
+  .tile:hover { transform: translateY(-2px); box-shadow: var(--elev-2); border-color: transparent; }
+  .tile b { display: block; font-weight: 600; font-size: 14px; }
+  .tile small { color: var(--suave); font-size: 12px; }
+  .tile .selo { margin-left: auto; background: var(--critica); color: #fff; border-radius: 9px; padding: 1px 7px; font: 700 11px var(--fonte-texto); }
+  .lanc-vazio { color: var(--suave); padding: 24px 0; text-align: center; }
+
+  /* menu da conta (o ⋯ de hoje, só com a conta) */
+  .conta { position: absolute; z-index: 22; left: 92px; bottom: 18px; width: 240px; background: var(--cartao); border-radius: 16px; box-shadow: var(--elev-3); padding: 8px;
+    opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity var(--dur-curta) var(--ease-sai), transform var(--dur-curta) var(--ease-sai); }
+  .conta.aberto { opacity: 1; transform: none; pointer-events: auto; }
+  .conta header { padding: 8px 10px 10px; border-bottom: 1px solid var(--borda); margin-bottom: 6px; }
+  .conta header b { display: block; } .conta header small { color: var(--suave); }
+  .conta a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; color: var(--texto); text-decoration: none; }
+  .conta a:hover { background: var(--sup-3); }
+
+  /* entrada da vitrine em cascata */
+  .entra { opacity: 0; transform: translateY(8px); animation: entrar var(--dur-media) var(--ease-sai) forwards; }
+  @keyframes entrar { to { opacity: 1; transform: none; } }
+
+  /* ============ Computador médio (1280 px) ============ */
+  @container app (max-width: 1240px) {
+    .grade { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr);
+      grid-template-areas: "man man dec" "k1 k2 dec" "k3 k4 age" "mapa mapa sec"; }
+    .b-mapa .corpo-mapa { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; align-items: start; }
+    .bairros { margin-top: 0; }
+  }
+  @container app (max-width: 1000px) {
+    .topo { grid-template-columns: 1fr auto; }
+    .comando { grid-column: 1 / -1; grid-row: 2; }
+    .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "man man" "dec dec" "k1 k2" "k3 k4" "mapa mapa" "age sec"; }
+  }
+  /* ============ Celular (375 px): o trilho vira a barra de baixo ============ */
+  @container app (max-width: 640px) {
+    .app { grid-template-columns: 1fr; border-radius: 24px; min-height: 0; }
+    .trilho { position: sticky; bottom: 0; order: 2; z-index: 5; flex-direction: row; padding: 6px 8px; border-right: 0; border-top: 1px solid var(--borda); }
+    .trilho .marca, .trilho .fim .avatar { display: none; }
+    .trilho nav { flex-direction: row; gap: 2px; }
+    .trilho nav .tr-item.fora-celular { display: none; }
+    .trilho .fim { margin: 0; width: auto; flex: none; }
+    .tr-item { min-height: 52px; min-width: 56px; }
+    .principal { padding: 16px; }
+    .topo { grid-template-columns: 1fr auto; gap: 12px; }
+    .acoes-topo .so-largo { display: none; }
+    .btn-alertas .rot { display: none; }
+    .comando kbd { display: none; }
+    .grade { grid-template-columns: 1fr 1fr; gap: 12px; grid-template-areas: "man man" "dec dec" "k1 k2" "k3 k4" "mapa mapa" "age age" "sec sec"; }
+    .b-man h2 { font-size: 24px; }
+    .numero strong { font-size: 32px; }
+    .kpi { padding: 14px; }
+    .kpi .cab .placa { display: none; }
+    .b-mapa .corpo-mapa { display: block; }
+    .bairros { margin-top: 12px; }
+    .lancador { left: 8px; right: 8px; top: 8px; bottom: 8px; width: auto; padding: 18px 16px; }
+    .tiles { grid-template-columns: 1fr; }
+    .conta { left: auto; right: 8px; bottom: 72px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+    .b-man .curvas path { stroke-dashoffset: 0; }
+    .entra { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="doc">
+  <header class="doc-topo">
+    <div>
+      <h1>Nova base do painel</h1>
+      <p>Protótipo do Início em blocos, do trilho com seis destinos e do lançador "Todas as funções". Os números são os do cenário de 30/11; nada aqui está ligado ao painel.</p>
+    </div>
+    <div class="doc-ctl" role="group" aria-label="Ver como">
+      <button type="button" class="ctl" id="ver-pc" aria-pressed="true"><i class="ti ti-device-desktop" aria-hidden="true"></i>Computador</button>
+      <button type="button" class="ctl" id="ver-cel" aria-pressed="false"><i class="ti ti-device-mobile" aria-hidden="true"></i>Celular</button>
+      <button type="button" class="ctl" id="ver-funcoes"><i class="ti ti-layout-grid" aria-hidden="true"></i>Abrir todas as funções</button>
+    </div>
+  </header>
+
+  <div class="palco">
+    <div class="moldura" id="moldura">
+      <div class="app" id="app">
+
+        <!-- Trilho: seis destinos -->
+        <aside class="trilho" aria-label="Menu">
+          <img class="marca" src="../../identidade-visual/logo/svg/simbolo-claro.svg" alt="Golden Atlas">
+          <nav>
+            <a class="tr-item" href="#" aria-current="page"><i class="ti ti-home" aria-hidden="true"></i>Início</a>
+            <a class="tr-item" href="#"><i class="ti ti-bell" aria-hidden="true"></i>Alertas<span class="tr-selo">16</span></a>
+            <a class="tr-item fora-celular" href="#"><i class="ti ti-building-community" aria-hidden="true"></i>Secretarias</a>
+            <a class="tr-item" href="#"><i class="ti ti-target-arrow" aria-hidden="true"></i>Plano</a>
+            <a class="tr-item" href="#"><i class="ti ti-building-bank" aria-hidden="true"></i>Finanças</a>
+            <a class="tr-item fora-celular" href="#"><i class="ti ti-file-analytics" aria-hidden="true"></i>Relatórios</a>
+          </nav>
+          <div class="fim">
+            <button type="button" class="tr-item tr-funcoes" id="abrir-funcoes" aria-haspopup="dialog" aria-controls="lancador"><i class="ti ti-layout-grid" aria-hidden="true"></i>Funções</button>
+            <button type="button" class="avatar" id="abrir-conta" aria-haspopup="menu" aria-controls="conta" aria-label="Abrir a conta de Helena">HM</button>
+          </div>
+        </aside>
+
+        <main class="principal">
+          <!-- Cabeçalho baixo (ref. 1): saudação, barra de comando da Maia, poucas ações -->
+          <div class="topo">
+            <div class="ola entra" style="animation-delay:0ms">
+              <h1>Boa tarde, Helena</h1>
+              <p>Segunda, 30 de novembro · <b>4 decisões para hoje</b></p>
+            </div>
+            <label class="comando entra" style="animation-delay:40ms">
+              <img src="../../identidade-visual/logo/svg/maia-roxo.svg" alt="">
+              <input type="text" aria-label="Pergunte à Maia ou busque uma função" placeholder="Pergunte à Maia ou busque uma função">
+              <kbd>Ctrl K</kbd>
+            </label>
+            <div class="acoes-topo entra" style="animation-delay:80ms">
+              <button type="button" class="btn-ic so-largo" aria-label="Ouvir o resumo do dia"><i class="ti ti-volume" aria-hidden="true"></i></button>
+              <button type="button" class="btn-ic btn-alertas" aria-label="Abrir os alertas: 16 precisam de você"><i class="ti ti-bell" aria-hidden="true"></i><span class="rot">Alertas</span><span class="n">16</span></button>
+            </div>
+          </div>
+
+          <div class="grade">
+            <!-- Manchete: o único bloco de marca -->
+            <section class="cartao b-man entra" style="animation-delay:120ms" aria-labelledby="man-tit">
+              <svg class="curvas" viewBox="0 0 600 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+                <path d="M300 260 C340 200 420 210 460 150 S560 90 620 110"/>
+                <path d="M340 260 C380 210 450 220 490 165 S580 115 620 135"/>
+                <path d="M380 260 C415 220 480 230 520 182 S595 140 620 160"/>
+                <path d="M260 260 C300 185 390 190 430 130 S540 60 620 80"/>
+                <path d="M220 260 C260 170 360 165 400 108 S520 30 620 48"/>
+              </svg>
+              <span class="man-sel"><span class="vivo"></span>Ao vivo · 15:42</span>
+              <h2 id="man-tit"><span class="num" data-contar="8">8</span> ocorrências de urgência alta, <span class="num" data-contar="8">8</span> fora do prazo</h2>
+              <p>Limpeza Urbana e Infraestrutura concentram os atrasos.</p>
+              <div class="man-acoes">
+                <button type="button" class="btn claro"><i class="ti ti-route" aria-hidden="true"></i>Começar a Ronda</button>
+                <button type="button" class="btn">Ver os 16 alertas</button>
+              </div>
+            </section>
+
+            <!-- Esperam a sua decisão (ref. 4, Assignments) -->
+            <section class="cartao b-dec entra" style="animation-delay:160ms" aria-labelledby="dec-tit">
+              <div class="cab"><h2 id="dec-tit">Esperam a sua decisão</h2><span class="cont">4</span></div>
+              <ul class="dec-lista">
+                <li class="dec"><span class="placa"><i class="ti ti-arrows-exchange" aria-hidden="true"></i></span>
+                  <small>Remanejamento · Educação</small><b>R$ 0,8 mi de Construção e reforma de escolas para Transporte escolar</b>
+                  <button type="button" class="btn pri">Decidir</button></li>
+                <li class="dec"><span class="placa"><i class="ti ti-file-text" aria-hidden="true"></i></span>
+                  <small>Parecer · Infraestrutura</small><b>R$ 1,2 mi de Manutenção de vias para Iluminação pública</b>
+                  <button type="button" class="btn">Dar parecer</button></li>
+                <li class="dec"><span class="placa"><i class="ti ti-speakerphone" aria-hidden="true"></i></span>
+                  <small>Publicação para aprovar</small><b>Fim de ano no Centro: prefira o ônibus</b>
+                  <button type="button" class="btn">Revisar e aprovar</button></li>
+                <li class="dec"><span class="placa"><i class="ti ti-speakerphone" aria-hidden="true"></i></span>
+                  <small>Publicação para aprovar</small><b>Como falar com a Prefeitura</b>
+                  <button type="button" class="btn">Revisar e aprovar</button></li>
+              </ul>
+              <p class="dec-nota">Nenhuma tem prazo correndo: dá para decidir ao longo do dia.</p>
+            </section>
+
+            <!-- Mapa como cartão (ref. 2) -->
+            <section class="cartao b-mapa entra" style="animation-delay:200ms" aria-labelledby="mapa-tit">
+              <div class="cab"><span class="placa"><i class="ti ti-map-2" aria-hidden="true"></i></span><h2 id="mapa-tit">Mapa</h2><span class="cont">44 abertas</span></div>
+              <div class="mapa-ctl">
+                <select aria-label="Visualização do mapa">
+                  <option>Cidade inteira</option><option>Urgência alta agora</option><option>Chuva e obras</option><option>Saúde</option>
+                  <option>Segurança</option><option>Educação</option><option>Frota e transporte</option><option>Limpeza Urbana</option>
+                </select>
+                <button type="button" class="btn pri"><i class="ti ti-arrows-maximize" aria-hidden="true"></i>Abrir</button>
+              </div>
+              <div class="corpo-mapa">
+                <div class="mapa">
+                  <svg viewBox="0 0 320 240" role="img" aria-label="Bairros por situação: Centro com urgência alta; Vila Nova e Porto Dourado em atenção; Lagoa Azul com urgência baixa; os outros em dia.">
+                    <g id="bairros-svg"></g>
+                  </svg>
+                </div>
+                <ul class="bairros" aria-label="Bairros que pedem atenção">
+                  <li><a href="#"><span class="ponto" style="background:var(--critica)"></span>Centro<span class="q">5 de urgência alta</span></a></li>
+                  <li><a href="#"><span class="ponto" style="background:var(--alta)"></span>Vila Nova<span class="q">3 fora do prazo</span></a></li>
+                  <li><a href="#"><span class="ponto" style="background:var(--alta)"></span>Porto Dourado<span class="q">2 fora do prazo</span></a></li>
+                  <li><a href="#"><span class="ponto" style="background:var(--media)"></span>Lagoa Azul<span class="q">4 abertas</span></a></li>
+                </ul>
+              </div>
+            </section>
+
+            <!-- Cartões de número -->
+            <a class="cartao kpi k1 critico entra" style="animation-delay:240ms" href="#">
+              <div class="cab"><span class="placa"><i class="ti ti-bell" aria-hidden="true"></i></span><h2>Pendentes</h2><span class="estado critico"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Crítico</span></div>
+              <div class="numero"><strong data-contar="16">16</strong><span>precisam de você</span></div>
+              <div class="barra"><i style="width:44%;background:var(--critica)"></i><i style="width:56%;background:var(--alta)"></i></div>
+              <div class="legenda"><span><i style="background:var(--critica)"></i>7 alta</span><span><i style="background:var(--alta)"></i>9 média</span></div>
+            </a>
+            <a class="cartao kpi k2 critico entra" style="animation-delay:280ms" href="#">
+              <div class="cab"><span class="placa"><i class="ti ti-target-arrow" aria-hidden="true"></i></span><h2>Plano de governo</h2><span class="estado critico"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Crítico</span></div>
+              <div class="numero"><strong data-contar="7">7</strong><span>compromissos críticos</span></div>
+              <div class="barra"><i style="width:33%;background:var(--critica)"></i><i style="width:24%;background:var(--alta)"></i><i style="width:43%;background:var(--positivo)"></i></div>
+              <div class="legenda"><span><i style="background:var(--critica)"></i>7 críticos</span><span><i style="background:var(--alta)"></i>5 em atenção</span><span><i style="background:var(--positivo)"></i>9 em dia</span></div>
+            </a>
+            <a class="cartao kpi k3 entra" style="animation-delay:320ms" href="#">
+              <div class="cab"><span class="placa"><i class="ti ti-package" aria-hidden="true"></i></span><h2>Entregas</h2><span class="estado atencao"><i class="ti ti-clock" aria-hidden="true"></i>Atenção</span></div>
+              <div class="numero"><strong data-contar="9">9</strong><span>fora do prazo</span></div>
+              <div class="legenda" style="margin-top:0">4 entregas nos próximos 30 dias; a primeira é quinta, 03/12.</div>
+            </a>
+            <a class="cartao kpi k4 entra" style="animation-delay:360ms" href="#">
+              <div class="cab"><span class="placa"><i class="ti ti-building-bank" aria-hidden="true"></i></span><h2>Orçamento</h2><span class="estado atencao"><i class="ti ti-clock" aria-hidden="true"></i>Atenção</span></div>
+              <div class="numero"><strong data-contar="74" data-sufixo="%">74%</strong><span>executado</span></div>
+              <div class="meta"><i style="width:74%"></i><b style="left:78%"></b></div>
+              <div class="legenda">Esperado 78% · 2 pastas abaixo</div>
+            </a>
+
+            <!-- Agenda (ref. 4, calendário) -->
+            <section class="cartao b-age entra" style="animation-delay:400ms" aria-labelledby="age-tit">
+              <div class="cab"><span class="placa"><i class="ti ti-calendar-event" aria-hidden="true"></i></span><h2 id="age-tit">Agenda</h2><a class="link ir" href="#">Ver a semana</a></div>
+              <div class="dias" role="group" aria-label="Dia da agenda">
+                <button type="button" class="dia" aria-pressed="true">Seg<b>30</b><span class="marca-dia"></span></button>
+                <button type="button" class="dia" aria-pressed="false">Ter<b>01</b><span class="marca-dia vazia"></span></button>
+                <button type="button" class="dia" aria-pressed="false">Qua<b>02</b><span class="marca-dia"></span></button>
+                <button type="button" class="dia" aria-pressed="false">Qui<b>03</b><span class="marca-dia"></span></button>
+                <button type="button" class="dia" aria-pressed="false">Sex<b>04</b><span class="marca-dia vazia"></span></button>
+              </div>
+              <ul class="eventos" id="eventos"></ul>
+            </section>
+
+            <!-- Secretarias -->
+            <section class="cartao b-sec entra" style="animation-delay:440ms" aria-labelledby="sec-tit">
+              <div class="cab"><span class="placa"><i class="ti ti-building-community" aria-hidden="true"></i></span><h2 id="sec-tit">Secretarias</h2><a class="link ir" href="#">Ver todas</a></div>
+              <ul class="pastas">
+                <li><a href="#"><span class="ponto" style="background:var(--critica)"></span>Limpeza Urbana</a></li>
+                <li><a href="#"><span class="ponto" style="background:var(--critica)"></span>Infraestrutura</a></li>
+                <li><a href="#"><span class="ponto" style="background:var(--alta)"></span>Saúde</a></li>
+                <li><a href="#"><span class="ponto" style="background:var(--alta)"></span>Mobilidade</a></li>
+                <li><a href="#"><span class="ponto" style="background:var(--positivo)"></span>Educação</a></li>
+                <li><a href="#"><span class="ponto" style="background:var(--positivo)"></span>Segurança</a></li>
+                <li><a href="#"><span class="ponto" style="background:var(--positivo)"></span>Defesa Civil</a></li>
+              </ul>
+            </section>
+          </div>
+        </main>
+
+        <!-- Lançador -->
+        <div class="veu" id="veu"></div>
+        <div class="lancador" id="lancador" role="dialog" aria-modal="true" aria-labelledby="lanc-tit">
+          <div class="lanc-topo">
+            <h2 id="lanc-tit">Todas as funções</h2>
+            <button type="button" class="btn-ic" id="fechar-funcoes" aria-label="Fechar as funções"><i class="ti ti-x" aria-hidden="true"></i></button>
+          </div>
+          <div class="lanc-busca">
+            <label for="busca-funcao">Buscar uma função</label>
+            <div><i class="ti ti-search" aria-hidden="true"></i><input id="busca-funcao" type="search" placeholder="Ex.: contratos, ouvidoria, prazos" autocomplete="off"></div>
+          </div>
+          <div class="lanc-corpo" id="lanc-corpo"></div>
+        </div>
+
+        <!-- Conta -->
+        <div class="conta" id="conta" role="menu" aria-label="Conta">
+          <header><b>Helena Marques</b><small>Prefeita · Vila Dourada</small></header>
+          <a href="#" role="menuitem"><i class="ti ti-user" aria-hidden="true"></i>Minha conta</a>
+          <a href="#" role="menuitem"><i class="ti ti-adjustments" aria-hidden="true"></i>Jeito de usar</a>
+          <a href="#" role="menuitem"><i class="ti ti-moon" aria-hidden="true"></i>Tema noturno</a>
+          <a href="#" role="menuitem"><i class="ti ti-logout" aria-hidden="true"></i>Sair</a>
+        </div>
+      </div>
+    </div>
+
+    <aside class="notas" aria-labelledby="notas-tit">
+      <h2 id="notas-tit">O que muda</h2>
+      <ol>
+        <li><b>Trilho com 6 destinos</b> no lugar dos 13 do menu lateral. O Mapa vira um cartão do Início.</li>
+        <li><b>"Funções" abre o lançador</b> com busca e cinco grupos. Os 24 itens do menu ⋯ e os que saíram do trilho moram lá.</li>
+        <li><b>O avatar só tem a conta</b>: Minha conta, Jeito de usar, Tema e Sair.</li>
+        <li><b>O Início cabe numa tela</b> a 1440 px: manchete mais baixa, decisões, quatro números, mapa, agenda e secretarias.</li>
+        <li><b>"Pergunte à Maia" vira a barra de comando</b> do topo, que também acha funções (Ctrl K).</li>
+        <li><b>Saem do Início</b> a faixa "Modos e visualizações", os 8 chips, "Em dia" e "Todas as funções (7)": as visualizações viram o seletor do cartão do mapa; Telão, Linha do tempo e Ronda vão para o lançador (a Ronda também fica na manchete).</li>
+        <li><b>No celular</b> o trilho vira a barra de baixo com Início, Alertas, Plano, Finanças e Funções.</li>
+      </ol>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ---- mapa: oito bairros em blocos, pintados pela situação ----
+  const P = { A:[10,10], B:[110,10], C:[210,10], D:[310,10], E:[10,100], F:[70,110], G:[130,95], H:[200,90], I:[310,95],
+    J:[10,230], K:[80,230], L:[140,160], M:[210,150], N:[260,170], O:[310,230], Pp:[200,230] };
+  const cor = { critica: 'var(--critica)', alta: 'var(--alta)', media: 'var(--media)', ok: 'color-mix(in srgb, var(--secundaria) 22%, var(--cartao))' };
+  const bairros = [
+    { nome: 'Alto da Serra', v: ['A','B','G','F','E'], n: 'ok' },
+    { nome: 'Bela Vista', v: ['B','C','H','G'], n: 'ok' },
+    { nome: 'Vila Nova', v: ['C','D','I','H'], n: 'alta' },
+    { nome: 'Lagoa Azul', v: ['E','F','L','K','J'], n: 'media' },
+    { nome: 'Centro', v: ['F','G','H','M','L'], n: 'critica' },
+    { nome: 'Jardim das Flores', v: ['H','I','O','N','M'], n: 'ok' },
+    { nome: 'Parque Industrial', v: ['L','M','Pp','K'], n: 'ok' },
+    { nome: 'Porto Dourado', v: ['M','N','O','Pp'], n: 'alta' },
+  ];
+  const g = document.getElementById('bairros-svg');
+  const ns = 'http://www.w3.org/2000/svg';
+  bairros.forEach((b, i) => {
+    const pts = b.v.map((k) => P[k]);
+    const poly = document.createElementNS(ns, 'polygon');
+    poly.setAttribute('points', pts.map((p) => p.join(',')).join(' '));
+    poly.setAttribute('class', 'b');
+    poly.style.fill = b.n === 'ok' ? cor.ok : `color-mix(in srgb, ${cor[b.n]} ${b.n === 'media' ? 45 : 32}%, var(--cartao))`;
+    poly.style.animationDelay = (300 + i * 60) + 'ms';
+    const t = document.createElementNS(ns, 'title'); t.textContent = b.nome; poly.appendChild(t);
+    g.appendChild(poly);
+    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    if (b.n !== 'ok') {
+      const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('cx', cx); c.setAttribute('cy', cy - 10); c.setAttribute('r', 6); c.setAttribute('class', 'pino');
+      c.style.fill = cor[b.n]; g.appendChild(c);
+    }
+    const tx = document.createElementNS(ns, 'text');
+    tx.setAttribute('x', cx); tx.setAttribute('y', cy + 8); tx.setAttribute('text-anchor', 'middle'); tx.textContent = b.nome;
+    g.appendChild(tx);
+  });
+
+  // ---- agenda por dia ----
+  const agenda = {
+    30: [['15:00', 'Reunião de resultados da Saúde', 'Sala do gabinete'], ['17:30', 'Prazo do parecer de Infraestrutura', 'Remanejamento de R$ 1,2 mi']],
+    1: [],
+    2: [['09:00', 'Chuvas: começa a temporada em 13 dias', 'Plano da Defesa Civil para revisar']],
+    3: [['10:00', 'Inauguração da UBS Vila Nova', 'Entrega com data confirmada'], ['14:00', 'Entrega do recapeamento da Av. do Porto', 'Infraestrutura']],
+    4: [],
+  };
+  const lista = document.getElementById('eventos');
+  function mostrarDia(d) {
+    const evs = agenda[d] || [];
+    lista.innerHTML = evs.length ? evs.map(([h, t, s]) => `<li class="ev"><time>${h}</time><div><b>${t}</b><small>${s}</small></div></li>`).join('')
+      : '<li class="ev"><time></time><div><b>Nada marcado</b><small>Use o dia para as decisões que esperam você.</small></div></li>';
+  }
+  document.querySelectorAll('.dia').forEach((btn) => btn.addEventListener('click', () => {
+    document.querySelectorAll('.dia').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
+    mostrarDia(Number(btn.querySelector('b').textContent));
+  }));
+  mostrarDia(30);
+
+  // ---- números contam do 0 uma vez ----
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduz) document.querySelectorAll('[data-contar]').forEach((el) => {
+    const alvo = Number(el.dataset.contar), suf = el.dataset.sufixo || '', ini = performance.now() + 250;
+    el.textContent = '0' + suf;
+    const passo = (agora) => {
+      const t = Math.max(0, Math.min(1, (agora - ini) / 500));
+      el.textContent = Math.round(alvo * (1 - Math.pow(1 - t, 3))) + suf;
+      if (t < 1) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  });
+
+  // ---- lançador ----
+  const GRUPOS = [
+    ['Acompanhar', [
+      ['map-2', 'Mapa da cidade', 'Camadas e visualizações'], ['alarm', 'Gabinete de crise', 'Nenhuma sala aberta'], ['route', 'Ronda pelos alertas', 'Um alerta por vez'],
+      ['device-tv', 'Telão', 'Para a sala de situação'], ['timeline', 'Linha do tempo', 'Qualquer dia ou período'], ['list-check', 'Demandas', 'Passadas às secretarias'],
+      ['history', 'Histórico de cobranças', '30 dias'], ['calendar-stats', 'Calendário sazonal', 'Temporadas do ano'], ['chart-dots-3', 'Cruzamento de dados', 'Indicadores por bairro']]],
+    ['Gestão', [
+      ['building-community', 'Secretarias', 'Situação de cada pasta'], ['target-arrow', 'Plano de governo', 'Compromissos e eixos'], ['package', 'Agenda de entregas', 'Obras e inaugurações'],
+      ['building-bank', 'Orçamento', 'Execução e remanejamentos'], ['file-certificate', 'Contratos', 'Vencimentos e SLA', 5], ['file-analytics', 'Relatórios', 'Executivo, bairro, secretaria']]],
+    ['Cidadão e comunicação', [
+      ['messages', 'Ouvidoria', 'Reclamações e elogios'], ['checkbox', 'Participação', 'Votações e consultas'], ['speakerphone', 'Comunicação', 'Publicações nas redes', 2]]],
+    ['Pessoas', [
+      ['users-group', 'Gestão de pessoas', 'Pedidos ao RH e escala'], ['pin', 'Mural dos servidores', 'Comunicados'], ['users', 'Usuários e permissões', 'Pessoas e perfis']]],
+    ['Configurar', [
+      ['bell-cog', 'Regras de alerta', 'Quando um alerta nasce'], ['clock-hour-4', 'Parâmetros de prazo', 'Atendimento e solução'], ['palette', 'Personalização', 'Marca, cores e assistente'],
+      ['shield-check', 'Governança da Maia', 'Princípios e registro'], ['plug-connected', 'Fontes e integrações', 'De onde vem cada dado'], ['database', 'Dados', 'Baixar planilhas'],
+      ['list-search', 'Auditoria', 'Quem fez o quê']]],
+  ];
+  const corpo = document.getElementById('lanc-corpo');
+  const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  function desenhar(filtro) {
+    const f = semAcento(filtro || '');
+    const html = GRUPOS.map(([nome, itens]) => {
+      const vis = itens.filter(([, n, d]) => !f || semAcento(n + ' ' + d + ' ' + nome).includes(f));
+      if (!vis.length) return '';
+      return `<section class="grupo"><h3>${nome}</h3><ul class="tiles">${vis.map(([ic, n, d, selo]) =>
+        `<li><a class="tile" href="#"><span class="placa"><i class="ti ti-${ic}" aria-hidden="true"></i></span><span><b>${n}</b><small>${d}</small></span>${selo ? `<span class="selo">${selo}</span>` : ''}</a></li>`).join('')}</ul></section>`;
+    }).join('');
+    corpo.innerHTML = html || `<p class="lanc-vazio">Nenhuma função com "${filtro.replace(/[<>&]/g, '')}". Tente outra palavra ou pergunte à Maia.</p>`;
+  }
+  desenhar('');
+  const lanc = document.getElementById('lancador'), veu = document.getElementById('veu'), busca = document.getElementById('busca-funcao');
+  const conta = document.getElementById('conta');
+  let voltarPara = null;
+  function abrirLancador() { voltarPara = document.activeElement; fecharConta(); lanc.classList.add('aberto'); veu.classList.add('aberto'); setTimeout(() => busca.focus(), 50); }
+  function fecharLancador() { if (!lanc.classList.contains('aberto')) return; lanc.classList.remove('aberto'); veu.classList.remove('aberto'); busca.value = ''; desenhar(''); if (voltarPara) voltarPara.focus(); }
+  function fecharConta() { conta.classList.remove('aberto'); }
+  busca.addEventListener('input', () => desenhar(busca.value));
+  document.getElementById('abrir-funcoes').addEventListener('click', abrirLancador);
+  document.getElementById('ver-funcoes').addEventListener('click', abrirLancador);
+  document.getElementById('fechar-funcoes').addEventListener('click', fecharLancador);
+  veu.addEventListener('click', () => { fecharLancador(); fecharConta(); });
+  document.getElementById('abrir-conta').addEventListener('click', (e) => { e.stopPropagation(); conta.classList.toggle('aberto'); });
+  document.addEventListener('click', (e) => { if (!conta.contains(e.target)) fecharConta(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { fecharLancador(); fecharConta(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); abrirLancador(); }
+    if (e.key === 'Tab' && lanc.classList.contains('aberto')) {
+      const foc = [...lanc.querySelectorAll('button, input, a')];
+      const pri = foc[0], ult = foc[foc.length - 1];
+      if (e.shiftKey && document.activeElement === pri) { e.preventDefault(); ult.focus(); }
+      else if (!e.shiftKey && document.activeElement === ult) { e.preventDefault(); pri.focus(); }
+    }
+  });
+  document.querySelectorAll('a[href="#"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+
+  // ---- ver como computador ou celular ----
+  const mold = document.getElementById('moldura'), pc = document.getElementById('ver-pc'), cel = document.getElementById('ver-cel');
+  function ver(celular) { mold.classList.toggle('celular', celular); pc.setAttribute('aria-pressed', String(!celular)); cel.setAttribute('aria-pressed', String(celular)); }
+  pc.addEventListener('click', () => ver(false)); cel.addEventListener('click', () => ver(true));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas v2 · Linha do tempo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+.c-12 { grid-column: span 12; } .c-8 { grid-column: span 8; } .c-4 { grid-column: span 4; }
+.modo[hidden] { display: none !important; }
+
+/* períodos */
+.periodos { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.per { position: relative; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 18px 0 8px; border-radius: 22px; background: #fff; border: 1px solid var(--linha); cursor: pointer; text-align: left; box-shadow: var(--sombra-1);
+  transition: transform var(--t-micro) var(--e-mola), box-shadow var(--t-media), border-color var(--t-media); }
+.per:hover { transform: translateY(-2px); box-shadow: var(--sombra-2); }
+.per[aria-expanded="true"] { border-color: var(--tinta); }
+.per .letra { width: 44px; height: 44px; border-radius: 16px; display: grid; place-items: center; font-weight: 700; font-size: 16px; }
+.per.a .letra { background: var(--tinta); color: #fff; }
+.per.b .letra { background: var(--clima); color: var(--tinta); transition: background var(--t-clima); }
+.per small { display: block; font-size: 11.5px; color: var(--suave); }
+.per b { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.per .ic { color: var(--suave); margin-left: 6px; }
+.trocar { transition: transform .6s var(--e-mola) !important; }
+.trocar.gira { transform: rotate(180deg) !important; }
+.atalhos { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.meses { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: 320px; background: #fff; border-radius: 22px; box-shadow: var(--sombra-3); padding: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  opacity: 0; transform: translateY(-6px) scale(.98); pointer-events: none; transition: opacity var(--t-micro), transform var(--t-media) var(--e-sai); }
+.meses.aberto { opacity: 1; transform: none; pointer-events: auto; }
+.meses .tit { grid-column: 1 / -1; font-size: 12px; color: var(--suave); display: flex; justify-content: space-between; padding: 2px 4px 6px; }
+.meses button { height: 40px; border-radius: 14px; border: 0; background: var(--tela); font-weight: 600; font-size: 13px; cursor: pointer; transition: background var(--t-micro), color var(--t-micro); }
+.meses button:hover { background: var(--nevoa); }
+.meses button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+.meses button.outro { box-shadow: inset 0 0 0 2px var(--clima); }
+
+/* placas antes e agora */
+.placas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.placa { color: var(--tinta); text-decoration: none; position: relative; border-radius: var(--r-l); padding: 18px; min-height: 168px; display: flex; flex-direction: column; transition: background-color .6s, transform var(--t-media) var(--e-sai); }
+.placa h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.placa .ab { margin-top: auto; display: flex; align-items: baseline; gap: 10px; }
+.placa .ab .a { font-size: 18px; color: rgba(20,22,28,.5); text-decoration: line-through; text-decoration-color: rgba(20,22,28,.25); }
+.placa .ab .seta { color: rgba(20,22,28,.4); }
+.placa .ab .b { font-size: 40px; font-weight: 500; line-height: 1; }
+.placa .ab small { font-size: 15px; opacity: .55; letter-spacing: 0; }
+.placa .tend { margin-top: 10px; align-self: flex-start; background: rgba(255,255,255,.7); }
+.placa .ir { position: absolute; right: -2px; bottom: -2px; width: 50px; height: 50px; border-radius: 50%; background: var(--tinta); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 8px var(--moldura); transition: transform var(--t-media) var(--e-mola); }
+.placa:hover .ir { transform: rotate(-45deg); }
+.placa .spark { position: absolute; right: 16px; top: 16px; width: 76px; height: 30px; }
+
+/* vistas */
+.vista-caixa { position: relative; height: 430px; border-radius: var(--r-m); background: var(--tela); overflow: hidden; }
+.vista { position: absolute; inset: 0; opacity: 0; transform: scale(.985); transition: opacity .45s var(--e-sai), transform .6s var(--e-sai); pointer-events: none; }
+.vista.ativa { opacity: 1; transform: none; pointer-events: auto; }
+.mapa-svg { width: 100%; height: 100%; }
+.mapa-svg path { stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; transition: fill .7s var(--e-sai); }
+.cortina { position: absolute; inset: 0; }
+.cortina .camada { position: absolute; inset: 0; }
+.cortina .camada.b { clip-path: inset(0 0 0 var(--corte, 50%)); }
+.cortina .rot { position: absolute; top: 14px; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: #fff; box-shadow: var(--sombra-1); display: flex; align-items: center; gap: 8px; }
+.cortina .rot i { width: 22px; height: 22px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; }
+.cortina .rot.a { left: 14px; } .cortina .rot.a i { background: var(--tinta); color: #fff; }
+.cortina .rot.b { right: 14px; } .cortina .rot.b i { background: var(--clima); }
+.alca { position: absolute; top: 0; bottom: 0; left: var(--corte, 50%); width: 0; cursor: ew-resize; touch-action: none; }
+.alca::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: var(--tinta); }
+.alca button { position: absolute; top: 50%; left: 0; translate: -50% -50%; width: 48px; height: 48px; border-radius: 50%; background: var(--tinta); color: #fff; border: 4px solid #fff; box-shadow: var(--sombra-2); display: grid; place-items: center; cursor: ew-resize; }
+.alca button:active { scale: .94; }
+.dica-arraste { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; font-size: 12px; font-weight: 600; padding: 8px 14px; border-radius: 999px; background: rgba(20,22,28,.85); color: #fff; transition: opacity .4s; }
+.leg-esc { position: absolute; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.9); font-size: 11.5px; box-shadow: var(--sombra-1); }
+.leg-esc .rampa { width: 120px; height: 8px; border-radius: 999px; }
+.mp-rot { font: 600 10px var(--f-ui); fill: var(--tinta); text-anchor: middle; pointer-events: none; }
+.mp-rot.peq { font-size: 8.5px; fill: var(--tinta-2); font-weight: 500; }
+
+.tabela-v { height: 100%; overflow: auto; padding: 8px 14px; }
+.tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tab th { position: sticky; top: 0; background: var(--tela); text-align: left; font-size: 12px; font-weight: 600; color: var(--suave); padding: 10px 8px; border-bottom: 1px solid var(--linha); cursor: pointer; user-select: none; white-space: nowrap; }
+.tab th[aria-sort] { color: var(--tinta); }
+.tab th .ic { display: inline-block; vertical-align: -3px; transition: transform var(--t-media); }
+.tab th[aria-sort="ascending"] .ic { transform: rotate(180deg); }
+.tab td { padding: 9px 8px; border-bottom: 1px solid var(--linha); }
+.tab td.num { text-align: right; }
+.tab tr { transition: background var(--t-micro); }
+.tab tbody tr:hover { background: #fff; }
+.div-barra { position: relative; height: 10px; width: 140px; }
+.div-barra::before { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--apagado); }
+.div-barra i { position: absolute; top: 0; height: 100%; border-radius: 999px; transition: width .6s var(--e-sai), left .6s var(--e-sai); }
+
+.curvas-v { padding: 18px 18px 10px; height: 100%; display: flex; flex-direction: column; }
+.curvas-v svg { flex: 1; width: 100%; overflow: visible; }
+.leg-c { display: flex; gap: 14px; font-size: 12px; color: var(--suave); }
+.leg-c span { display: inline-flex; align-items: center; gap: 6px; }
+.leg-c i { width: 16px; height: 3px; border-radius: 2px; }
+
+/* o que mais mudou */
+.mudou { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.mudou li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 10px 8px; border-radius: 16px; cursor: pointer; transition: background var(--t-micro); }
+.mudou li:hover, .mudou li.foco { background: var(--tela); }
+.mudou .pos { width: 26px; height: 26px; border-radius: 50%; background: var(--tela); display: grid; place-items: center; font: 500 11px var(--f-mono); }
+.mudou b { font-size: 13.5px; font-weight: 600; display: block; }
+.mudou .bar { height: 6px; border-radius: 999px; background: var(--tela); margin-top: 6px; overflow: hidden; }
+.mudou .bar i { display: block; height: 100%; border-radius: 999px; width: 0; transition: width .8s var(--e-sai); }
+
+/* acompanhar */
+.dia { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; }
+.curva-dia { position: relative; height: 260px; }
+.curva-dia svg { width: 100%; height: 100%; overflow: visible; }
+.marco { position: absolute; top: 0; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.marco span { font: 500 10.5px var(--f-mono); padding: 4px 8px; border-radius: 999px; background: #fff; box-shadow: var(--sombra-1); white-space: nowrap; }
+.regua { margin-top: 16px; display: flex; align-items: center; gap: 14px; }
+.regua-trilho { position: relative; flex: 1; height: 48px; }
+.regua-trilho .fundo { position: absolute; left: 0; right: 0; top: 50%; height: 10px; translate: 0 -50%; border-radius: 999px; background: repeating-linear-gradient(90deg, var(--linha) 0 2px, transparent 2px 10px); }
+.regua-trilho .feito { position: absolute; left: 0; top: 50%; height: 10px; translate: 0 -50%; border-radius: 999px; background: var(--tinta); }
+.regua-trilho .prev { position: absolute; right: 0; top: 50%; height: 10px; translate: 0 -50%; border-radius: 999px; background: repeating-linear-gradient(45deg, var(--clima) 0 3px, transparent 3px 6px); opacity: .7; }
+.regua-trilho input { position: absolute; inset: 0; width: 100%; margin: 0; opacity: 0; cursor: grab; }
+.regua-trilho .pol { position: absolute; top: 50%; translate: -50% -50%; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 7px solid var(--tinta); box-shadow: 0 4px 12px rgba(20,22,28,.25); pointer-events: none; }
+.regua-trilho input:focus-visible ~ .pol { outline: 3px solid var(--c-normal); outline-offset: 3px; }
+.hora-grande { font-size: 56px; font-weight: 500; line-height: 1; }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 210px; overflow: hidden; }
+.feed li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--tela); font-size: 13px; animation: entraFeed .5s var(--e-mola); }
+.feed li .q { width: 30px; height: 30px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+@keyframes entraFeed { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 1180px) {
+  .c-8, .c-4 { grid-column: span 12; }
+  .placas { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .dia { grid-template-columns: 1fr; }
+  .atalhos { margin-left: 0; }
+}
+@media (max-width: 760px) {
+  .vista-caixa { height: 340px; }
+  .per { flex: 1 1 100%; }
+  .seg-vistas button span { display: none; }
+}
+</style>
+</head>
+<body>
+<section id="tela" hidden>
+  <header class="topo">
+    <div><h1>Linha do tempo</h1><div class="sub">Como a cidade estava, como está e o que mudou</div></div>
+    <div class="topo-dir">
+      <div class="seg" id="seg-modo" role="group" aria-label="Modo">
+        <button type="button" data-modo="comparar" aria-pressed="true">${'Comparar períodos'}</button>
+        <button type="button" data-modo="acompanhar" aria-pressed="false">Acompanhar o dia</button>
+      </div>
+      <button class="btn btn-leve p" type="button">Baixar planilha</button>
+    </div>
+  </header>
+
+  <!-- ===================== COMPARAR ===================== -->
+  <div class="modo grade" id="m-comparar">
+    <div class="c-12 entra" style="--i:0">
+      <div class="periodos">
+        <div style="position:relative">
+          <button class="per a" type="button" id="per-a" aria-expanded="false" aria-haspopup="true"><span class="letra">A</span><div><small>Antes</small><b id="per-a-nome">Outubro de 2026</b></div><svg class="ic s" aria-hidden="true"><use href="#i-baixo"/></svg></button>
+          <div class="meses" id="meses-a" role="dialog" aria-label="Escolher o período A"></div>
+        </div>
+        <button class="btn-circ trocar" type="button" id="trocar" aria-label="Inverter os períodos"><svg class="ic s" aria-hidden="true"><use href="#i-troca"/></svg></button>
+        <div style="position:relative">
+          <button class="per b" type="button" id="per-b" aria-expanded="false" aria-haspopup="true"><span class="letra">B</span><div><small>Agora</small><b id="per-b-nome">Novembro de 2026</b></div><svg class="ic s" aria-hidden="true"><use href="#i-baixo"/></svg></button>
+          <div class="meses" id="meses-b" role="dialog" aria-label="Escolher o período B"></div>
+        </div>
+        <div class="atalhos" id="atalhos">
+          <button class="chip" type="button" data-at="mes" aria-pressed="true">Este mês × anterior</button>
+          <button class="chip" type="button" data-at="ano" aria-pressed="false">Nov × Nov de 2025</button>
+          <button class="chip" type="button" data-at="chuva" aria-pressed="false">Temporada de chuva</button>
+          <span class="seg p" id="seg-sec" role="group" aria-label="Recorte"><button type="button" data-sec="" aria-pressed="true">Cidade</button><button type="button" data-sec="infra" aria-pressed="false">Infraestrutura</button><button type="button" data-sec="saude" aria-pressed="false">Saúde</button></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="c-12 entra" style="--i:1"><div class="placas" id="placas"></div></div>
+
+    <div class="cartao c-8 entra" style="--i:2">
+      <div class="cartao-topo">
+        <h2 id="vista-tit">Dois mapas</h2><span class="sub" id="vista-sub">arraste a linha para comparar</span>
+        <div class="dir">
+          <div class="seg p seg-vistas" id="seg-vista" role="group" aria-label="Vista">
+            <button type="button" data-v="mapas" aria-pressed="true"><svg class="ic xs" aria-hidden="true"><use href="#i-colunas"/></svg><span>Dois mapas</span></button>
+            <button type="button" data-v="dif" aria-pressed="false"><svg class="ic xs" aria-hidden="true"><use href="#i-diferenca"/></svg><span>Onde mudou</span></button>
+            <button type="button" data-v="tab" aria-pressed="false"><svg class="ic xs" aria-hidden="true"><use href="#i-tabela"/></svg><span>Tabela</span></button>
+            <button type="button" data-v="curvas" aria-pressed="false"><svg class="ic xs" aria-hidden="true"><use href="#i-curva"/></svg><span>Curvas</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="vista-caixa" id="vista-caixa">
+        <div class="vista ativa" data-vista="mapas">
+          <div class="cortina" id="cortina">
+            <div class="camada a"><svg class="mapa-svg" id="mapa-a" viewBox="0 0 420 320" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></div>
+            <div class="camada b"><svg class="mapa-svg" id="mapa-b" viewBox="0 0 420 320" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></div>
+            <span class="rot a"><i>A</i><span id="rot-a">Out 2026</span></span>
+            <span class="rot b"><i>B</i><span id="rot-b">Nov 2026</span></span>
+            <div class="alca" id="alca"><button type="button" aria-label="Mover a divisão entre os mapas (setas)"><svg class="ic s" aria-hidden="true"><use href="#i-troca"/></svg></button></div>
+            <span class="dica-arraste" id="dica-arraste">Arraste para comparar</span>
+          </div>
+        </div>
+        <div class="vista" data-vista="dif">
+          <svg class="mapa-svg" id="mapa-dif" viewBox="0 0 420 320" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Onde mudou"></svg>
+          <div class="leg-esc"><span>melhorou</span><span class="rampa" style="background:linear-gradient(90deg,#2fbf94,#eef0f4,#f2643f)"></span><span>piorou</span></div>
+        </div>
+        <div class="vista" data-vista="tab"><div class="tabela-v"><table class="tab" id="tabela"></table></div></div>
+        <div class="vista" data-vista="curvas"><div class="curvas-v"><svg id="curvas-svg" preserveAspectRatio="none" aria-hidden="true"></svg><div class="leg-c"><span><i style="background:var(--apagado)"></i>A · <b id="lc-a">Out</b></span><span><i style="background:var(--clima)"></i>B · <b id="lc-b">Nov</b></span><span class="mono">ocorrências por dia</span></div></div></div>
+      </div>
+    </div>
+
+    <aside class="c-4 entra" style="--i:3; display:grid; gap:18px; align-content:start">
+      <div class="cartao">
+        <div class="cartao-topo"><h2>O que mais mudou</h2><span class="sub">por bairro</span></div>
+        <ol class="mudou" id="mudou"></ol>
+      </div>
+      <div class="balao-maia">
+        <span class="maia-orbe">${'M'}</span>
+        <div><p id="maia-txt"></p><div class="acoes"><button class="btn btn-maia" type="button">Montar o relatório</button><button class="btn btn-leve p" type="button" style="height:36px">Ver no mapa</button></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===================== ACOMPANHAR ===================== -->
+  <div class="modo grade" id="m-acompanhar" hidden>
+    <div class="cartao c-12">
+      <div class="cartao-topo"><h2>O dia em 20 segundos</h2><span class="sub">terça, 1º de dezembro · de 0h às 23h</span><div class="dir"><button class="btn btn-leve p" type="button">Ver no mapa neste instante</button></div></div>
+      <div class="dia">
+        <div>
+          <div style="display:flex;align-items:flex-end;gap:18px;margin-bottom:12px">
+            <div><div class="hora-grande num" id="hora">9h41</div><div class="mono" id="hora-rot">agora</div></div>
+            <div><div class="num" style="font-size:30px;font-weight:500" id="abertas-h">38</div><div class="mono">abertas nesta hora</div></div>
+            <span class="tend" id="tend-h" style="margin-bottom:6px">↓ 14 do comum</span>
+          </div>
+          <div class="curva-dia" id="curva-dia"><svg id="dia-svg" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+          <div class="regua">
+            <button class="btn-circ escuro" type="button" id="tocar" aria-label="Passar o dia"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>
+            <div class="regua-trilho"><div class="fundo"></div><div class="prev" id="r-prev"></div><div class="feito" id="r-feito"></div><input type="range" min="0" max="23.75" step=".25" value="9.75" id="hora-r" aria-label="Hora do dia"><div class="pol" id="r-pol"></div></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding-left:62px" class="mono"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
+        </div>
+        <div style="display:grid;gap:14px;align-content:start">
+          <div class="cartao liso" style="padding:0;height:220px;overflow:hidden"><svg class="mapa-svg" id="mapa-dia" viewBox="0 0 420 320" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></div>
+          <ul class="feed" id="feed" aria-live="polite"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="base.js"></script>
+<script>
+(() => {
+  'use strict';
+  V2.casca({ ativa: 'tempo' });
+  const { $, $$, el, ic, esc, fmt } = V2;
+  // corrige os ${} literais do HTML
+  $('#seg-modo button').textContent = 'Comparar períodos';
+  $('.balao-maia .maia-orbe').innerHTML = ic('maia', 's');
+
+  const cid = V2.cidade({ W: 420, H: 320, semente: 7 });
+  const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const MESES_L = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  // série mensal por bairro (fictícia e estável): índice de 2025-01 a 2026-11
+  const N = 23, valor = {};
+  cid.bairros.forEach((b, i) => {
+    valor[b.id] = [];
+    for (let m = 0; m < N; m++) {
+      const mes = m % 12, chuva = [0, 1, 2, 10, 11].includes(mes) ? 1.35 : 1;
+      let v = (6 + b.ruido * 14) * chuva * (1 + Math.sin(m * .9 + i) * .12);
+      if (b.id === '3,3' && m === 22) v *= 1.45;    // Porto Dourado piorou em novembro
+      if (b.id === '2,2' && m === 22) v *= .62;     // Centro melhorou
+      if (b.id === '1,2' && m === 22) v *= .7;
+      if (b.id === '2,3' && m === 22) v *= 1.25;
+      valor[b.id].push(v);
+    }
+  });
+  const est = { a: 21, b: 22, vista: 'mapas', sec: '', ord: { col: 'delta', dir: -1 } };
+  const nomeMes = (m) => `${MESES_L[m % 12][0].toUpperCase() + MESES_L[m % 12].slice(1)} de ${2025 + Math.floor(m / 12)}`;
+  const curto = (m) => `${MESES[m % 12]} ${2025 + Math.floor(m / 12)}`;
+  const fatorSec = () => est.sec === 'infra' ? .45 : est.sec === 'saude' ? .25 : 1;
+  const v = (bid, m) => valor[bid][m] * fatorSec();
+  const total = (m) => cid.bairros.reduce((s, b) => s + v(b.id, m), 0);
+
+  /* ---------- mapas ---------- */
+  function montarMapa(svgEl, comNomes) {
+    const paths = {};
+    cid.bairros.forEach((b) => { const p = el('path', { d: b.d, 'data-b': b.id }); svgEl.appendChild(p); paths[b.id] = p; });
+    if (comNomes) cid.bairros.forEach((b) => { const t = el('text', { x: b.cx, y: b.cy + 3, class: 'mp-rot peq' }); t.textContent = ''; svgEl.appendChild(t); paths[b.id].rot = t; });
+    return paths;
+  }
+  const pa = montarMapa($('#mapa-a')), pb = montarMapa($('#mapa-b')), pd = montarMapa($('#mapa-dif'), true), pdia = montarMapa($('#mapa-dia'));
+  const RAMPA = [[238, 240, 245], [253, 226, 216], [242, 100, 63]];
+  const corValor = (x, max) => { const k = Math.min(1, x / max); return `rgb(${k < .5 ? V2.mistura(RAMPA[0], RAMPA[1], k / .5) : V2.mistura(RAMPA[1], RAMPA[2], (k - .5) / .5)})`; };
+  const corDelta = (d) => d < 0 ? `rgb(${V2.mistura([238, 240, 245], [47, 191, 148], Math.min(1, -d / .45))})` : `rgb(${V2.mistura([238, 240, 245], [242, 100, 63], Math.min(1, d / .45))})`;
+  function pintarMapas() {
+    const max = Math.max(...cid.bairros.map((b) => Math.max(v(b.id, est.a), v(b.id, est.b))));
+    cid.bairros.forEach((b, i) => {
+      const da = v(b.id, est.a), db = v(b.id, est.b), dl = (db - da) / da;
+      setTimeout(() => { pa[b.id].setAttribute('fill', corValor(da, max)); pb[b.id].setAttribute('fill', corValor(db, max)); pd[b.id].setAttribute('fill', corDelta(dl)); }, V2.reduz ? 0 : i * 25);
+      const r = pd[b.id].rot; r.textContent = Math.abs(dl) > .15 ? (dl > 0 ? '+' : '−') + Math.round(Math.abs(dl) * 100) + '%' : ''; r.setAttribute('class', Math.abs(dl) > .3 ? 'mp-rot' : 'mp-rot peq');
+    });
+  }
+
+  /* cortina */
+  const cortina = $('#cortina'), alca = $('#alca');
+  let corte = 50, arrastando = false;
+  const porCorte = (p) => { corte = Math.max(4, Math.min(96, p)); cortina.style.setProperty('--corte', corte + '%'); };
+  alca.addEventListener('pointerdown', (e) => { arrastando = true; alca.setPointerCapture(e.pointerId); $('#dica-arraste').style.opacity = 0; });
+  alca.addEventListener('pointermove', (e) => { if (!arrastando) return; const r = cortina.getBoundingClientRect(); porCorte((e.clientX - r.left) / r.width * 100); });
+  alca.addEventListener('pointerup', () => { arrastando = false; });
+  alca.querySelector('button').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') porCorte(corte - 5); if (e.key === 'ArrowRight') porCorte(corte + 5); });
+  // abertura: a cortina passa de um lado ao outro uma vez
+  if (!V2.reduz) { const t0 = performance.now(); const passo = (t) => { const k = Math.min(1, (t - t0) / 2200); porCorte(50 + Math.sin(k * Math.PI * 2) * 30 * (1 - k)); if (k < 1) requestAnimationFrame(passo); }; setTimeout(() => requestAnimationFrame(passo), 900); }
+
+  /* ---------- placas ---------- */
+  const INDS = [
+    { id: 'oc', nome: 'Ocorrências no mês', ruim: 'alto', a: () => total(est.a), b: () => total(est.b), dec: 0 },
+    { id: 'prazo', nome: 'Resolvidas no prazo', ruim: 'baixo', suf: '%', a: () => 82 + (est.a % 5), b: () => 88 - (est.sec === 'saude' ? 6 : 0), dec: 0 },
+    { id: 'tempo', nome: 'Tempo para pôr equipe', ruim: 'alto', suf: ' h', a: () => 6.1 - (est.a % 3) * .3, b: () => 4.8 + (est.sec === 'infra' ? .9 : 0), dec: 1 },
+    { id: 'sat', nome: 'Satisfação dos moradores', ruim: 'baixo', a: () => 4.3, b: () => 4.6, dec: 1 },
+  ];
+  function placas() {
+    $('#placas').innerHTML = INDS.map((d, i) => {
+      const a = d.a(), b = d.b(), dl = (b - a) / a, bom = d.ruim === 'alto' ? dl < 0 : dl > 0, igual = Math.abs(dl) < .02;
+      const cor = igual ? 'var(--nevoa)' : bom ? 'var(--menta)' : 'var(--pessego)';
+      const serie = Array.from({ length: 8 }, (_, k) => k < 7 ? a * (1 + Math.sin(k * 1.3 + i) * .08) : b);
+      const mx = Math.max(...serie), mn = Math.min(...serie);
+      const pts = serie.map((s, k) => `${(k / 7 * 76).toFixed(1)},${(28 - (s - mn) / (mx - mn || 1) * 24).toFixed(1)}`).join(' ');
+      return `<a class="placa entra" href="#" style="--i:${i};background:${cor}" data-ind="${d.id}">
+        <h4>${d.nome}</h4>
+        <svg class="spark" viewBox="0 0 76 30" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#14161c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><circle cx="76" cy="${pts.split(' ').pop().split(',')[1]}" r="3.5" fill="#14161c"/></svg>
+        <div class="ab"><span class="a num">${fmt(a, d.dec)}${d.suf || ''}</span><span class="seta">→</span><span class="b num"><span data-n>0</span><small>${d.suf || ''}</small></span></div>
+        <span class="tend ${igual ? 'neutro' : bom ? '' : 'ruim'}">${igual ? 'igual' : (dl > 0 ? '↑ ' : '↓ ') + Math.round(Math.abs(dl) * 100) + '% · ' + (bom ? 'melhorou' : 'piorou')}</span>
+        <span class="ir" aria-hidden="true">${ic('seta', 's')}</span></a>`;
+    }).join('');
+    $$('#placas .placa').forEach((p, i) => { V2.contar($('[data-n]', p), INDS[i].b(), { dec: INDS[i].dec, ms: 900 }); V2.inclinar(p, 5); p.addEventListener('click', (e) => e.preventDefault()); p.addEventListener('animationend', () => p.classList.remove('entra'), { once: true }); });
+  }
+
+  /* ---------- tabela ---------- */
+  function linhas() { return cid.bairros.map((b) => { const a = v(b.id, est.a), bb = v(b.id, est.b); return { b, a, bb, delta: (bb - a) / a }; }); }
+  function tabela() {
+    const ls = linhas(), { col, dir } = est.ord;
+    ls.sort((x, y) => (col === 'nome' ? x.b.nome.localeCompare(y.b.nome) : x[col] - y[col]) * dir);
+    const th = (c, n) => `<th data-ord="${c}"${est.ord.col === c ? ` aria-sort="${est.ord.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${n} ${ic('baixo', 'xs')}</th>`;
+    $('#tabela').innerHTML = `<thead><tr>${th('nome', 'Bairro')}${th('a', 'A · ' + curto(est.a))}${th('bb', 'B · ' + curto(est.b))}${th('delta', 'Mudança')}<th></th></tr></thead><tbody>${ls.map((l) => {
+      const w = Math.min(50, Math.abs(l.delta) * 100), bom = l.delta < 0;
+      return `<tr><td>${esc(l.b.nome)}</td><td class="num">${fmt(l.a)}</td><td class="num">${fmt(l.bb)}</td><td class="num"><span class="tend ${bom ? '' : 'ruim'}">${l.delta > 0 ? '+' : '−'}${Math.round(Math.abs(l.delta) * 100)}%</span></td>
+        <td><span class="div-barra"><i style="background:${bom ? 'var(--c-tranquila)' : 'var(--c-tensa)'};left:${bom ? 50 - w : 50}%;width:${w}%"></i></span></td></tr>`;
+    }).join('')}</tbody>`;
+  }
+  $('#tabela').addEventListener('click', (e) => { const t = e.target.closest('[data-ord]'); if (!t) return; est.ord = { col: t.dataset.ord, dir: est.ord.col === t.dataset.ord ? -est.ord.dir : -1 }; tabela(); });
+
+  /* ---------- curvas ---------- */
+  function curvas() {
+    const s = $('#curvas-svg'), r = s.getBoundingClientRect(), W = Math.max(300, r.width), H = Math.max(200, r.height);
+    s.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const dias = 30, serie = (m) => Array.from({ length: dias }, (_, d) => total(m) / dias * (1 + Math.sin(d * .7 + m) * .22 + (d % 7 > 4 ? -.18 : 0)));
+    const A = serie(est.a), B = serie(est.b), max = Math.max(...A, ...B) * 1.12;
+    const x = (i) => 30 + i / (dias - 1) * (W - 40), y = (vv) => H - 22 - vv / max * (H - 40);
+    const linha = (S) => 'M' + S.map((vv, i) => `${x(i).toFixed(1)} ${y(vv).toFixed(1)}`).join('L');
+    const grades = [0, .25, .5, .75, 1].map((k) => `<line x1="30" x2="${W - 10}" y1="${y(max * k)}" y2="${y(max * k)}" stroke="#e7e8ee"/><text x="24" y="${y(max * k) + 4}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#a3a7b3">${Math.round(max * k)}</text>`).join('');
+    s.innerHTML = `${grades}<path d="${linha(B)}L${x(dias - 1)} ${H - 22}L30 ${H - 22}Z" fill="var(--clima-suave)" opacity=".7"/>
+      <path d="${linha(A)}" fill="none" stroke="#a3a7b3" stroke-width="2" stroke-dasharray="5 5"/><path id="lb" d="${linha(B)}" fill="none" stroke="var(--clima)" stroke-width="3" stroke-linecap="round"/>
+      ${[1, 8, 15, 22, 29].map((d) => `<text x="${x(d - 1)}" y="${H - 4}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#a3a7b3">dia ${d}</text>`).join('')}
+      <line id="cursor" y1="10" y2="${H - 22}" stroke="#14161c" stroke-dasharray="3 3" opacity="0"/><circle id="ca" r="5" fill="#fff" stroke="#a3a7b3" stroke-width="2" opacity="0"/><circle id="cb" r="6" fill="#fff" stroke="var(--clima)" stroke-width="3" opacity="0"/>
+      <g id="dica-c" opacity="0"><rect rx="11" height="22" width="150" fill="#14161c"/><text x="12" y="15" font-family="JetBrains Mono" font-size="11" fill="#fff"></text></g>`;
+    const lb = $('#lb'); if (!V2.reduz) { const L = lb.getTotalLength(); lb.style.strokeDasharray = L; lb.style.strokeDashoffset = L; lb.getBoundingClientRect(); lb.style.transition = 'stroke-dashoffset 1.4s cubic-bezier(.16,1,.3,1)'; lb.style.strokeDashoffset = 0; }
+    s.onpointermove = (e) => {
+      const rr = s.getBoundingClientRect(), px = (e.clientX - rr.left) / rr.width * W, i = Math.max(0, Math.min(dias - 1, Math.round((px - 30) / (W - 40) * (dias - 1))));
+      const cx = x(i); $('#cursor').setAttribute('x1', cx); $('#cursor').setAttribute('x2', cx); $('#cursor').setAttribute('opacity', 1);
+      $('#ca').setAttribute('cx', cx); $('#ca').setAttribute('cy', y(A[i])); $('#ca').setAttribute('opacity', 1);
+      $('#cb').setAttribute('cx', cx); $('#cb').setAttribute('cy', y(B[i])); $('#cb').setAttribute('opacity', 1);
+      const g = $('#dica-c'); g.setAttribute('opacity', 1); g.setAttribute('transform', `translate(${Math.min(W - 160, cx + 10)} ${Math.max(4, y(B[i]) - 34)})`); g.querySelector('text').textContent = `dia ${i + 1} · A ${Math.round(A[i])} · B ${Math.round(B[i])}`;
+    };
+    s.onpointerleave = () => ['#cursor', '#ca', '#cb', '#dica-c'].forEach((q) => $(q).setAttribute('opacity', 0));
+  }
+
+  /* ---------- o que mais mudou + Maia ---------- */
+  function mudou() {
+    const ls = linhas().sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 6), mx = Math.abs(ls[0].delta);
+    $('#mudou').innerHTML = ls.map((l, i) => `<li data-b="${l.b.id}"><span class="pos">${i + 1}</span><div><b>${esc(l.b.nome)}</b><div class="bar"><i style="background:${l.delta < 0 ? 'var(--c-tranquila)' : 'var(--c-tensa)'}" data-w="${Math.abs(l.delta) / mx * 100}"></i></div></div><span class="tend ${l.delta < 0 ? '' : 'ruim'}">${l.delta > 0 ? '+' : '−'}${Math.round(Math.abs(l.delta) * 100)}%</span></li>`).join('');
+    requestAnimationFrame(() => $$('#mudou .bar i').forEach((b, i) => setTimeout(() => { b.style.width = b.dataset.w + '%'; }, i * 80)));
+    const dt = (total(est.b) - total(est.a)) / total(est.a), pior = ls.find((l) => l.delta > 0), melhor = ls.find((l) => l.delta < 0);
+    $('#maia-txt').innerHTML = `Em <b>${MESES_L[est.b % 12]}</b>, ${Math.abs(Math.round(total(est.b) - total(est.a)))} ocorrências ${dt < 0 ? 'a menos' : 'a mais'} que em ${MESES_L[est.a % 12]} (${dt < 0 ? '−' : '+'}${Math.round(Math.abs(dt) * 100)}%). ${melhor ? `<b>${melhor.b.nome}</b> foi o que mais melhorou` : ''}${pior ? `; <b>${pior.b.nome}</b> foi na direção contrária.` : '.'}`;
+  }
+  $('#mudou').addEventListener('pointerover', (e) => { const li = e.target.closest('li'); [pa, pb, pd].forEach((P) => Object.entries(P).forEach(([id, p]) => p.style.opacity = !li || id === li.dataset.b ? 1 : .35)); });
+  $('#mudou').addEventListener('pointerleave', () => [pa, pb, pd].forEach((P) => Object.values(P).forEach((p) => p.style.opacity = 1)));
+
+  /* ---------- períodos ---------- */
+  function seletorMeses(qual) {
+    const box = $('#meses-' + qual), outro = qual === 'a' ? est.b : est.a, sel = est[qual];
+    box.innerHTML = `<div class="tit"><span>${qual === 'a' ? 'Período A' : 'Período B'}</span><span class="mono">2025 – 2026</span></div>` + Array.from({ length: N }, (_, m) => m).slice(-12).map((m) => `<button type="button" data-m="${m}" aria-pressed="${m === sel}" class="${m === outro ? 'outro' : ''}">${curto(m).replace(' 20', '/')}</button>`).join('');
+  }
+  ['a', 'b'].forEach((q) => {
+    const bt = $('#per-' + q), box = $('#meses-' + q);
+    bt.addEventListener('click', (e) => { e.stopPropagation(); const ab = !box.classList.contains('aberto'); fecharMeses(); if (ab) { seletorMeses(q); box.classList.add('aberto'); bt.setAttribute('aria-expanded', 'true'); } });
+    box.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-m]'); if (!b) return; est[q] = +b.dataset.m; fecharMeses(); $$('#atalhos .chip').forEach((c) => c.setAttribute('aria-pressed', 'false')); tudo(); });
+  });
+  const fecharMeses = () => { $$('.meses').forEach((m) => m.classList.remove('aberto')); $$('.per').forEach((p) => p.setAttribute('aria-expanded', 'false')); };
+  document.addEventListener('click', fecharMeses); addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMeses(); });
+  $('#trocar').addEventListener('click', (e) => { e.currentTarget.classList.toggle('gira'); [est.a, est.b] = [est.b, est.a]; tudo(); });
+  $('#atalhos').addEventListener('click', (e) => { const c = e.target.closest('[data-at]'); if (!c) return; $$('#atalhos .chip').forEach((x) => x.setAttribute('aria-pressed', x === c)); Object.assign(est, { mes: { a: 21, b: 22 }, ano: { a: 10, b: 22 }, chuva: { a: 18, b: 22 } }[c.dataset.at]); tudo(); });
+  V2.segmentado($('#seg-sec'), (b) => { est.sec = b.dataset.sec; tudo(); });
+
+  /* ---------- vistas ---------- */
+  const TIT = { mapas: ['Dois mapas', 'arraste a linha para comparar'], dif: ['Onde mudou', 'verde melhorou, coral piorou'], tab: ['Tabela', 'clique no título para ordenar'], curvas: ['Curvas', 'passe o mouse para ler cada dia'] };
+  V2.segmentado($('#seg-vista'), (b) => {
+    est.vista = b.dataset.v; $$('.vista').forEach((x) => x.classList.toggle('ativa', x.dataset.vista === est.vista));
+    $('#vista-tit').textContent = TIT[est.vista][0]; $('#vista-sub').textContent = TIT[est.vista][1];
+    if (est.vista === 'curvas') curvas();
+  });
+
+  function tudo() {
+    $('#per-a-nome').textContent = nomeMes(est.a); $('#per-b-nome').textContent = nomeMes(est.b);
+    $('#rot-a').textContent = curto(est.a); $('#rot-b').textContent = curto(est.b);
+    $('#lc-a').textContent = curto(est.a); $('#lc-b').textContent = curto(est.b);
+    placas(); pintarMapas(); tabela(); mudou(); if (est.vista === 'curvas') curvas();
+  }
+
+  /* ===================== ACOMPANHAR ===================== */
+  const diaSvg = $('#dia-svg'), horas = 24, agora = 9.75;
+  const porHora = Array.from({ length: horas }, (_, h) => Math.max(4, Math.round(18 + 22 * Math.sin((h - 5) / 24 * Math.PI * 2) * (h > 4 ? 1 : .3) + (h >= 14 && h <= 17 ? 16 : 0))));
+  const comum = porHora.map((x, h) => Math.round(x * 1.18 - (h >= 14 && h <= 17 ? 14 : 0)));
+  const MARCOS = [[7.5, 'coleta saiu'], [10, 'gabinete'], [15, 'chuva forte'], [19, 'pico previsto']];
+  let horaSel = agora;
+  function desenharDia() {
+    const r = $('#curva-dia').getBoundingClientRect(), W = Math.max(300, r.width), H = Math.max(200, r.height);
+    diaSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const max = Math.max(...porHora, ...comum) * 1.15, gap = 5, bw = (W - gap * (horas - 1)) / horas;
+    diaSvg.innerHTML = porHora.map((vv, h) => { const bh = vv / max * (H - 36), fut = h > agora; return `<rect class="bh" data-h="${h}" x="${h * (bw + gap)}" y="${H - bh}" width="${bw}" height="${bh}" rx="${Math.min(6, bw / 2)}" fill="${fut ? 'url(#hach-clima)' : '#14161c'}" stroke-width="1.2" opacity="${fut ? .85 : 1}" style="transition:opacity .3s;stroke:${fut ? 'var(--clima)' : 'none'}"/>`; }).join('')
+      + `<path d="M${comum.map((vv, h) => `${(h * (bw + gap) + bw / 2).toFixed(1)} ${(H - vv / max * (H - 36)).toFixed(1)}`).join('L')}" fill="none" stroke="#a3a7b3" stroke-width="1.6" stroke-dasharray="4 4"/>`;
+    $('#curva-dia').querySelectorAll('.marco').forEach((m) => m.remove());
+    MARCOS.forEach(([h, n], k) => { const m = document.createElement('div'); m.className = 'marco'; m.style.left = ((h / horas) * 100) + '%'; m.style.top = (k % 2 * 26) + 'px'; m.innerHTML = `<span>${n}</span>`; $('#curva-dia').appendChild(m); });
+    if (!V2.reduz) $$('.bh', diaSvg).forEach((b, i) => { b.style.transformBox = 'fill-box'; b.style.transformOrigin = 'bottom'; b.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 600, delay: i * 25, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); });
+    marcarHora(horaSel);
+  }
+  const FEED = [[7.5, 'caminhao', 'Coleta saiu nas 28 rotas'], [8.2, 'alerta', 'Buraco na Av. Dourada · Centro'], [9.1, 'check', 'Poste da R. 7 consertado'], [10, 'escudo', 'Gabinete preventivo aberto'], [12.4, 'check', '12 resolvidas desde 6h'], [15, 'chuva', 'Chuva forte · Porto Dourado'], [16, 'alerta', 'Alagamento previsto em 4 pontos'], [19, 'relogio', 'Pico previsto de chamados']];
+  function marcarHora(h) {
+    horaSel = h; const hi = Math.floor(h);
+    $$('.bh', diaSvg).forEach((b) => b.style.opacity = +b.dataset.h <= hi ? 1 : .5);
+    $('#hora').textContent = `${hi}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+    $('#hora-rot').textContent = h < agora - .2 ? 'passado' : h > agora + .2 ? 'previsão' : 'agora';
+    V2.contar($('#abertas-h'), porHora[hi], { ms: 200 });
+    const dif = porHora[hi] - comum[hi]; const t = $('#tend-h'); t.textContent = (dif > 0 ? '↑ ' : '↓ ') + Math.abs(dif) + ' do comum'; t.className = 'tend' + (dif > 0 ? ' ruim' : '');
+    const k = h / 23.75 * 100; $('#r-pol').style.left = k + '%'; $('#r-feito').style.width = Math.min(k, agora / 23.75 * 100) + '%'; $('#r-prev').style.left = (agora / 23.75 * 100) + '%';
+    // mapa do dia
+    cid.bairros.forEach((b) => { const x = (porHora[hi] / 60) * (.4 + b.ruido) + (h >= 14 && h <= 18 && ['3,3', '2,3'].includes(b.id) ? .9 : 0); pdia[b.id].setAttribute('fill', corValor(x, 1.6)); });
+    // feed
+    const ev = FEED.filter(([fh]) => fh <= h).reverse().slice(0, 4);
+    const chave = ev.map((e) => e[0]).join();
+    if ($('#feed').dataset.k !== chave) { $('#feed').dataset.k = chave; $('#feed').innerHTML = ev.map(([fh, i, t]) => `<li><span class="q">${ic(i, 's')}</span><span>${t}</span><span class="mono">${Math.floor(fh)}h${String(Math.round((fh % 1) * 60)).padStart(2, '0')}${fh > agora ? ' · prev.' : ''}</span></li>`).join(''); }
+  }
+  $('#hora-r').addEventListener('input', (e) => { parar(); marcarHora(+e.target.value); });
+  let tocando = null;
+  const parar = () => { if (tocando) { cancelAnimationFrame(tocando); tocando = null; $('#tocar').innerHTML = ic('play'); } };
+  $('#tocar').addEventListener('click', () => {
+    if (tocando) return parar();
+    $('#tocar').innerHTML = ic('pausa'); const t0 = performance.now(), de = horaSel >= 23.5 ? 0 : horaSel;
+    const passo = (t) => { const k = Math.min(1, (t - t0) / (20000 * (23.75 - de) / 23.75)), h = de + (23.75 - de) * k; $('#hora-r').value = h; marcarHora(h); if (k < 1) tocando = requestAnimationFrame(passo); else parar(); };
+    tocando = requestAnimationFrame(passo);
+  });
+
+  V2.segmentado($('#seg-modo'), (b) => {
+    $('#m-comparar').hidden = b.dataset.modo !== 'comparar'; $('#m-acompanhar').hidden = b.dataset.modo !== 'acompanhar';
+    if (b.dataset.modo === 'acompanhar') desenharDia();
+  });
+
+  tudo();
+  new ResizeObserver(() => { if (est.vista === 'curvas') curvas(); if (!$('#m-acompanhar').hidden) desenharDia(); }).observe($('#tela'));
+  document.addEventListener('v2:clima', () => { if (est.vista === 'curvas') curvas(); });
+})();
+</script>
+</body>
+</html>

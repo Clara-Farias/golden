@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Início · nova versão</title>
+<meta name="description" content="Proposta visual para a tela Início do modo Cartões do painel Vila Dourada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../../identidade-visual/tokens.css">
+<style>
+  /* ===== Página da proposta (moldura, não faz parte da tela) ===== */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--fundo); color: var(--texto); font: 400 var(--tx-corpo)/var(--lh-texto) var(--fonte-texto); }
+  .doc { max-width: 1440px; margin: 0 auto; padding: 24px 16px 64px; }
+  .doc-topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .doc-topo h1 { margin: 0; font: 800 var(--tx-capa)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .doc-topo p { margin: 4px 0 0; color: var(--texto-2); max-width: 70ch; }
+  .doc-ctl { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ctl { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--borda-forte); background: var(--cartao); color: var(--texto); font: 600 var(--tx-2) var(--fonte-texto); }
+  .ctl[aria-pressed="true"] { border-color: var(--acao); color: var(--acao); box-shadow: inset 0 0 0 1px var(--acao); }
+  .ctl .ti { font-size: 18px; }
+  .ctl:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+  .palco { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1360px) { .palco.com-notas { grid-template-columns: minmax(0, 1fr) 340px; } }
+  .moldura { border-radius: 20px; overflow: hidden; border: 1px solid var(--borda-forte); box-shadow: var(--elev-2); background: var(--fundo); margin: 0 auto; width: 100%; transition: max-width var(--dur-media) var(--ease-move); }
+  .moldura.celular { max-width: 390px; }
+
+  /* ===== A tela proposta ===== */
+  .app { display: flex; min-height: 900px; container-type: inline-size; container-name: app; }
+  .trilho { flex: none; width: 60px; background: var(--primaria); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; }
+  .trilho span { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; color: rgba(255,255,255,.72); font-size: 20px; }
+  .trilho span.ativo { background: rgba(255,255,255,.12); color: #fff; box-shadow: inset 3px 0 0 var(--acento); }
+  .trilho .sep { height: 1px; width: 28px; background: rgba(255,255,255,.14); margin: 6px 0; }
+  .tela { flex: 1; min-width: 0; container-type: inline-size; container-name: tela; }
+  .in { max-width: 1240px; margin: 0 auto; padding: 24px 32px 48px; }
+
+  /* 1. Capa */
+  .capa { position: relative; isolation: isolate; overflow: hidden; border-radius: 20px; background: var(--primaria); color: #fff; padding: 28px 32px 24px; }
+  .capa .ga-grafismo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; color: #fff; }
+  .capa-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font: 500 var(--tx-2)/var(--lh-meta) var(--fonte-texto); color: rgba(255,255,255,.82); }
+  .capa-meta b { color: #fff; font-weight: 600; }
+  .ao-vivo { display: inline-flex; align-items: center; gap: 6px; }
+  .ao-vivo::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #5eead4; box-shadow: 0 0 0 3px rgba(94,234,212,.22); }
+  .capa-linha { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .manchete { margin: 14px 0 6px; max-width: 22ch; font: 800 44px/1.08 var(--fonte-titulo); letter-spacing: -0.02em; color: #fff; text-wrap: balance; }
+  .manchete em { font-style: normal; color: var(--acento); font-variant-numeric: tabular-nums; }
+  .capa-sub { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; color: rgba(255,255,255,.86); font-size: var(--tx-sub); }
+  .capa-sub a { color: #fff; font-weight: 600; text-underline-offset: 3px; }
+  .btn-fantasma { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.36); background: transparent; color: #fff; font: 600 var(--tx-2) var(--fonte-texto); }
+  .btn-fantasma:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.6); }
+  .btn-fantasma .ti { font-size: 18px; }
+
+  /* 4. Maia como barra de comando, dentro da capa */
+  .maia { margin-top: 22px; position: relative; }
+  .maia-campo { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 8px 0 14px; border-radius: 14px; background: var(--cartao); box-shadow: var(--elev-2); }
+  .maia-campo img { width: 26px; height: 26px; flex: none; }
+  .maia-campo label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .maia-campo input { flex: 1; min-width: 0; height: 52px; border: 0; background: transparent; color: var(--texto); font: 400 var(--tx-sub) var(--fonte-texto); }
+  .maia-campo input::placeholder { color: var(--suave); }
+  .maia-campo input:focus-visible { outline: none; }
+  .maia-campo:focus-within { box-shadow: 0 0 0 2px var(--ia), var(--elev-2); }
+  .kbd { flex: none; padding: 2px 7px; border: 1px solid var(--borda-forte); border-bottom-width: 2px; border-radius: 6px; color: var(--suave); font: 600 12px/1.4 var(--fonte-texto); }
+  .maia-ir { flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--ia); color: #fff; display: grid; place-items: center; cursor: pointer; font-size: 20px; }
+  .maia-sug { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 2px 0; font-size: var(--tx-2); color: rgba(255,255,255,.78); }
+  .maia-sug button { border: 0; background: none; padding: 4px 0; min-height: 32px; color: #fff; font: 600 var(--tx-2) var(--fonte-texto); cursor: pointer; text-decoration: underline; text-decoration-color: rgba(255,255,255,.35); text-underline-offset: 4px; }
+  .maia-sug button:hover { text-decoration-color: #fff; }
+
+  /* 5. Duas colunas */
+  .corpo { display: grid; gap: 28px; margin-top: 28px; grid-template-columns: minmax(0, 1fr); }
+  @container tela (min-width: 880px) { .corpo { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; } }
+  .sec-tit { display: flex; align-items: baseline; gap: 10px; margin: 0 0 4px; font: 700 var(--tx-titulo)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .sec-tit .n { font: 600 var(--tx-2)/1 var(--fonte-texto); color: var(--suave); font-variant-numeric: tabular-nums; }
+  .sec-frase { margin: 0 0 14px; color: var(--texto-2); }
+
+  /* 2. Decisões: uma ação forte */
+  .decisoes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borda); border-radius: 16px; background: var(--cartao); box-shadow: var(--elev-1); overflow: hidden; }
+  .decisoes li + li { border-top: 1px solid var(--borda); }
+  .dec { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 16px 18px; }
+  .dec-ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--sup-2); color: var(--acao); font-size: 20px; }
+  .dec-rot { display: block; font: 500 var(--tx-2)/var(--lh-meta) var(--fonte-texto); color: var(--suave); }
+  .dec-tit { display: block; margin: 2px 0; font: 600 var(--tx-sub)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); text-wrap: pretty; }
+  .dec-tit .valor { font-variant-numeric: tabular-nums; }
+  .dec-det { font-size: var(--tx-2); color: var(--texto-2); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer; white-space: nowrap; font: 600 var(--tx-corpo) var(--fonte-texto); text-decoration: none; }
+  .btn-primario { border: 0; background: var(--acao); color: var(--sobre-acao); }
+  .btn-primario:hover { background: var(--acao-hover); }
+  .btn-contorno { border: 1px solid var(--borda-forte); background: var(--cartao); color: var(--texto); }
+  .btn-contorno:hover { border-color: var(--acao); color: var(--acao); }
+
+  /* 3. Números do dia com gráfico pequeno */
+  .numeros { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  @container tela (min-width: 560px) and (max-width: 879px) { .numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tile { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid var(--borda); border-radius: 16px; background: var(--cartao); box-shadow: var(--elev-1); color: inherit; text-decoration: none;
+    transition: border-color var(--dur-micro) var(--ease-sai), box-shadow var(--dur-micro) var(--ease-sai), transform var(--dur-micro) var(--ease-sai); }
+  .tile:hover { border-color: var(--borda-forte); box-shadow: var(--elev-2); transform: translateY(-1px); }
+  .tile-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tile-nome { display: inline-flex; align-items: center; gap: 8px; font: 600 var(--tx-corpo) var(--fonte-texto); color: var(--texto-2); }
+  .tile-nome .ti { font-size: 18px; color: var(--acao); }
+  .estado { display: inline-flex; align-items: center; gap: 4px; font: 600 var(--tx-2) var(--fonte-texto); }
+  .estado .ti { font-size: 16px; }
+  .estado.crit { color: var(--critica-texto); }
+  .estado.aten { color: var(--alta-texto); }
+  .tile-num { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .tile-num b { font: 800 40px/1 var(--fonte-titulo); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--titulo); }
+  .tile-num.crit b { color: var(--critica-texto); }
+  .tile-num span { color: var(--texto-2); }
+  .tile-pe { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--tx-2); color: var(--suave); }
+  .tile-pe .ver { color: var(--acao); font-weight: 600; }
+
+  .barra { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px; background: var(--trilho); }
+  .barra i { display: block; height: 100%; }
+  .leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--tx-2); color: var(--texto-2); }
+  .leg li { display: inline-flex; align-items: center; gap: 6px; }
+  .leg li::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .leg b { color: var(--texto); font-variant-numeric: tabular-nums; }
+
+  .meta-barra { position: relative; height: 10px; border-radius: 5px; background: var(--trilho); }
+  .meta-barra i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--acao); }
+  .meta-barra s { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--titulo); border-radius: 1px; }
+  .meta-rot { position: relative; height: 18px; font-size: var(--tx-meta); color: var(--texto-2); }
+  .meta-rot span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+  .pastas { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+  .pastas i { aspect-ratio: 1; border-radius: 4px; display: grid; place-items: center; color: #fff; font-size: 11px; font-style: normal; font-weight: 700; }
+  .pastas .c { background: var(--critica); }
+  .pastas .a { background: var(--alta); }
+  .pastas .o { background: var(--sup-3); }
+
+  .linha-tempo { position: relative; height: 34px; }
+  .linha-tempo::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--trilho); border-radius: 1px; }
+  .linha-tempo i { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--cartao); border: 3px solid var(--acao); }
+  .linha-tempo i.atraso { border-color: var(--alta); }
+  .linha-tempo small { position: absolute; top: 20px; font-size: var(--tx-meta); color: var(--suave); }
+
+  /* 6. Rodapé quieto */
+  .pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--borda); color: var(--texto-2); font-size: var(--tx-2); }
+  .em-dia { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  .em-dia .ti { color: var(--positivo); font-size: 18px; vertical-align: -3px; }
+  .em-dia a { color: var(--texto); text-decoration: none; font-weight: 500; }
+  .em-dia a:hover { color: var(--acao); text-decoration: underline; }
+  .pe-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--texto-2); font-weight: 600; text-decoration: none; }
+  .pe-link:hover { color: var(--acao); }
+
+  /* Celular (largura da tela, não da janela: vale também no botão "Celular") */
+  @container app (max-width: 600px) { .trilho { display: none; } }
+  @container tela (max-width: 600px) {
+    .in { padding: 12px 12px 40px; }
+    .capa { padding: 20px 18px 18px; border-radius: 16px; }
+    .manchete { font-size: 30px; }
+    .kbd { display: none; }
+    .dec { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .dec-ic { display: none; }
+    .dec .btn { width: 100%; }
+  }
+
+  /* 7. Entrada única e curta */
+  @media (prefers-reduced-motion: no-preference) {
+    .entra { animation: entra var(--dur-longa) var(--ease-sai) both; animation-delay: calc(var(--i, 0) * var(--cascata-passo)); }
+    @keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  }
+
+  /* ===== Notas da proposta ===== */
+  .marca { display: none; position: absolute; z-index: 5; width: 26px; height: 26px; border-radius: 50%; place-items: center; background: #1f2937; color: #fff; font: 700 13px/1 var(--fonte-texto); box-shadow: 0 0 0 3px var(--cartao); text-decoration: none; }
+  .com-notas .marca { display: grid; }
+  .ancora { position: relative; }
+  .notas { display: none; }
+  .com-notas .notas { display: block; }
+  .notas h2 { margin: 0 0 12px; font: 700 var(--tx-titulo)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .notas ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: n; }
+  .notas li { counter-increment: n; position: relative; padding: 14px 16px 14px 50px; border: 1px solid var(--borda); border-radius: 14px; background: var(--cartao); scroll-margin-top: 16px; }
+  .notas li::before { content: counter(n); position: absolute; left: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #1f2937; color: #fff; font: 700 13px/1 var(--fonte-texto); }
+  .notas li:target { border-color: var(--acao); box-shadow: inset 0 0 0 1px var(--acao); }
+  .notas b { display: block; color: var(--titulo); margin-bottom: 2px; }
+  .notas p { margin: 0; color: var(--texto-2); font-size: var(--tx-2); }
+  .notas .antes { margin-top: 6px; color: var(--suave); }
+  @media (min-width: 1360px) { .com-notas .notas { position: sticky; top: 16px; align-self: start; max-height: calc(100 * var(--vh, 1vh) - 32px); overflow: auto; } }
+  [data-tema="escuro"] .marca, [data-tema="escuro"] .notas li::before { background: #e5e7eb; color: #111827; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <header class="doc-topo">
+    <div>
+      <h1>Início · nova versão</h1>
+      <p>Proposta para a tela Início do modo Cartões, com os dados da demonstração de 30 de novembro. Os números marcados na tela correspondem às notas.</p>
+    </div>
+    <div class="doc-ctl" role="group" aria-label="Como ver a proposta">
+      <button type="button" class="ctl" data-notas aria-pressed="true"><i class="ti ti-message-2" aria-hidden="true"></i> Notas</button>
+      <button type="button" class="ctl" data-celular aria-pressed="false"><i class="ti ti-device-mobile" aria-hidden="true"></i> Celular</button>
+      <button type="button" class="ctl" data-tema-btn aria-pressed="false"><i class="ti ti-moon" aria-hidden="true"></i> Tema escuro</button>
+    </div>
+  </header>
+
+  <div class="palco com-notas" id="palco">
+    <div class="moldura" id="moldura">
+      <div class="app">
+        <nav class="trilho" aria-label="Menu (ilustração)">
+          <span class="ativo"><i class="ti ti-home" aria-hidden="true"></i></span>
+          <span><i class="ti ti-map-2" aria-hidden="true"></i></span>
+          <span><i class="ti ti-urgent" aria-hidden="true"></i></span>
+          <span><i class="ti ti-building-bank" aria-hidden="true"></i></span>
+          <span><i class="ti ti-target" aria-hidden="true"></i></span>
+          <span><i class="ti ti-calendar" aria-hidden="true"></i></span>
+          <span class="sep"></span>
+          <span><i class="ti ti-file-text" aria-hidden="true"></i></span>
+          <span><i class="ti ti-users" aria-hidden="true"></i></span>
+        </nav>
+
+        <main class="tela">
+          <div class="in">
+
+            <!-- 1. Capa -->
+            <section class="capa ancora entra" aria-labelledby="manchete" id="capa">
+              <a class="marca" href="#n1" style="top:12px; right:12px" aria-label="Nota 1">1</a>
+              <div class="capa-linha">
+                <p class="capa-meta"><span>Boa tarde, <b>Helena</b></span><span>Segunda-feira, 30 de novembro</span><span class="ao-vivo">Ao vivo · <span id="hora">14:32</span></span></p>
+                <button type="button" class="btn-fantasma"><i class="ti ti-volume" aria-hidden="true"></i> Ouvir o resumo</button>
+              </div>
+              <h2 class="manchete" id="manchete"><em>8</em> ocorrências de urgência alta, <em>8</em> fora do prazo</h2>
+              <p class="capa-sub">Limpeza Urbana e Infraestrutura concentram os atrasos. <a href="#">Ver no mapa</a></p>
+
+              <!-- 4. Maia -->
+              <form class="maia ancora" onsubmit="return false">
+                <a class="marca" href="#n4" style="top:-13px; left:-10px" aria-label="Nota 4">4</a>
+                <div class="maia-campo">
+                  <img src="../../identidade-visual/icones/maia.svg" alt="">
+                  <label for="pergunta">Pergunte à Maia</label>
+                  <input id="pergunta" type="text" placeholder="Pergunte à Maia: o que resolvo primeiro hoje?" autocomplete="off">
+                  <span class="kbd" aria-hidden="true">Ctrl K</span>
+                  <button type="submit" class="maia-ir" aria-label="Perguntar à Maia"><i class="ti ti-send" aria-hidden="true"></i></button>
+                </div>
+                <p class="maia-sug"><span>Sugestões:</span>
+                  <button type="button">O que fazer primeiro</button>
+                  <button type="button">Resumo da semana</button>
+                  <button type="button">Ofício de cobrança</button>
+                </p>
+              </form>
+            </section>
+
+            <div class="corpo ancora">
+              <a class="marca" href="#n5" style="top:-14px; left:50%" aria-label="Nota 5">5</a>
+
+              <!-- 2. Decisões -->
+              <section aria-labelledby="dec-tit" class="ancora entra" style="--i:2">
+                <a class="marca" href="#n2" style="top:-4px; right:0" aria-label="Nota 2">2</a>
+                <h3 class="sec-tit" id="dec-tit">Esperam a sua decisão <span class="n">4</span></h3>
+                <p class="sec-frase">Nenhuma tem prazo correndo: dá para decidir ao longo do dia.</p>
+                <ul class="decisoes">
+                  <li class="dec">
+                    <span class="dec-ic" aria-hidden="true"><i class="ti ti-arrows-exchange"></i></span>
+                    <div><span class="dec-rot">Remanejamento para decidir · Educação</span>
+                      <span class="dec-tit"><span class="valor">R$ 0,8 mi</span> de Construção e reforma de escolas para Transporte escolar</span>
+                      <span class="dec-det">Conferido pelo chefe de gabinete ontem</span></div>
+                    <button type="button" class="btn btn-primario">Decidir</button>
+                  </li>
+                  <li class="dec">
+                    <span class="dec-ic" aria-hidden="true"><i class="ti ti-file-check"></i></span>
+                    <div><span class="dec-rot">Remanejamento para dar parecer · Infraestrutura</span>
+                      <span class="dec-tit"><span class="valor">R$ 1,2 mi</span> de Manutenção de vias e tapa-buraco para Iluminação pública</span>
+                      <span class="dec-det">Ligado ao contrato de iluminação</span></div>
+                    <button type="button" class="btn btn-contorno">Dar parecer</button>
+                  </li>
+                  <li class="dec">
+                    <span class="dec-ic" aria-hidden="true"><i class="ti ti-speakerphone"></i></span>
+                    <div><span class="dec-rot">Publicação para aprovar · Comunicação</span>
+                      <span class="dec-tit">Fim de ano no Centro: prefira o ônibus</span>
+                      <span class="dec-det">Instagram e Facebook, agendada para quinta</span></div>
+                    <button type="button" class="btn btn-contorno">Revisar e aprovar</button>
+                  </li>
+                  <li class="dec">
+                    <span class="dec-ic" aria-hidden="true"><i class="ti ti-speakerphone"></i></span>
+                    <div><span class="dec-rot">Publicação para aprovar · Comunicação</span>
+                      <span class="dec-tit">Como falar com a Prefeitura</span>
+                      <span class="dec-det">Todas as redes, sem data marcada</span></div>
+                    <button type="button" class="btn btn-contorno">Revisar e aprovar</button>
+                  </li>
+                </ul>
+              </section>
+
+              <!-- 3. Números do dia -->
+              <section aria-labelledby="num-tit" class="ancora entra" style="--i:3">
+                <a class="marca" href="#n3" style="top:-4px; right:0" aria-label="Nota 3">3</a>
+                <h3 class="sec-tit" id="num-tit">Números do dia</h3>
+                <p class="sec-frase">Os que pedem atenção vêm primeiro.</p>
+                <div class="numeros">
+                  <a class="tile" href="#">
+                    <div class="tile-topo"><span class="tile-nome"><i class="ti ti-bell" aria-hidden="true"></i> Pendentes</span><span class="estado crit"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Crítico</span></div>
+                    <div class="tile-num crit"><b>16</b><span>precisam de você</span></div>
+                    <div class="barra" role="img" aria-label="Por urgência: 7 alta, 5 média, 4 baixa"><i style="flex:7; background:var(--critica)"></i><i style="flex:5; background:var(--alta)"></i><i style="flex:4; background:var(--media)"></i></div>
+                    <ul class="leg" aria-hidden="true"><li style="--c:var(--critica)"><b>7</b> alta</li><li style="--c:var(--alta)"><b>5</b> média</li><li style="--c:var(--media)"><b>4</b> baixa</li></ul>
+                    <div class="tile-pe"><span>Mais antiga há 3 h</span><span class="ver">Ver as 16</span></div>
+                  </a>
+
+                  <a class="tile" href="#">
+                    <div class="tile-topo"><span class="tile-nome"><i class="ti ti-building-bank" aria-hidden="true"></i> Orçamento</span><span class="estado aten"><i class="ti ti-clock-exclamation" aria-hidden="true"></i> Abaixo do esperado</span></div>
+                    <div class="tile-num"><b>74%</b><span>executado</span></div>
+                    <div class="meta-barra" role="img" aria-label="74% executado; o esperado para o mês é 78%"><i style="width:74%"></i><s style="left:78%"></s></div>
+                    <div class="meta-rot" aria-hidden="true"><span style="left:78%">esperado 78%</span></div>
+                    <div class="tile-pe"><span>2 pastas abaixo do esperado</span><span class="ver">Ver o orçamento</span></div>
+                  </a>
+
+                  <a class="tile" href="#">
+                    <div class="tile-topo"><span class="tile-nome"><i class="ti ti-building-community" aria-hidden="true"></i> Secretarias</span><span class="estado crit"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Crítico</span></div>
+                    <div class="tile-num crit"><b>7</b><span>de 12 em atenção ou críticas</span></div>
+                    <div class="pastas" role="img" aria-label="5 críticas, 2 em atenção, 5 em dia">
+                      <i class="c">!</i><i class="c">!</i><i class="c">!</i><i class="c">!</i><i class="c">!</i><i class="a"></i><i class="a"></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="o"></i>
+                    </div>
+                    <ul class="leg" aria-hidden="true"><li style="--c:var(--critica)"><b>5</b> críticas</li><li style="--c:var(--alta)"><b>2</b> em atenção</li><li style="--c:var(--sup-3)"><b>5</b> em dia</li></ul>
+                    <div class="tile-pe"><span>Pior: Limpeza Urbana</span><span class="ver">Ver as secretarias</span></div>
+                  </a>
+
+                  <a class="tile" href="#">
+                    <div class="tile-topo"><span class="tile-nome"><i class="ti ti-target" aria-hidden="true"></i> Plano de governo</span><span class="estado crit"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Crítico</span></div>
+                    <div class="tile-num crit"><b>7</b><span>de 21 compromissos críticos</span></div>
+                    <div class="barra" role="img" aria-label="7 críticos, 5 em atenção, 9 em dia"><i style="flex:7; background:var(--critica)"></i><i style="flex:5; background:var(--alta)"></i><i style="flex:9; background:var(--positivo)"></i></div>
+                    <ul class="leg" aria-hidden="true"><li style="--c:var(--critica)"><b>7</b> críticos</li><li style="--c:var(--alta)"><b>5</b> em atenção</li><li style="--c:var(--positivo)"><b>9</b> em dia</li></ul>
+                    <div class="tile-pe"><span>4 eixos</span><span class="ver">Ver o plano</span></div>
+                  </a>
+
+                  <a class="tile" href="#">
+                    <div class="tile-topo"><span class="tile-nome"><i class="ti ti-package" aria-hidden="true"></i> Agenda de entregas</span><span class="estado aten"><i class="ti ti-clock-exclamation" aria-hidden="true"></i> 9 fora do prazo</span></div>
+                    <div class="tile-num"><b>4</b><span>entregas em 30 dias</span></div>
+                    <div class="linha-tempo" role="img" aria-label="Entregas em 3, 9, 12 e 24 dias; a de 9 dias está fora do prazo">
+                      <i style="left:10%"></i><i class="atraso" style="left:30%"></i><i style="left:40%"></i><i style="left:80%"></i>
+                      <small style="left:0">Hoje</small><small style="right:0">30 de dezembro</small>
+                    </div>
+                    <div class="tile-pe"><span>Próxima: quinta, 3/12</span><span class="ver">Ver a agenda</span></div>
+                  </a>
+                </div>
+              </section>
+            </div>
+
+            <!-- 6. Rodapé -->
+            <footer class="pe ancora entra" style="--i:4">
+              <a class="marca" href="#n6" style="top:-13px; left:0" aria-label="Nota 6">6</a>
+              <p class="em-dia" style="margin:0"><span><i class="ti ti-circle-check" aria-hidden="true"></i> Em dia:</span>
+                <a href="#">Mapa da cidade, 44 abertas</a>
+                <a href="#">Gabinete de crise, nenhuma sala aberta</a></p>
+              <a class="pe-link" href="#"><i class="ti ti-layout-grid" aria-hidden="true"></i> Mudar a minha tela</a>
+            </footer>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <aside class="notas" aria-labelledby="notas-tit">
+      <h2 id="notas-tit">O que muda</h2>
+      <ol>
+        <li id="n1"><b>Capa com a marca, e a manchete como título</b>
+          <p>A faixa em Titã com as curvas de nível nas bordas dá à tela a cara da Vila Dourada. A manchete do Resumo do dia é o título; saudação, data e "Ao vivo" viram uma linha pequena. O único destaque Chama da tela está nos números da manchete.</p>
+          <p class="antes">Antes: "Boa tarde, Helena." era o título e a manchete vinha em texto de corpo. Hoje o manual prevê as curvas na moldura do painel; a capa seria uma exceção a decidir.</p></li>
+        <li id="n2"><b>Uma ação forte por bloco</b>
+          <p>Só a primeira decisão tem o botão cheio; as outras ficam com contorno. Sem faixa colorida, porque nenhuma tem prazo correndo. O ícone à esquerda diz o tipo sem ler o rótulo.</p>
+          <p class="antes">Antes: quatro botões cheios e faixa laranja nas quatro, ao lado da frase "nenhuma tem prazo correndo".</p></li>
+        <li id="n3"><b>Gráfico pequeno no lugar da frase repetida</b>
+          <p>Cada número leva a forma do que mede: barra por urgência, barra com a marca do esperado, as 12 pastas, a linha dos próximos 30 dias. O estado (Crítico, Abaixo do esperado) vem em texto e ícone, nunca só pela cor. O cartão inteiro é o clique; "Ver as 16" fica no pé, sem botão.</p>
+          <p class="antes">Antes: cinco botões cheios, faixa vermelha em todos e "7 em atenção ou críticas" seguido de "5 críticas e 2 em atenção, de 7".</p></li>
+        <li id="n4"><b>A Maia como barra de comando</b>
+          <p>Um campo só, com o rosto da Maia e o atalho Ctrl K, dentro da capa. As sugestões viram links de texto. O lilás aparece só no foco e no botão de enviar.</p>
+          <p class="antes">Antes: painel lilás grande com ícone de brilho e pílulas, em segundo lugar na tela.</p></li>
+        <li id="n5"><b>Duas colunas em tela larga</b>
+          <p>A partir de 880 px de conteúdo, as decisões ficam à esquerda e os números à direita, e a tela usa a largura que tem. Entre 560 e 880 px, os números ficam em duas colunas; no celular, uma coluna só.</p>
+          <p class="antes">Antes: uma coluna estreita e uma grade de 3 com um buraco depois de Orçamento.</p></li>
+        <li id="n6"><b>Rodapé quieto</b>
+          <p>"Em dia" vira uma linha com links. "Todas as funções" sai, porque repete o menu lateral. "Mudar a minha tela" fica como link.</p>
+          <p class="antes">Antes: lista "Em dia", grade de 7 funções e um botão sozinho no fim.</p></li>
+        <li id="n7"><b>Acabamento</b>
+          <p>Títulos das decisões em 600 (antes tudo era 700), números com algarismos de mesma largura, uma entrada curta em cascata que some com "reduzir movimento".</p></li>
+      </ol>
+    </aside>
+  </div>
+</div>
+
+<script src="../../js/grafismo.js"></script>
+<script>
+  (function () {
+    // Curvas de nível na capa: brancas, nas bordas, longe do texto (manual: até 20%, nunca atrás de dado).
+    var capa = document.getElementById('capa');
+    if (window.GC && GC.grafismo) {
+      var w = 1200, h = 320;
+      var morros = [{ x: w * 1.05, y: h * 0.1, s: 260, a: 1.2 }, { x: w * 0.88, y: h * 1.1, s: 200, a: 0.9 }, { x: w * 1.15, y: h * 0.75, s: 180, a: 0.7 }];
+      capa.insertAdjacentHTML('afterbegin', GC.grafismo.fundo(GC.grafismo.curvas({ w: w, h: h, cor: '#fff', op: 0.18, morros: morros, niveis: 16 }), w, h));
+    }
+    var hora = document.getElementById('hora');
+    var t = function () { var d = new Date(); hora.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    t(); setInterval(t, 30000);
+
+    function alternar(btn, fn) { btn.addEventListener('click', function () { var on = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', String(on)); fn(on); }); }
+    alternar(document.querySelector('[data-notas]'), function (on) { document.getElementById('palco').classList.toggle('com-notas', on); });
+    alternar(document.querySelector('[data-celular]'), function (on) { document.getElementById('moldura').classList.toggle('celular', on); });
+    var temaBtn = document.querySelector('[data-tema-btn]');
+    alternar(temaBtn, function (on) { if (on) document.documentElement.setAttribute('data-tema', 'escuro'); else document.documentElement.removeAttribute('data-tema'); });
+
+    document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('pergunta').focus(); } });
+  })();
+</script>
+</body>
+</html>

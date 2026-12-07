@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas v2 · Gabinete de crise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="colecoes.css">
+<style>
+.faixa-crise { position: relative; overflow: hidden; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 18px 18px 22px; border-radius: 28px; background: var(--tinta); color: #fff; margin-bottom: 18px; }
+.faixa-crise::before { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 140% at 0% 50%, rgba(242,100,63,.45), transparent 60%); animation: respira var(--respira) ease-in-out infinite; pointer-events: none; }
+.faixa-crise > * { position: relative; }
+.faixa-crise .nivel { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--c-tensa); color: var(--tinta); font-size: 12px; font-weight: 700; }
+.faixa-crise .nivel i { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta); animation: anel 1.8s ease-out infinite; }
+.faixa-crise h1 { margin: 4px 0 0; font-size: clamp(22px, 2.4vw, 30px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; }
+.faixa-crise .sub { font-size: 13px; color: #b9bdc8; margin-top: 4px; }
+.relogio { font-family: var(--f-mono); font-size: 30px; font-weight: 500; letter-spacing: -0.02em; margin-left: auto; text-align: right; line-height: 1; }
+.relogio small { display: block; font-size: 11px; color: #b9bdc8; margin-top: 6px; letter-spacing: 0; font-family: var(--f-ui); }
+.membros { display: flex; align-items: center; }
+.membros span { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--tinta); border: 2px solid var(--tinta); margin-left: -8px; }
+.membros span:first-child { margin-left: 0; }
+.membros .mais-m { background: rgba(255,255,255,.14); color: #fff; }
+.faixa-crise .btn-leve { background: rgba(255,255,255,.1); border: 0; color: #fff; }
+.faixa-crise .btn-claro { background: #fff; color: var(--tinta); padding: 0 20px; }
+.chuva { display: flex; align-items: flex-end; gap: 3px; height: 34px; margin-top: auto; }
+.chuva i { flex: 1; border-radius: 3px; background: var(--tinta); }
+.chuva i.f { background: repeating-linear-gradient(45deg, #c94a28 0 2px, transparent 2px 4px); border: 1px solid #c94a28; }
+.gab { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; margin-top: 18px; }
+.lado { display: grid; gap: 14px; }
+.resp { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; flex: none; }
+.cd { font-family: var(--f-mono); font-size: 11px; font-weight: 500; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+.cd.ok { background: var(--nevoa); color: var(--tinta-2); } .cd.perto { background: #fdeedd; color: #8a3f0a; } .cd.atras { background: #fde0de; color: #9b1c1f; } .cd.feito { background: var(--menta); color: #0d4a39; }
+.sec-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; padding: 4px 10px 4px 4px; border-radius: 999px; background: var(--tela); }
+.sec-chip .q { width: 20px; height: 20px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+.questao { border-radius: 20px; padding: 14px; background: var(--tela); display: grid; gap: 8px; }
+.questao b { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.questao .r { font-size: 13px; color: var(--tinta-2); background: #fff; border-radius: 14px; padding: 10px 12px; }
+.questao .pend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8a3f0a; }
+.canais { display: flex; gap: 6px; flex-wrap: wrap; }
+.canais .chip { height: 32px; }
+.comunicado-txt { font-size: 13.5px; line-height: 1.55; padding: 12px 14px; border-radius: 16px; background: var(--tela); }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; max-height: 300px; overflow: hidden; }
+.feed li { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: start; padding: 9px 0; border-bottom: 1px solid var(--linha); font-size: 13px; animation: novo .6s var(--e-mola); }
+.feed li:last-child { border-bottom: 0; }
+.feed .q { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--tela); }
+.feed b { font-weight: 600; }
+@keyframes novo { from { opacity: 0; transform: translateY(-10px); background: #fff5f0; } to { opacity: 1; transform: none; } }
+.mapa-crise { height: 210px; border-radius: 20px; overflow: hidden; background: var(--tela); position: relative; }
+.mapa-crise svg { width: 100%; height: 100%; }
+.decisao { border-radius: 20px; background: var(--tela); padding: 14px 16px; font-size: 13px; line-height: 1.5; color: var(--tinta-2); margin-top: 16px; }
+.decisao b { color: var(--tinta); }
+@media (max-width: 1180px) { .gab { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .relogio { margin-left: 0; text-align: left; } }
+</style>
+</head>
+<body>
+<section id="tela" hidden>
+  <div class="faixa-crise entra" style="--i:0">
+    <div><span class="nivel"><i></i>Crise · nível 3</span><h1>Chuva forte no Porto Dourado e no Morro da Vila Nova</h1><div class="sub">Modelo "Chuva e alagamento" · convocado pela prefeita às 10h02 · Defesa Civil, Infraestrutura, Limpeza, Saúde, Assistência Social</div></div>
+    <div class="membros" aria-label="12 pessoas na sala"><span style="background:#f7c9a9">HP</span><span style="background:#d7f3ea">MC</span><span style="background:#dbe7ff">JB</span><span style="background:#e6e2fb">AL</span><span class="mais-m">+8</span></div>
+    <div class="relogio"><span id="relogio">02:14:08</span><small>sala aberta</small></div>
+    <div style="display:flex;gap:8px"><button class="btn btn-leve p" type="button">Comunicado</button><button class="btn btn-claro p" type="button">Encerrar a sala</button></div>
+  </div>
+
+  <div class="placar">
+    <div class="pl entra" style="--i:1;background:var(--pessego);cursor:default"><small>Famílias na área de risco</small><b class="num" data-n="54">0</b><span class="tend ruim">+12 desde 10h</span></div>
+    <div class="pl entra" style="--i:2;background:var(--ceu);cursor:default"><small>Demandas da sala</small><b class="num"><span id="n-feitas">0</span><span style="font-size:18px;opacity:.5"> / <span id="n-dem">0</span> feitas</span></b><div class="prog" style="margin-top:10px;background:rgba(255,255,255,.7)"><i id="barra-dem" style="background:var(--tinta)"></i></div></div>
+    <div class="pl entra" style="--i:3;background:var(--lavanda);cursor:default"><small>Questões sem resposta</small><b class="num" data-n="2">0</b><span class="tend neutro">1 vence em 20 min</span></div>
+    <div class="pl entra" style="--i:4;background:#fde0de;cursor:default"><small>Próxima chuva forte</small><b class="num">em 2 h 10</b><div class="chuva" aria-hidden="true"><i style="height:30%"></i><i style="height:55%"></i><i style="height:40%"></i><i class="f" style="height:35%"></i><i class="f" style="height:70%"></i><i class="f" style="height:100%"></i><i class="f" style="height:85%"></i><i class="f" style="height:45%"></i></div></div>
+  </div>
+
+  <div class="gab">
+    <div>
+      <div class="balao-maia entra" style="--i:5;margin-bottom:14px"><span class="maia-orbe"><svg class="ic s" aria-hidden="true"><use href="#i-maia"/></svg></span><div><p>A chuva volta em <b>2 h 10</b>. <b>3 demandas da Infraestrutura</b> vencem antes disso e a pasta tem 1 equipe livre. Chamar mais uma equipe da Limpeza cobre a drenagem do Beira-Rio.</p><div class="acoes"><button class="btn btn-maia" type="button">Pedir equipe à Limpeza</button><button class="btn btn-leve p" type="button" style="height:36px">Ver as 3</button></div></div></div>
+      <div class="cartao">
+        <div class="barra-col" style="margin-bottom:12px">
+          <h2 style="margin:0;font-size:17px;font-weight:600">Demandas da sala</h2>
+          <div class="dir">
+            <div class="como"><span class="rot">Mostrar como</span><div class="seg p" id="seg-como" role="group" aria-label="Mostrar como"><button type="button" data-c="quadro" aria-pressed="true"><svg class="ic xs" aria-hidden="true"><use href="#i-colunas"/></svg>Quadro</button><button type="button" data-c="secretaria" aria-pressed="false"><svg class="ic xs" aria-hidden="true"><use href="#i-lista"/></svg>Por secretaria</button><button type="button" data-c="tabela" aria-pressed="false"><svg class="ic xs" aria-hidden="true"><use href="#i-tabela"/></svg>Tabela</button></div></div>
+            <button class="btn btn-tinta p" type="button" style="padding-right:6px;height:38px">Nova demanda <span class="seta" style="width:28px;height:28px"><svg class="ic xs" aria-hidden="true"><use href="#i-mais"/></svg></span></button>
+          </div>
+        </div>
+        <div id="colecao"></div>
+      </div>
+      <div class="decisao"><b>Para decidir:</b> na sala, o quadro (A fazer, Em andamento, Feita) é o padrão: todos veem o fluxo de longe e arrastam o que andou. "Por secretaria" serve ao secretário que entra na sala só para a parte dele. A tabela fica para o relatório depois da crise. O prazo sempre como contagem regressiva, não como hora.</div>
+    </div>
+
+    <aside class="lado">
+      <div class="cartao">
+        <div class="cartao-topo"><h3>Questões da sala</h3><span class="sub">o que a sala precisa saber</span></div>
+        <div style="display:grid;gap:10px" id="questoes"></div>
+      </div>
+      <div class="cartao">
+        <div class="cartao-topo"><h3>No mapa</h3><span class="sub">área de risco e equipes</span></div>
+        <div class="mapa-crise"><svg id="mapa" viewBox="0 0 420 320" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg></div>
+      </div>
+      <div class="cartao">
+        <div class="cartao-topo"><h3>Comunicado</h3><span class="sit atencao"><i></i>rascunho</span></div>
+        <div class="comunicado-txt">Defesa Civil alerta: chuva forte a partir das 14h no Porto Dourado e no Morro da Vila Nova. Quem mora em área de risco deve ir para a Escola Monteiro. Emergência: 199.</div>
+        <div class="canais" style="margin-top:10px"><button class="chip" type="button" aria-pressed="true">SMS · 1.840</button><button class="chip" type="button" aria-pressed="true">WhatsApp · 920</button><button class="chip" type="button" aria-pressed="false">Redes</button><button class="chip" type="button" aria-pressed="false">Portal</button></div>
+        <button class="btn btn-tinta p" type="button" style="margin-top:12px;width:100%;justify-content:center">Revisar e publicar</button>
+      </div>
+      <div class="cartao">
+        <div class="cartao-topo"><h3>Registro</h3><span class="ponto-vivo"></span><span class="sub">ao vivo</span></div>
+        <ul class="feed" id="feed" aria-live="polite"></ul>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<script src="base.js"></script>
+<script>
+(() => {
+  'use strict';
+  V2.casca({ ativa: 'crise' });
+  const { $, $$, ic, esc } = V2;
+  // a sala de crise é sempre "tensa", sem mudar o clima guardado das outras telas
+  const guardado = (() => { try { return localStorage.getItem('v2.clima'); } catch { return null; } })();
+  $('#seg-clima [data-clima="tensa"]').click();
+  try { if (guardado) localStorage.setItem('v2.clima', guardado); else localStorage.removeItem('v2.clima'); } catch { /* sem armazenamento */ }
+  const folha = V2.folha();
+
+  const SECS = { defesa: ['Defesa Civil', 'chuva', 'var(--pessego)'], infra: ['Infraestrutura', 'obra', 'var(--ceu)'], limpeza: ['Limpeza Urbana', 'caminhao', 'var(--lima)'], saude: ['Saúde', 'leito', 'var(--lavanda)'], social: ['Assistência Social', 'pessoa', 'var(--menta)'] };
+  const PESSOAS = { MC: ['Marina Costa', '#d7f3ea'], JB: ['Jorge Batista', '#dbe7ff'], AL: ['Ana Lima', '#e6e2fb'], RS: ['Rui Souza', '#fde8d6'], PT: ['Paula Teles', '#e8f8bd'] };
+  const D = [
+    ['Retirar famílias da R. das Pedras', 'defesa', 'AL', 'andando', 35],
+    ['Abrir a Escola Monteiro como abrigo', 'social', 'PT', 'feita', -20],
+    ['Limpar bueiros do Beira-Rio', 'limpeza', 'RS', 'andando', 50],
+    ['Interditar a ponte do canal', 'infra', 'JB', 'afazer', 25],
+    ['Bomba de drenagem no Porto Dourado', 'infra', 'JB', 'afazer', 70],
+    ['Sinalizar desvio na Av. Beira-Rio', 'infra', null, 'afazer', -15],
+    ['Kits de limpeza e colchões no abrigo', 'social', 'PT', 'andando', 90],
+    ['UBS Porto Dourado aberta até 22h', 'saude', 'MC', 'feita', -60],
+    ['Vistoria da encosta do Morro', 'defesa', 'AL', 'feita', -40],
+    ['Recolher entulho na R. do Porto', 'limpeza', null, 'afazer', 140],
+    ['Equipe de saúde no abrigo', 'saude', 'MC', 'andando', 120],
+    ['Lista de famílias atendidas', 'social', null, 'afazer', 180],
+  ].map(([titulo, sec, resp, sit, min], i) => ({ id: 'd' + i, titulo, sec, resp, sit, min }));
+  const COLS = { afazer: 'A fazer', andando: 'Em andamento', feita: 'Feita' };
+  const est = { como: 'quadro', ord: ['min', 1] };
+
+  const cd = (d) => d.sit === 'feita' ? `<span class="cd feito">feita</span>` : d.min < 0 ? `<span class="cd atras">atrasada ${-d.min} min</span>` : d.min <= 30 ? `<span class="cd perto">em ${d.min} min</span>` : `<span class="cd ok">em ${d.min >= 60 ? Math.floor(d.min / 60) + ' h ' + (d.min % 60 ? d.min % 60 : '') : d.min + ' min'}</span>`;
+  const resp = (d) => d.resp ? `<span class="resp" style="background:${PESSOAS[d.resp][1]}" title="${PESSOAS[d.resp][0]}">${d.resp}</span>` : `<span class="resp" style="background:#fff;border:1.5px dashed #c9ccd6;color:var(--suave)" title="Sem responsável">?</span>`;
+  const secChip = (s) => `<span class="sec-chip"><span class="q">${ic(SECS[s][1], 'xs')}</span>${SECS[s][0]}</span>`;
+
+  function contar() {
+    const feitas = D.filter((d) => d.sit === 'feita').length;
+    $('#n-feitas').textContent = feitas; $('#n-dem').textContent = D.length;
+    $('#barra-dem').style.width = (feitas / D.length * 100) + '%';
+  }
+  function colecao() {
+    let html = '';
+    if (est.como === 'quadro') {
+      html = `<div class="quadro" style="--cols:3">${Object.entries(COLS).map(([c, n]) => { const ds = D.filter((d) => d.sit === c).sort((a, b) => a.min - b.min);
+        return `<div class="coluna" data-col="${c}"><div class="coluna-t">${n}<span class="n">${ds.length}</span></div>${ds.map((d, i) => `
+          <div class="cc" draggable="true" tabindex="0" data-d="${d.id}" style="animation-delay:${i * 40}ms"><div class="cc-topo">${secChip(d.sec)}</div><h4 style="font-size:14px">${esc(d.titulo)}</h4><div class="cc-topo">${resp(d)}<span class="dir">${cd(d)}</span></div></div>`).join('')}</div>`; }).join('')}</div>`;
+    } else if (est.como === 'secretaria') {
+      html = `<div class="lst">${Object.keys(SECS).map((s) => { const ds = D.filter((d) => d.sec === s); const f = ds.filter((d) => d.sit === 'feita').length;
+        return `<div class="lst-g"><span class="sec-chip" style="background:${SECS[s][2]}"><span class="q">${ic(SECS[s][1], 'xs')}</span>${SECS[s][0]}</span><span class="mono">${f} de ${ds.length} feitas</span><div class="prog" style="flex:1;max-width:160px;height:6px"><i style="background:var(--tinta)" data-w="${f / ds.length * 100}"></i></div></div>
+        ${ds.map((d, i) => `<button class="lst-i" type="button" data-d="${d.id}" style="animation-delay:${i * 30}ms">${resp(d)}<div style="min-width:0"><b style="${d.sit === 'feita' ? 'text-decoration:line-through;opacity:.55' : ''}">${esc(d.titulo)}</b><small>${d.resp ? PESSOAS[d.resp][0] : 'sem responsável'} · ${COLS[d.sit].toLowerCase()}</small></div><div class="dir">${cd(d)}${ic('direita', 's')}</div></button>`).join('')}`; }).join('')}</div>`;
+    } else {
+      const [c, dr] = est.ord, th = (k, n) => `<th data-ord="${k}"${c === k ? ` aria-sort="${dr > 0 ? 'ascending' : 'descending'}"` : ''}>${n} ${ic('baixo', 'xs')}</th>`;
+      html = `<div class="tbl-caixa"><table class="tbl"><thead><tr>${th('titulo', 'Demanda')}${th('sec', 'Secretaria')}${th('resp', 'Responsável')}${th('sit', 'Situação')}${th('min', 'Prazo')}</tr></thead><tbody>
+        ${V2.ordenar(D.map((d) => ({ ...d, resp: d.resp || 'zz' })), c, dr).map((d) => { const o = D.find((x) => x.id === d.id); return `<tr data-d="${d.id}"><td class="t"><b>${esc(d.titulo)}</b></td><td>${secChip(d.sec)}</td><td><span style="display:inline-flex;align-items:center;gap:8px">${resp(o)}${o.resp ? PESSOAS[o.resp][0] : '<span class="mono">ninguém ainda</span>'}</span></td><td><span class="sit ${d.sit === 'feita' ? 'ok' : d.sit === 'andando' ? 'andando' : 'feito'}"><i></i>${COLS[d.sit]}</span></td><td>${cd(o)}</td></tr>`; }).join('')}</tbody></table></div>`;
+    }
+    $('#colecao').innerHTML = `<div class="vista-col">${html}</div>`;
+    requestAnimationFrame(() => setTimeout(() => $$('#colecao .prog i').forEach((b) => { b.style.width = b.dataset.w + '%'; }), 50));
+    contar();
+  }
+  V2.segmentado($('#seg-como'), (b) => { est.como = b.dataset.c; colecao(); });
+  $('#colecao').addEventListener('click', (e) => {
+    const th = e.target.closest('th[data-ord]'); if (th) { est.ord = [th.dataset.ord, est.ord[0] === th.dataset.ord ? -est.ord[1] : 1]; colecao(); return; }
+    const it = e.target.closest('[data-d]'); if (it) abrir(it.dataset.d);
+  });
+  // arrastar no quadro
+  let arr = null;
+  $('#colecao').addEventListener('dragstart', (e) => { const c = e.target.closest('.cc[draggable]'); if (!c) return; arr = c.dataset.d; c.classList.add('arrastando'); });
+  $('#colecao').addEventListener('dragend', () => { $$('.arrastando, .coluna.sobre').forEach((x) => x.classList.remove('arrastando', 'sobre')); });
+  $('#colecao').addEventListener('dragover', (e) => { const col = e.target.closest('.coluna'); if (!col || !arr) return; e.preventDefault(); $$('.coluna').forEach((x) => x.classList.toggle('sobre', x === col)); });
+  $('#colecao').addEventListener('drop', (e) => { const col = e.target.closest('.coluna'); if (!col || !arr) return; e.preventDefault(); const d = D.find((x) => x.id === arr), antes = d.sit; d.sit = col.dataset.col; arr = null; colecao(); registrar('check', `<b>${esc(d.titulo)}</b> · ${COLS[d.sit].toLowerCase()}`); V2.aviso(`${d.titulo}: ${COLS[d.sit].toLowerCase()}`, () => { d.sit = antes; colecao(); }); });
+
+  function abrir(id) {
+    const d = D.find((x) => x.id === id);
+    folha.abrir(`<div class="folha-cab"><button class="btn-circ p fechar" type="button" aria-label="Fechar">${ic('x', 's')}</button>${secChip(d.sec)}<h3>${esc(d.titulo)}</h3><div class="sub">passada pela sala às 10h${String(8 + +d.id.slice(1) * 4).padStart(2, '0')}</div></div>
+      <div class="folha-corpo">
+        <div style="display:flex;align-items:center;gap:10px">${cd(d)}<span class="sit ${d.sit === 'feita' ? 'ok' : d.sit === 'andando' ? 'andando' : 'feito'}"><i></i>${COLS[d.sit]}</span></div>
+        <table class="kv"><tr><td>Responsável</td><td>${d.resp ? PESSOAS[d.resp][0] : 'ninguém ainda'}</td></tr><tr><td>Secretaria</td><td>${SECS[d.sec][0]}</td></tr><tr><td>Última notícia</td><td>${d.sit === 'afazer' ? '–' : 'há 12 min'}</td></tr></table>
+        ${d.sit === 'andando' ? '<div class="questao"><b>Notícia do campo</b><div class="r">"Equipe no local, 3 de 8 famílias já saíram. Falta caminhão para os móveis." · 10h41</div></div>' : ''}
+        ${!d.resp ? '<div class="balao-maia"><span class="maia-orbe" style="width:32px;height:32px">' + ic('maia', 's') + '</span><div><p>Sem responsável. <b>Jorge Batista</b> está livre e a 1,2 km.</p><div class="acoes"><button class="btn btn-maia" type="button">Passar a Jorge</button></div></div></div>' : ''}
+      </div>
+      <div class="folha-pe"><button class="btn btn-leve p" type="button">Cobrar</button><button class="btn btn-tinta p" type="button">${d.sit === 'feita' ? 'Reabrir' : 'Marcar como feita'}</button></div>`);
+  }
+
+  /* questões */
+  const Q = [
+    ['Quantas famílias ainda estão na área de risco?', 'defesa', 'Ainda 54 famílias. 23 aceitaram ir para o abrigo; 31 ficaram com parentes.', null],
+    ['A ponte do canal aguenta mais 80 mm?', 'infra', null, 20],
+    ['Tem vaga no abrigo para 60 pessoas?', 'social', null, 45],
+  ];
+  $('#questoes').innerHTML = Q.map(([p, s, r, min]) => `<div class="questao">${secChip(s)}<b>${p}</b>${r ? `<div class="r">${r}</div>` : `<div class="pend">${ic('relogio', 'xs')}sem resposta · vence em ${min} min<button class="btn btn-leve p" type="button" style="height:30px;margin-left:auto">Cobrar</button></div>`}</div>`).join('');
+
+  /* mapa */
+  const cid = V2.cidade({ W: 420, H: 320, semente: 7 });
+  const svg = $('#mapa');
+  cid.bairros.forEach((b) => { const risco = ['3,3', '2,3', '4,3'].includes(b.id); svg.appendChild(V2.el('path', { d: b.d, fill: risco ? '#fbd3c4' : '#eceef3', stroke: '#fff', 'stroke-width': 2.5 })); if (risco) svg.appendChild(V2.el('path', { d: b.d, fill: 'url(#hach-tensa)' })); });
+  [['3,3', 0], ['2,3', 1], ['4,3', 2]].forEach(([id, k]) => { const b = cid.porId(id); const g = V2.el('g'); g.innerHTML = `<circle cx="${b.cx + k * 6}" cy="${b.cy}" r="9" fill="#14161c"/><text x="${b.cx + k * 6}" y="${b.cy + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Plus Jakarta Sans">${k + 1}</text>`; svg.appendChild(g); });
+  const abrigo = cid.porId('2,2'); svg.insertAdjacentHTML('beforeend', `<g><circle cx="${abrigo.cx}" cy="${abrigo.cy}" r="11" fill="#fff" stroke="#2fbf94" stroke-width="3"/><text x="${abrigo.cx}" y="${abrigo.cy + 25}" text-anchor="middle" font-size="9" font-weight="600" fill="#14161c" font-family="Plus Jakarta Sans">abrigo</text></g>`);
+
+  /* registro ao vivo */
+  const FEED = [['chuva', '<b>INMET</b> confirma 84 mm até as 17h', 'agora'], ['check', '<b>UBS Porto Dourado</b> aberta até 22h', '10h52'], ['pessoa', '<b>Ana Lima</b> entrou na sala', '10h48'], ['alerta', '<b>Ponte do canal</b>: questão para a Infraestrutura', '10h40'], ['equipe', '<b>Jorge Batista</b> chegou ao Porto Dourado', '10h31']];
+  function registrar(i, txt, h = 'agora') { const li = document.createElement('li'); li.innerHTML = `<span class="q">${ic(i, 'xs')}</span><span>${txt}</span><span class="mono">${h}</span>`; $('#feed').prepend(li); while ($('#feed').children.length > 6) $('#feed').lastChild.remove(); }
+  FEED.slice().reverse().forEach(([i, t, h]) => registrar(i, t, h));
+  const NOVOS = [['equipe', '<b>Limpeza</b> mandou mais 1 equipe ao Beira-Rio'], ['chuva', '<b>Radar</b>: núcleo de chuva a 30 km'], ['check', '<b>8 famílias</b> chegaram ao abrigo']];
+  let k = 0; setInterval(() => { if (k < NOVOS.length) registrar(...NOVOS[k++]); }, 9000);
+
+  /* relógio */
+  let s = 2 * 3600 + 14 * 60 + 8;
+  setInterval(() => { s++; $('#relogio').textContent = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':'); }, 1000);
+
+  $$('.pl [data-n]').forEach((b) => V2.contar(b, +b.dataset.n, { ms: 800 }));
+  colecao();
+})();
+</script>
+</body>
+</html>

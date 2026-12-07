@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas v2 · Telas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.capa { position: relative; z-index: 1; max-width: 1200px; margin: 40px auto 0; }
+.capa h1 { font-size: clamp(36px, 5vw, 64px); font-weight: 600; letter-spacing: -0.045em; line-height: 1; margin: 14px 0 12px; max-width: 16ch; }
+.capa p { font-size: 17px; color: var(--tinta-2); max-width: 60ch; line-height: 1.55; margin: 0; }
+.telas { position: relative; z-index: 1; max-width: 1200px; margin: 36px auto 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.tl { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 230px; padding: 22px; border-radius: 30px; color: var(--tinta); text-decoration: none; transition: transform var(--t-media) var(--e-sai), box-shadow var(--t-media); }
+.tl:hover { transform: translateY(-4px); box-shadow: var(--sombra-3); }
+.tl .q { width: 52px; height: 52px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+.tl h2 { margin: auto 0 0; font-size: 24px; font-weight: 600; letter-spacing: -0.03em; }
+.tl p { margin: 0; font-size: 14px; line-height: 1.5; opacity: .8; padding-right: 50px; }
+.tl .ir { position: absolute; right: -2px; bottom: -2px; width: 56px; height: 56px; border-radius: 50%; background: var(--tinta); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 9px #eef0f4; transition: transform var(--t-media) var(--e-mola); }
+.tl:hover .ir { transform: rotate(-45deg); }
+.tl.grande { grid-row: span 2; background: var(--tinta); color: #fff; }
+.tl.grande .q { background: rgba(255,255,255,.12); color: #fff; }
+.tl.grande .ir { background: #fff; color: var(--tinta); }
+@media (max-width: 900px) { .telas { grid-template-columns: 1fr; } .tl.grande { grid-row: auto; } }
+</style>
+</head>
+<body>
+<main class="palco">
+  <div class="palco-bolhas" aria-hidden="true"><span></span><span></span></div>
+  <div class="capa">
+    <img src="../../../identidade-visual/logo/svg/horizontal-claro.svg" alt="Golden Atlas" style="height:40px">
+    <h1>A identidade v2 nas telas que mais importam.</h1>
+    <p>Sete telas do painel redesenhadas com a v2, mais o Início. São protótipos que funcionam: dá para filtrar, arrastar, comparar e trocar o clima da cidade no alto de cada uma.</p>
+  </div>
+  <div class="telas">
+    <a class="tl grande entra" style="--i:0" href="mapa.html"><span class="q"><svg class="ic" aria-hidden="true"><use href="#i-mapa"/></svg></span><h2>Mapa, filtros e camadas</h2><p>Painel escuro com filtros e camadas por grupo, filtros ativos sobre o mapa, cartões do que está na tela e a ficha ao lado. Agora, +6 h e +24 h.</p><span class="ir"><svg class="ic s" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+    <a class="tl entra" style="--i:1;background:var(--lavanda)" href="linha-do-tempo.html"><span class="q"><svg class="ic" aria-hidden="true"><use href="#i-relogio"/></svg></span><h2>Linha do tempo</h2><p>Dois períodos, antes e agora, e uma cortina que se arrasta entre os dois mapas.</p><span class="ir"><svg class="ic s" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+    <a class="tl entra" style="--i:2;background:var(--ceu)" href="cruzamento.html"><span class="q"><svg class="ic" aria-hidden="true"><use href="#i-cruzar"/></svg></span><h2>Cruzamento de dados</h2><p>Dois indicadores, cada bairro um ponto, quatro grupos e a frase do que isso quer dizer.</p><span class="ir"><svg class="ic s" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+    <a class="tl entra" style="--i:3;background:var(--pessego)" href="personalizacao.html"><span class="q"><svg class="ic" aria-hidden="true"><use href="#i-paleta"/></svg></span><h2>Personalização</h2><p>Modelos, cor da Prefeitura, letra, assistente e o jeito de usar, com prévia ao vivo.</p><span class="ir"><svg class="ic s" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+    <a class="tl entra" style="--i:4;background:var(--menta)" href="../identidade-v2.html"><span class="q"><svg class="ic" aria-hidden="true"><use href="#i-casa"/></svg></span><h2>Início</h2><p>O clima da cidade, o Pulso e as próximas 48 horas.</p><span class="ir"><svg class="ic s" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+    <a class="tl entra" style="--i:5;background:var(--lima)" href="plano.html"><span class="q"><svg class="ic" aria-hidden="true"><use href="#i-alvo"/></svg></span><h2>Plano de governo</h2><p>Eixos com anel, placar que filtra e os compromissos em cartões, lista ou tabela.</p><span class="ir"><svg class="ic s" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+    <a class="tl entra" style="--i:6;background:#fde0de" href="alertas.html"><span class="q"><svg class="ic" aria-hidden="true"><use href="#i-sino"/></svg></span><h2>Central de alertas</h2><p>Tabela com ações em lote, cartões com o prazo em anel e o quadro das equipes.</p><span class="ir"><svg class="ic s" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+    <a class="tl entra" style="--i:7;background:var(--nevoa)" href="gabinete.html"><span class="q"><svg class="ic" aria-hidden="true"><use href="#i-escudo"/></svg></span><h2>Gabinete de crise</h2><p>Relógio da sala, demandas em quadro, questões, comunicado e registro ao vivo.</p><span class="ir"><svg class="ic s" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+  </div>
+  <p class="pe" style="max-width:1200px"><span>Protótipos de proposta · dados fictícios.</span><a href="../../../identidade-visual/aplicacao-v2.md">Análise</a><a href="../../../identidade-visual/manual-v2/index.html">Manual v2</a></p>
+</main>
+<script src="base.js"></script>
+<script>
+  try { document.documentElement.dataset.clima = localStorage.getItem('v2.clima') || 'tranquila'; } catch { /* sem armazenamento */ }
+  requestAnimationFrame(() => document.body.classList.add('entrou'));
+</script>
+</body>
+</html>

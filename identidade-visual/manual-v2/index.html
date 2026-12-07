@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manual Atlas v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Manual da identidade v2: pilha de pranchas 16:9 com modo de apresentação.
+   Medidas dentro da prancha em --u (1% da largura dela), para escalar inteira. */
+:root {
+  --tinta:#14161c; --tinta-2:#3b3f4a; --suave:#6b7080; --apagado:#a3a7b3; --linha:#e7e8ee;
+  --tela:#f4f5f9; --cartao:#ffffff; --moldura:#fbfbfd;
+  --pessego:#fde8d6; --ceu:#dbe7ff; --lavanda:#e6e2fb; --menta:#d7f3ea; --lima:#e8f8bd; --nevoa:#eceef3;
+  --c-tranquila:#2fbf94; --c-tranquila-s:#d7f3ea; --c-tranquila-t:#167a5c;
+  --c-normal:#5b7cfa; --c-normal-s:#dde5ff; --c-normal-t:#4a68e8;
+  --c-tensa:#f2643f; --c-tensa-s:#fde2d8; --c-tensa-t:#c94a28;
+  --maia:#7050f5; --maia-s:#ebe6ff;
+  --g-alta:#e5484d; --g-media:#f5923e; --g-baixa:#f2c94c;
+  --tita:#0f4c5c; --chama:#f36f21;
+  --e-sai:cubic-bezier(.16,1,.3,1); --e-mola:cubic-bezier(.34,1.56,.64,1);
+  --f-ui:'Plus Jakarta Sans', system-ui, 'Segoe UI', sans-serif;
+  --f-mono:'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; }
+body { font-family:var(--f-ui); color:var(--tinta); -webkit-font-smoothing:antialiased;
+  background: radial-gradient(60% 50% at 10% 0%, #dcf2ea 0%, transparent 70%), radial-gradient(50% 50% at 100% 30%, #e2e6fa 0%, transparent 70%), #eef0f4; background-attachment:fixed; }
+img { display:block; max-width:100%; }
+svg { display:block; }
+
+/* ---------- barra da página ---------- */
+.barra { position:sticky; top:0; z-index:10; backdrop-filter:blur(16px); background:rgba(251,251,253,.78); border-bottom:1px solid rgba(20,22,28,.06); }
+.barra .in { max-width:1240px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+.barra .nome { display:flex; align-items:center; gap:12px; margin-right:auto; }
+.barra .nome img { height:26px; width:auto; }
+.barra .nome span { font-size:13px; color:var(--suave); }
+.barra nav { display:flex; gap:6px; flex-wrap:wrap; }
+.barra nav a { font-size:12px; font-weight:600; color:var(--tinta); text-decoration:none; padding:7px 12px; border-radius:999px; background:#fff; border:1px solid var(--linha); transition:transform .16s var(--e-mola), box-shadow .3s; }
+.barra nav a:hover { transform:translateY(-1px); box-shadow:0 6px 16px -8px rgba(20,22,28,.3); }
+.barra nav a:focus-visible, .barra button:focus-visible { outline:3px solid var(--c-normal); outline-offset:2px; }
+.barra button { display:inline-flex; align-items:center; gap:10px; height:42px; padding:0 6px 0 18px; border-radius:999px; border:0; background:var(--tinta); color:#fff; font:600 13px var(--f-ui); cursor:pointer; transition:transform .16s var(--e-mola); }
+.barra button:active { transform:scale(.96); }
+.barra button i { width:30px; height:30px; border-radius:50%; background:#fff; color:var(--tinta); display:grid; place-items:center; font-style:normal; font-size:12px; }
+
+.pranchas { max-width:1240px; margin:0 auto; padding:28px 20px 80px; display:grid; gap:28px; }
+.legenda-pg { margin:0; font-size:14px; color:var(--tinta-2); max-width:72ch; line-height:1.55; }
+
+/* ---------- prancha ---------- */
+.slide { --u:1cqw; container-type:inline-size; position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; border-radius:calc(2.2 * var(--u));
+  box-shadow:0 30px 60px -30px rgba(20,22,28,.35), 0 2px 6px rgba(20,22,28,.05); background:#fff; opacity:0; transform:translateY(24px) scale(.985); transition:opacity .8s var(--e-sai), transform .8s var(--e-sai); }
+.slide.vista { opacity:1; transform:none; }
+.slide > .in { position:absolute; inset:0; padding:calc(4.4 * var(--u)); display:grid; grid-template-rows:auto 1fr; gap:calc(2.2 * var(--u)); z-index:2; min-height:0; }
+.corpo { min-height:0; min-width:0; }
+.cabeco { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.tag { display:inline-flex; align-items:center; gap:calc(.6 * var(--u)); font:500 calc(.82 * var(--u))/1 var(--f-mono); letter-spacing:.04em; padding:calc(.6 * var(--u)) calc(1 * var(--u)); border-radius:999px; background:rgba(20,22,28,.06); text-transform:uppercase; }
+.tag i { width:calc(.6 * var(--u)); height:calc(.6 * var(--u)); border-radius:50%; background:currentColor; }
+.pg { font:500 calc(.82 * var(--u)) var(--f-mono); opacity:.55; }
+.h1 { font-weight:600; font-size:calc(5.4 * var(--u)); line-height:1; letter-spacing:-.045em; margin:0; text-wrap:balance; }
+.h2 { font-weight:600; font-size:calc(3.1 * var(--u)); line-height:1.06; letter-spacing:-.035em; margin:0; text-wrap:balance; }
+.h3 { font-weight:600; font-size:calc(1.45 * var(--u)); line-height:1.25; letter-spacing:-.015em; margin:0; }
+.p { font-size:calc(1.28 * var(--u)); line-height:1.55; margin:0; color:inherit; opacity:.86; max-width:62ch; }
+.pq { font-size:calc(1.05 * var(--u)); line-height:1.5; margin:0; opacity:.78; }
+.mono { font:400 calc(.86 * var(--u))/1.4 var(--f-mono); }
+.num { font-variant-numeric:tabular-nums; letter-spacing:-.04em; font-weight:500; }
+.pilha { display:grid; gap:calc(1.2 * var(--u)); align-content:start; min-width:0; }
+.g2 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:calc(2 * var(--u)); height:100%; min-height:0; }
+.g3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:calc(1.6 * var(--u)); min-height:0; }
+.g4 { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:calc(1.4 * var(--u)); min-height:0; }
+.g5-7 { display:grid; grid-template-columns:5fr 7fr; gap:calc(2.4 * var(--u)); height:100%; min-height:0; }
+.bloco { background:#fff; border-radius:calc(1.8 * var(--u)); padding:calc(1.6 * var(--u)); min-width:0; box-shadow:0 1px 2px rgba(20,22,28,.04), 0 8px 24px -12px rgba(20,22,28,.12); }
+.bloco.liso { box-shadow:none; background:var(--tela); }
+.lista { margin:0; padding:0; list-style:none; display:grid; gap:calc(.9 * var(--u)); }
+.lista li { display:grid; grid-template-columns:calc(2.4 * var(--u)) 1fr; gap:calc(.8 * var(--u)); font-size:calc(1.1 * var(--u)); line-height:1.45; }
+.lista li b { font-weight:600; }
+.lista .n { width:calc(2.4 * var(--u)); height:calc(2.4 * var(--u)); border-radius:50%; background:var(--tinta); color:#fff; display:grid; place-items:center; font:500 calc(.85 * var(--u)) var(--f-mono); }
+
+/* fundos */
+.bg-palco { background:radial-gradient(55% 70% at 8% 10%, #d6f1e8 0%, transparent 70%), radial-gradient(55% 70% at 95% 90%, #e0e8fb 0%, transparent 70%), linear-gradient(180deg,#f3f4f8,#eceef4); }
+.bg-palco-tensa { background:radial-gradient(55% 70% at 8% 10%, #fde1d5 0%, transparent 70%), radial-gradient(55% 70% at 95% 90%, #f4dbe6 0%, transparent 70%), linear-gradient(180deg,#f7f3f2,#f0ecef); }
+.bg-tinta { background:var(--tinta); color:#fff; }
+.bg-tinta .tag { background:rgba(255,255,255,.1); }
+.bg-tela { background:var(--tela); }
+.bg-branco { background:#fff; }
+.bg-menta { background:var(--menta); } .bg-lavanda { background:var(--lavanda); } .bg-pessego { background:var(--pessego); } .bg-ceu { background:var(--ceu); } .bg-lima { background:var(--lima); }
+.curvas { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+.curvas path { fill:none; stroke:#fff; stroke-width:1.3; opacity:.8; stroke-dasharray:2400; stroke-dashoffset:2400; }
+.vista .curvas path { animation:desenha 3s var(--e-sai) forwards; }
+.vista .curvas path:nth-child(2) { animation-delay:.2s; } .vista .curvas path:nth-child(3) { animation-delay:.4s; } .vista .curvas path:nth-child(4) { animation-delay:.6s; }
+.bg-tinta .curvas path { stroke:rgba(255,255,255,.14); }
+@keyframes desenha { to { stroke-dashoffset:0; } }
+.bolhas { position:absolute; inset:-10%; z-index:0; pointer-events:none; }
+.bolhas span { position:absolute; border-radius:50%; filter:blur(calc(4 * var(--u))); opacity:.6; animation:deriva 26s ease-in-out infinite alternate; }
+@keyframes deriva { 0% { transform:translate(0,0) scale(1); } 50% { transform:translate(5%,-4%) scale(1.08); } 100% { transform:translate(-4%,3%) scale(.95); } }
+
+/* divisória */
+.divisoria .in { grid-template-rows:auto 1fr auto; }
+.divisoria .numero { font-weight:300; font-size:calc(22 * var(--u)); line-height:.8; letter-spacing:-.06em; align-self:end; }
+.divisoria .titulo { display:flex; align-items:end; justify-content:space-between; gap:calc(2 * var(--u)); }
+.divisoria .titulo .pq { max-width:40ch; }
+
+/* sumário */
+.sumario { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:calc(.4 * var(--u)) calc(2 * var(--u)); }
+.sumario a { display:flex; align-items:center; gap:calc(1 * var(--u)); padding:calc(.7 * var(--u)) 0; border-bottom:1px solid var(--linha); color:inherit; text-decoration:none; font-size:calc(1.15 * var(--u)); font-weight:500; }
+.sumario a span { font:500 calc(.82 * var(--u)) var(--f-mono); color:var(--suave); width:calc(2.4 * var(--u)); }
+.sumario a:hover { color:var(--c-normal-t); }
+
+/* amostra de cor */
+.cor { border-radius:calc(1.6 * var(--u)); overflow:hidden; background:#fff; border:1px solid var(--linha); display:flex; flex-direction:column; min-width:0; }
+.cor .c { flex:1; min-height:calc(6 * var(--u)); position:relative; }
+.cor .c em { position:absolute; right:calc(.8 * var(--u)); top:calc(.8 * var(--u)); font:500 calc(.75 * var(--u)) var(--f-mono); font-style:normal; padding:calc(.3 * var(--u)) calc(.6 * var(--u)); border-radius:999px; background:rgba(255,255,255,.75); color:var(--tinta); }
+.cor .t { padding:calc(.9 * var(--u)) calc(1 * var(--u)); }
+.cor b { display:block; font-size:calc(1.05 * var(--u)); font-weight:600; }
+.cor span { font:400 calc(.78 * var(--u)) var(--f-mono); color:var(--suave); display:block; margin-top:2px; }
+.proporcao { display:flex; height:calc(3.4 * var(--u)); border-radius:999px; overflow:hidden; border:1px solid var(--linha); }
+.proporcao div { display:flex; align-items:center; padding:0 calc(1 * var(--u)); font:500 calc(.78 * var(--u)) var(--f-mono); white-space:nowrap; overflow:hidden; }
+
+/* tabela */
+.tab { width:100%; border-collapse:collapse; font-size:calc(1.02 * var(--u)); }
+.tab th { text-align:left; font-weight:600; font-size:calc(.85 * var(--u)); color:var(--suave); padding:calc(.7 * var(--u)) calc(.8 * var(--u)); border-bottom:1px solid var(--linha); }
+.tab td { padding:calc(.75 * var(--u)) calc(.8 * var(--u)); border-bottom:1px solid var(--linha); vertical-align:middle; line-height:1.4; }
+.tab tr:last-child td { border-bottom:0; }
+.tab td:first-child { font-weight:600; }
+.amostra-par { display:inline-flex; align-items:center; justify-content:center; min-width:calc(5 * var(--u)); padding:calc(.4 * var(--u)) calc(.8 * var(--u)); border-radius:999px; font-weight:600; font-size:calc(.95 * var(--u)); }
+.ok, .nao { display:inline-flex; align-items:center; gap:calc(.4 * var(--u)); font:500 calc(.8 * var(--u)) var(--f-mono); padding:calc(.3 * var(--u)) calc(.7 * var(--u)); border-radius:999px; }
+.ok { background:var(--menta); color:#0d4a39; } .nao { background:var(--pessego); color:#7a2810; }
+
+/* componentes (em --u) */
+.btn { display:inline-flex; align-items:center; gap:calc(.8 * var(--u)); height:calc(3.8 * var(--u)); padding:0 calc(.6 * var(--u)) 0 calc(1.7 * var(--u)); border-radius:999px; border:0; font:600 calc(1.08 * var(--u)) var(--f-ui); cursor:pointer; white-space:nowrap; transition:transform .16s var(--e-mola); }
+.btn:active { transform:scale(.96); }
+.btn-tinta { background:var(--tinta); color:#fff; box-shadow:0 calc(.6 * var(--u)) calc(1.6 * var(--u)) calc(-.6 * var(--u)) rgba(20,22,28,.5); }
+.btn-tinta .seta { width:calc(2.7 * var(--u)); height:calc(2.7 * var(--u)); border-radius:50%; background:#fff; color:var(--tinta); display:grid; place-items:center; transition:transform .32s var(--e-mola); }
+.btn-tinta:hover .seta { transform:rotate(-45deg); }
+.btn-leve { background:#fff; border:1px solid var(--linha); padding:0 calc(1.7 * var(--u)); color:var(--tinta); }
+.btn-maia { background:var(--maia); color:#fff; height:calc(2.6 * var(--u)); padding:0 calc(1.2 * var(--u)); font-size:calc(.98 * var(--u)); }
+.circ { width:calc(3.6 * var(--u)); height:calc(3.6 * var(--u)); border-radius:50%; border:1px solid var(--linha); background:#fff; display:grid; place-items:center; color:var(--tinta); transition:transform .16s var(--e-mola); }
+.circ:hover { transform:translateY(-2px); }
+.circ.escuro { background:var(--tinta); color:#fff; border:0; }
+.quando { font:500 calc(.85 * var(--u)) var(--f-mono); padding:calc(.4 * var(--u)) calc(.8 * var(--u)); border-radius:999px; background:var(--tinta); color:#fff; white-space:nowrap; }
+.tend { display:inline-flex; align-items:center; gap:4px; padding:calc(.35 * var(--u)) calc(.8 * var(--u)); border-radius:999px; font-size:calc(.95 * var(--u)); font-weight:600; background:var(--menta); color:#0d4a39; }
+.tend.ruim { background:var(--pessego); color:#7a2810; }
+.busca { display:flex; align-items:center; gap:calc(.8 * var(--u)); height:calc(3.8 * var(--u)); padding:0 calc(.6 * var(--u)) 0 calc(1.4 * var(--u)); border-radius:999px; background:#fff; border:1px solid var(--linha); color:var(--suave); font-size:calc(1.05 * var(--u)); }
+.busca kbd { margin-left:auto; font:400 calc(.8 * var(--u)) var(--f-mono); padding:calc(.4 * var(--u)) calc(.8 * var(--u)); border-radius:999px; background:var(--tela); }
+.seg { display:inline-flex; padding:calc(.3 * var(--u)); gap:2px; border-radius:999px; background:#fff; border:1px solid var(--linha); }
+.seg span { padding:calc(.6 * var(--u)) calc(1.2 * var(--u)); border-radius:999px; font-size:calc(.98 * var(--u)); font-weight:600; color:var(--suave); display:inline-flex; align-items:center; gap:calc(.5 * var(--u)); }
+.seg span.on { background:var(--tinta); color:#fff; }
+.seg span i { width:calc(.6 * var(--u)); height:calc(.6 * var(--u)); border-radius:50%; }
+.ic { width:calc(1.5 * var(--u)); height:calc(1.5 * var(--u)); fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+
+/* placa de número */
+.placa { position:relative; border-radius:calc(2 * var(--u)); padding:calc(1.4 * var(--u)); min-height:calc(13 * var(--u)); display:flex; flex-direction:column; transition:transform .3s var(--e-sai); }
+.placa h4 { margin:0; font-size:calc(1.05 * var(--u)); font-weight:600; }
+.placa .det { font-size:calc(.88 * var(--u)); opacity:.6; margin-top:2px; }
+.placa .v { margin-top:auto; font-size:calc(3 * var(--u)); line-height:1; }
+.placa .v small { font-size:calc(1.1 * var(--u)); opacity:.55; letter-spacing:0; }
+.placa .comp { align-self:flex-start; margin-top:calc(.6 * var(--u)); font-size:calc(.85 * var(--u)); font-weight:600; padding:calc(.3 * var(--u)) calc(.6 * var(--u)); border-radius:999px; background:rgba(255,255,255,.65); }
+.placa .ir { position:absolute; right:-2px; bottom:-2px; width:calc(3.9 * var(--u)); height:calc(3.9 * var(--u)); border-radius:50%; background:var(--tinta); color:#fff; display:grid; place-items:center; box-shadow:0 0 0 calc(.6 * var(--u)) var(--anel, #fff); transition:transform .32s var(--e-mola); }
+.placa:hover .ir { transform:rotate(-45deg) scale(1.06); }
+
+/* anotação */
+.anota { position:absolute; display:flex; align-items:center; gap:calc(.5 * var(--u)); font:500 calc(.8 * var(--u)) var(--f-mono); color:var(--tinta-2); white-space:nowrap; }
+.anota::before { content:''; width:calc(3 * var(--u)); height:1px; background:var(--tinta); }
+.anota.esq::before { order:2; }
+.anota b { width:calc(1.7 * var(--u)); height:calc(1.7 * var(--u)); border-radius:50%; background:var(--tinta); color:#fff; display:grid; place-items:center; font-weight:500; font-size:calc(.75 * var(--u)); }
+
+/* medidor */
+.medidor { position:relative; }
+.medidor svg { width:100%; height:auto; overflow:visible; }
+.medidor rect { transition:fill .5s var(--e-sai); }
+.medidor .meio { position:absolute; left:0; right:0; bottom:0; text-align:center; }
+.medidor .meio .num { font-size:calc(5 * var(--u)); line-height:1; }
+
+/* respira */
+.respira { animation:respira 6s ease-in-out infinite; }
+@keyframes respira { 0%,100% { transform:scale(.88); opacity:.6; } 50% { transform:scale(1.1); opacity:1; } }
+
+/* hachura em CSS */
+.hach { background:repeating-linear-gradient(45deg, var(--h, var(--c-tranquila)) 0 calc(.25 * var(--u)), transparent calc(.25 * var(--u)) calc(.55 * var(--u))); border:1.5px solid var(--h, var(--c-tranquila)); }
+
+/* demonstrações de movimento */
+.demo-mv { height:calc(9 * var(--u)); border-radius:calc(1.4 * var(--u)); background:var(--tela); display:grid; place-items:center; position:relative; overflow:hidden; }
+.demo-mv .bola { width:calc(2.4 * var(--u)); height:calc(2.4 * var(--u)); border-radius:50%; background:var(--tinta); }
+.vista .demo-mv.sai .bola { animation:vai 2.4s var(--e-sai) infinite; }
+.vista .demo-mv.mola .bola { animation:vai 2.4s var(--e-mola) infinite; }
+@keyframes vai { 0%,15% { transform:translateX(calc(-6 * var(--u))); } 55%,100% { transform:translateX(calc(6 * var(--u))); } }
+.ritmo { display:flex; align-items:center; gap:calc(1 * var(--u)); }
+.ritmo i { width:calc(2.2 * var(--u)); height:calc(2.2 * var(--u)); border-radius:50%; }
+.ritmo i.r8 { animation:respira 8s ease-in-out infinite; } .ritmo i.r5 { animation:respira 5.5s ease-in-out infinite; } .ritmo i.r3 { animation:respira 3.2s ease-in-out infinite; }
+
+/* tela ao vivo (iframe do protótipo) */
+.tela-viva { position:relative; width:100%; height:100%; border-radius:calc(1.6 * var(--u)); overflow:hidden; background:var(--tela); box-shadow:0 20px 50px -24px rgba(20,22,28,.4); }
+.tela-viva iframe { position:absolute; left:0; top:0; border:0; transform-origin:0 0; }
+.celular { position:relative; height:100%; aspect-ratio:9/19; margin:0 auto; border-radius:calc(3 * var(--u)); border:calc(.6 * var(--u)) solid var(--tinta); overflow:hidden; background:#fff; box-shadow:0 30px 60px -24px rgba(20,22,28,.45); }
+.celular iframe { position:absolute; left:0; top:0; border:0; transform-origin:0 0; }
+
+/* rodapé de capa */
+.assina { font:500 calc(.82 * var(--u)) var(--f-mono); opacity:.6; }
+
+/* ---------- celular ---------- */
+@media (max-width:760px) {
+  .barra { position:static; }
+  .barra nav { display:none; }
+  .slide { --u:7.4px; aspect-ratio:auto; }
+  .slide > .in { position:relative; padding:22px; gap:18px; }
+  .slide .h1 { font-size:36px; } .slide .h2 { font-size:26px; } .slide .h3 { font-size:17px; }
+  .slide .p { font-size:15px; } .slide .pq { font-size:13.5px; } .slide .mono { font-size:11px; } .tag { font-size:10px; }
+  .lista li { font-size:14px; }
+  .tab { font-size:12.5px; } .tab th { font-size:11px; }
+  .g2, .g3, .g4, .g5-7 { grid-template-columns:minmax(0,1fr) !important; height:auto; }
+  .divisoria .numero { font-size:120px; }
+  .divisoria .in { min-height:420px; }
+  .capa .in { min-height:560px; }
+  .sumario { grid-template-columns:1fr; } .sumario a { font-size:15px; }
+  .so-largo { display:none !important; }
+  .tela-viva { height:360px; }
+  .celular { height:520px; }
+  .anota { display:none; }
+  .cor b { font-size:14px; } .cor span { font-size:11px; }
+  .placa h4 { font-size:14px; } .placa .v { font-size:30px; }
+}
+
+/* ---------- apresentação ---------- */
+.apresentando { overflow:hidden; }
+.apresentando .barra, .apresentando .legenda-pg { display:none; }
+.apresentando .pranchas { position:fixed; inset:0; z-index:20; background:#0b0c10; max-width:none; padding:0; display:block; }
+.apresentando .slide { display:none; }
+.apresentando .slide.atual { display:block; position:absolute; inset:0; margin:auto; width:min(100vw, 177.78vh); height:min(56.25vw, 100vh); aspect-ratio:auto; border-radius:0; box-shadow:none; --u:1cqw; opacity:1; transform:none; }
+.apresentando .slide.atual > .in { position:absolute; padding:calc(4.4 * var(--u)); }
+.controle { display:none; }
+.apresentando .controle { display:flex; position:fixed; z-index:30; bottom:16px; right:16px; gap:6px; align-items:center; background:rgba(20,22,28,.8); backdrop-filter:blur(10px); color:#fff; border-radius:999px; padding:5px 6px 5px 14px; font:500 12px var(--f-mono); }
+.controle button { width:34px; height:34px; border-radius:50%; border:0; background:rgba(255,255,255,.14); color:#fff; cursor:pointer; font:600 14px var(--f-ui); }
+.controle button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation:none !important; transition:none !important; }
+  .slide { opacity:1; transform:none; }
+  .curvas path { stroke-dashoffset:0; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-seta" viewBox="0 0 24 24"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></symbol>
+    <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+    <symbol id="i-chuva" viewBox="0 0 24 24"><path d="M7 15a4 4 0 01-.5-8 5.5 5.5 0 0110.6 1A3.5 3.5 0 0117 15"/><path d="M9 18l-1 2M13 18l-1 2M17 18l-1 2"/></symbol>
+    <symbol id="i-casa" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-maia" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="12" cy="5.5" r="2.1"/><circle cx="17.6" cy="9" r="1.6"/><circle cx="6.6" cy="9.6" r="1.7"/><circle cx="12.6" cy="12.4" r="1.3"/><circle cx="16.8" cy="15.6" r="1.9"/><circle cx="8" cy="16.2" r="1.4"/><circle cx="12.4" cy="19" r="1.1"/></g></symbol>
+    <pattern id="hachura" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="6" fill="currentColor"/></pattern>
+  </defs>
+</svg>
+
+<header class="barra">
+  <div class="in">
+    <div class="nome"><img src="../logo/svg/horizontal-claro.svg" alt="Golden Atlas"><span>Manual da identidade v2 · dez 2026</span></div>
+    <nav id="indice" aria-label="Capítulos"></nav>
+    <button id="apresentar" type="button">Apresentar <i aria-hidden="true">▶</i></button>
+  </div>
+</header>
+
+<main class="pranchas" id="pranchas">
+<p class="legenda-pg">Manual da identidade v2 do Golden Atlas, proposta para aprovação. O logotipo não muda; muda tudo o que está em volta dele. Use <strong>Apresentar</strong> para ver em tela cheia: setas ou clique avançam, Esc sai.</p>
+
+<!-- ============ CAPA ============ -->
+<section class="slide bg-palco capa" data-cap="Capa">
+  <div class="bolhas" aria-hidden="true"><span style="width:45%;height:70%;left:2%;top:30%;background:#cdeee2"></span><span style="width:40%;height:60%;right:0;top:0;background:#dbe3fb;animation-delay:-9s"></span></div>
+  <svg class="curvas" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true"><path d="M-40 700 C240 580 380 760 660 640 S1100 460 1640 580"/><path d="M-40 770 C260 650 420 830 700 710 S1140 530 1640 650"/><path d="M-40 160 C220 240 460 60 760 150 S1260 280 1640 100"/><path d="M-40 100 C240 180 500 0 800 90 S1300 220 1640 40"/></svg>
+  <div class="in">
+    <div class="cabeco"><span class="tag"><i style="color:var(--c-tranquila)"></i>Manual da identidade · v2</span><span class="assina">Dezembro de 2026</span></div>
+    <div class="pilha" style="align-content:end; gap:calc(2 * var(--u))">
+      <img src="../logo/svg/horizontal-claro.svg" alt="Golden Atlas" style="width:calc(24 * var(--u))">
+      <h1 class="h1" style="font-size:calc(6.4 * var(--u)); max-width:14ch">Uma cidade que se sente, não só se lê.</h1>
+      <p class="p" style="max-width:52ch">Como o Atlas parece, se mexe e fala quando a cidade está calma, comum ou pedindo atenção.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SOBRE ============ -->
+<section class="slide bg-branco" data-cap="Sobre">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Sobre este manual</span><span class="pg"></span></div>
+    <div class="g2">
+      <div class="pilha">
+        <h2 class="h2">O mesmo Atlas, com outra presença</h2>
+        <p class="p">A v2 nasceu de um pedido simples: o painel tem de ser uma experiência, não uma parede de números. Ele precisa mostrar o que vem pela frente e deixar a prefeita sentir, ao entrar, se a cidade está tranquila ou pedindo atenção.</p>
+        <p class="p">O logotipo, o nome, a Maia e o significado das cores de gravidade continuam. Mudam a paleta da interface, as letras, as formas, o movimento e entram duas ideias novas: o <b>clima da cidade</b> e a <b>gramática da previsão</b>.</p>
+        <p class="pq">Protótipo vivo: <span class="mono">docs/propostas/identidade-v2.html</span>. Texto da proposta: <span class="mono">identidade-visual/proposta-v2.md</span>.</p>
+      </div>
+      <nav class="pilha" aria-labelledby="sum-t" style="align-content:center">
+        <span class="mono" id="sum-t" style="color:var(--suave)">NESTE MANUAL</span>
+        <ol class="sumario" id="sumario"></ol>
+      </nav>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 01 CONCEITO ============ -->
+<section class="slide bg-tinta divisoria" data-cap="Conceito" data-capitulo="01">
+  <svg class="curvas" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true"><path d="M-40 600 C240 480 380 660 660 540 S1100 360 1640 480"/><path d="M-40 680 C260 560 420 740 700 620 S1140 440 1640 560"/></svg>
+  <div class="in">
+    <div class="cabeco"><span class="tag">Capítulo</span><span class="pg"></span></div>
+    <div class="numero num">01</div>
+    <div class="titulo"><h2 class="h2" style="font-size:calc(4.2 * var(--u))">Conceito</h2><p class="pq">Três ideias que decidem cor, forma, movimento e texto.</p></div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Conceito">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Conceito</span><span class="pg"></span></div>
+    <div class="g3" style="height:100%">
+      <div class="bloco bg-menta" style="box-shadow:none;display:flex;flex-direction:column;gap:calc(1 * var(--u))"><span class="mono" style="opacity:.6">01 · CLIMA</span><h3 class="h2" style="font-size:calc(2.3 * var(--u));margin-top:auto">A cidade tem humor, e o painel também.</h3><p class="pq">O Pulso compara o agora com o comum do dia e da hora. Tranquila, normal ou tensa muda o palco, o ritmo, a primeira frase e a ordem dos blocos. Dia bom aparece como dia bom.</p></div>
+      <div class="bloco bg-lavanda" style="box-shadow:none;display:flex;flex-direction:column;gap:calc(1 * var(--u))"><span class="mono" style="opacity:.6">02 · VER ANTES</span><h3 class="h2" style="font-size:calc(2.3 * var(--u));margin-top:auto">O que vem vale mais que o que já foi.</h3><p class="pq">Toda curva tem passado e futuro. O previsto tem cara própria, a régua leva o mapa 48 h à frente e a Maia mostra o que vê chegando antes de virar alerta.</p></div>
+      <div class="bloco bg-pessego" style="box-shadow:none;display:flex;flex-direction:column;gap:calc(1 * var(--u))"><span class="mono" style="opacity:.6">03 · MOVIMENTO</span><h3 class="h2" style="font-size:calc(2.3 * var(--u));margin-top:auto">Tudo responde à mão e ao momento.</h3><p class="pq">A tela se monta ao abrir, os números contam, o mapa sobe bairro a bairro, as placas giram a seta. O ritmo vem do clima: largo no tranquilo, firme no tenso.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-palco" data-cap="Conceito">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Princípios</span><span class="pg"></span></div>
+    <div class="g5-7">
+      <div class="pilha" style="align-content:center"><h2 class="h2">Cinco regras que valem em qualquer tela</h2><p class="p">Na dúvida, volte a elas. Uma peça que quebra uma delas não está pronta.</p></div>
+      <ol class="lista bloco" style="align-content:center; padding:calc(2.2 * var(--u))">
+        <li><span class="n">1</span><span><b>A cidade antes do painel.</b> A primeira coisa que se vê é como a cidade está, em uma frase e uma cor.</span></li>
+        <li><span class="n">2</span><span><b>O futuro tem lugar fixo.</b> Toda leitura mostra o agora e o que vem; o previsto nunca se confunde com o que aconteceu.</span></li>
+        <li><span class="n">3</span><span><b>Calma também é notícia.</b> Num dia abaixo do normal, o painel diz isso e mostra o que deu certo.</span></li>
+        <li><span class="n">4</span><span><b>Tudo que se toca responde.</b> Hover, toque e arraste sempre devolvem movimento, em até 160 ms.</span></li>
+        <li><span class="n">5</span><span><b>Gravidade não é enfeite.</b> Vermelho, laranja e amarelo só dizem estado, sempre com palavra ou forma.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 LOGOTIPO ============ -->
+<section class="slide bg-palco divisoria" data-cap="Logotipo" data-capitulo="02">
+  <svg class="curvas" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true"><path d="M-40 600 C240 480 380 660 660 540 S1100 360 1640 480"/><path d="M-40 680 C260 560 420 740 700 620 S1140 440 1640 560"/></svg>
+  <div class="in">
+    <div class="cabeco"><span class="tag">Capítulo</span><span class="pg"></span></div>
+    <div class="numero num">02</div>
+    <div class="titulo"><h2 class="h2" style="font-size:calc(4.2 * var(--u))">Logotipo</h2><p class="pq">Não muda. Este capítulo diz como ele convive com a v2.</p></div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Logotipo">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Logotipo · continua o mesmo</span><span class="pg"></span></div>
+    <div class="g5-7">
+      <div class="pilha" style="align-content:center">
+        <h2 class="h2">O kit oficial vale como está</h2>
+        <p class="p">Símbolo em Titã, GOLDEN em Chama, ATLAS com os dois A do símbolo. Área de proteção, tamanhos mínimos e assinatura Golden Cloud seguem as decisões 6, 8 e 13 do manual v1.</p>
+        <p class="pq">Titã e Chama saem da interface da v2, mas ficam no logotipo. É isso que faz a marca se destacar no palco claro: ela é a única peça em petróleo e laranja da tela.</p>
+        <span class="mono" style="color:var(--suave)">identidade-visual/logo/svg/</span>
+      </div>
+      <div class="bloco liso" style="display:grid;place-items:center;padding:calc(4 * var(--u))"><img src="../logo/svg/horizontal-claro.svg" alt="Golden Atlas, versão horizontal" style="width:90%"></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-tela" data-cap="Logotipo">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Logotipo · versões do kit</span><span class="pg"></span></div>
+    <div class="g4" style="grid-template-rows:1fr 1fr">
+      <figure class="bloco" style="margin:0;display:grid;grid-template-rows:1fr auto;gap:calc(1 * var(--u))"><div style="display:grid;place-items:center"><img src="../logo/svg/horizontal-claro.svg" alt="Horizontal" style="width:88%"></div><figcaption class="mono">Horizontal · padrão</figcaption></figure>
+      <figure class="bloco" style="margin:0;display:grid;grid-template-rows:1fr auto;gap:calc(1 * var(--u))"><div style="display:grid;place-items:center"><img src="../logo/svg/vertical-claro.svg" alt="Vertical" style="height:calc(9 * var(--u))"></div><figcaption class="mono">Vertical · capa, assinatura</figcaption></figure>
+      <figure class="bloco" style="margin:0;display:grid;grid-template-rows:1fr auto;gap:calc(1 * var(--u))"><div style="display:grid;place-items:center"><img src="../logo/svg/reduzida-claro.svg" alt="Reduzida" style="width:80%"></div><figcaption class="mono">Reduzida · 24 a 40 px</figcaption></figure>
+      <figure class="bloco" style="margin:0;display:grid;grid-template-rows:1fr auto;gap:calc(1 * var(--u))"><div style="display:grid;place-items:center"><img src="../logo/svg/simbolo-claro.svg" alt="Símbolo" style="height:calc(7 * var(--u))"></div><figcaption class="mono">Símbolo · trilho, ícone</figcaption></figure>
+      <figure class="bloco bg-tinta" style="margin:0;display:grid;grid-template-rows:1fr auto;gap:calc(1 * var(--u))"><div style="display:grid;place-items:center"><img src="../logo/svg/horizontal-escuro.svg" alt="Horizontal sobre tinta" style="width:88%"></div><figcaption class="mono" style="opacity:.7">Escuro · sobre tinta</figcaption></figure>
+      <figure class="bloco bg-tinta" style="margin:0;display:grid;grid-template-rows:1fr auto;gap:calc(1 * var(--u))"><div style="display:grid;place-items:center"><img src="../logo/svg/horizontal-negativo.svg" alt="Negativo" style="width:88%"></div><figcaption class="mono" style="opacity:.7">Negativo · uma cor</figcaption></figure>
+      <figure class="bloco" style="margin:0;display:grid;grid-template-rows:1fr auto;gap:calc(1 * var(--u))"><div style="display:grid;place-items:center"><img src="../logo/svg/horizontal-mono.svg" alt="Mono" style="width:88%"></div><figcaption class="mono">Mono · impressão</figcaption></figure>
+      <figure class="bloco" style="margin:0;display:grid;grid-template-rows:1fr auto;gap:calc(1 * var(--u))"><div style="display:grid;place-items:center"><img src="../logo/svg/app-icon.svg" alt="Ícone do app" style="height:calc(7 * var(--u));border-radius:calc(1.6 * var(--u))"></div><figcaption class="mono">Ícone do app</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Logotipo">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Logotipo · nos fundos da v2</span><span class="pg"></span></div>
+    <div class="pilha" style="gap:calc(1.6 * var(--u))">
+      <div class="g3">
+        <figure style="margin:0" class="pilha"><div class="bg-palco" style="border-radius:calc(1.6 * var(--u));height:calc(12 * var(--u));display:grid;place-items:center"><img src="../logo/svg/horizontal-claro.svg" alt="" style="width:60%"></div><span class="ok">✓ Claro sobre o palco</span></figure>
+        <figure style="margin:0" class="pilha"><div class="bg-tinta" style="border-radius:calc(1.6 * var(--u));height:calc(12 * var(--u));display:grid;place-items:center"><img src="../logo/svg/horizontal-escuro.svg" alt="" style="width:60%"></div><span class="ok">✓ Escuro sobre tinta</span></figure>
+        <figure style="margin:0" class="pilha"><div style="background:#fff;border:1px solid var(--linha);border-radius:calc(1.6 * var(--u));height:calc(12 * var(--u));display:grid;place-items:center"><img src="../logo/svg/horizontal-claro.svg" alt="" style="width:60%"></div><span class="ok">✓ Claro sobre branco</span></figure>
+      </div>
+      <div class="g3">
+        <figure style="margin:0" class="pilha"><div class="bg-pessego" style="border-radius:calc(1.6 * var(--u));height:calc(12 * var(--u));display:grid;place-items:center"><img src="../logo/svg/horizontal-claro.svg" alt="" style="width:60%"></div><span class="nao">× Dentro de placa pastel</span></figure>
+        <figure style="margin:0" class="pilha"><div style="background:#fff;border:1px solid var(--linha);border-radius:calc(1.6 * var(--u));height:calc(12 * var(--u));display:grid;place-items:center"><img src="../logo/svg/horizontal-claro.svg" alt="" style="width:60%;filter:hue-rotate(110deg) saturate(1.6)"></div><span class="nao">× Na cor do clima</span></figure>
+        <figure style="margin:0" class="pilha"><div style="background:var(--c-tensa);border-radius:calc(1.6 * var(--u));height:calc(12 * var(--u));display:grid;place-items:center"><img src="../logo/svg/horizontal-negativo.svg" alt="" style="width:60%"></div><span class="nao">× Sobre cor de gravidade</span></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 COR ============ -->
+<section class="slide bg-menta divisoria" data-cap="Cor" data-capitulo="03">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Capítulo</span><span class="pg"></span></div>
+    <div class="numero num">03</div>
+    <div class="titulo"><h2 class="h2" style="font-size:calc(4.2 * var(--u))">Cor</h2><p class="pq">Palco claro, tinta escura e uma cor que muda com a cidade.</p></div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Cor">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Cor · base</span><span class="pg"></span></div>
+    <div class="pilha" style="gap:calc(1.8 * var(--u))">
+      <div class="g2" style="height:auto"><h2 class="h2">Quase sem cor, para a cor dizer algo</h2><p class="p">A tela é tinta sobre claro. A tinta faz o texto, o trilho e o botão principal. Os cinzas fazem apoio e linha. Assim, quando a cor do clima aparece, ela é lida na hora.</p></div>
+      <div class="g4" style="grid-template-columns:repeat(6,minmax(0,1fr))" id="cor-base"></div>
+      <div class="pilha" style="gap:calc(.6 * var(--u))"><span class="mono" style="color:var(--suave)">PROPORÇÃO NUMA TELA</span>
+        <div class="proporcao"><div style="flex:55;background:var(--tela)">palco e tela 55%</div><div style="flex:25;background:#fff">cartões 25%</div><div style="flex:10;background:var(--tinta);color:#fff">tinta 10%</div><div style="flex:6;background:var(--menta)">placas</div><div style="flex:3;background:var(--c-tranquila)"></div><div style="flex:1;background:var(--g-alta)"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Cor">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Cor · placas pastel</span><span class="pg"></span></div>
+    <div class="g5-7">
+      <div class="pilha" style="align-content:center">
+        <h2 class="h2">Placas dão ritmo aos números</h2>
+        <p class="p">Cada número principal mora numa placa pastel. A cor da placa agrupa, não julga: menta e lima para o que anda bem, céu e lavanda para o neutro, pêssego para o que pede atenção, névoa para o resto.</p>
+        <p class="pq">Texto sobre qualquer placa é sempre tinta (acima de 14:1). Nunca mais de uma placa pêssego por fileira num dia tranquilo.</p>
+      </div>
+      <div class="g3" style="grid-template-rows:1fr 1fr;align-content:center" id="cor-placas"></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-tela" data-cap="Cor">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Cor · clima, Maia, gravidade e marca</span><span class="pg"></span></div>
+    <div class="pilha" style="gap:calc(1.4 * var(--u))">
+      <div class="g3" id="cor-clima"></div>
+      <div class="g4" style="grid-template-columns:repeat(6,minmax(0,1fr))" id="cor-sem"></div>
+      <p class="pq">A cor viva do clima pinta superfície, medidor e hachura. Quando vira texto (a manchete, um link), usa o tom de texto do clima, que passa de 4,5:1 no branco.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Cor">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Cor · contraste</span><span class="pg"></span></div>
+    <div class="g5-7">
+      <div class="pilha" style="align-content:center"><h2 class="h2">Bonito e legível, as duas coisas</h2><p class="p">Medido em WCAG 2.1. Texto pede 4,5:1; número grande e ícone de estado pedem 3:1. O que não passa vira regra de uso.</p></div>
+      <table class="tab">
+        <thead><tr><th>Par</th><th>Amostra</th><th>Contraste</th><th>Uso</th></tr></thead>
+        <tbody>
+          <tr><td>Tinta no branco</td><td><span class="amostra-par" style="background:#fff;color:var(--tinta);border:1px solid var(--linha)">Aa</span></td><td class="num">18,1</td><td>Todo texto</td></tr>
+          <tr><td>Suave na tela</td><td><span class="amostra-par" style="background:var(--tela);color:var(--suave)">Aa</span></td><td class="num">4,5</td><td>Apoio e rótulos</td></tr>
+          <tr><td>Tinta nas placas</td><td><span class="amostra-par" style="background:var(--pessego);color:var(--tinta)">Aa</span></td><td class="num">14,3+</td><td>Números e títulos</td></tr>
+          <tr><td>Branco na Maia</td><td><span class="amostra-par" style="background:var(--maia);color:#fff">Aa</span></td><td class="num">5,1</td><td>Botões da Maia</td></tr>
+          <tr><td>Tom de texto do clima</td><td><span class="amostra-par" style="background:#fff;color:var(--c-tranquila-t);border:1px solid var(--linha)">Aa</span></td><td class="num">5,3</td><td>Manchete, links</td></tr>
+          <tr><td>Branco no clima vivo</td><td><span class="amostra-par" style="background:var(--c-tranquila);color:#fff">Aa</span></td><td class="num">2,3</td><td><span class="nao">× nunca</span> use tinta (7,8)</td></tr>
+          <tr><td>Apagado no branco</td><td><span class="amostra-par" style="background:#fff;color:var(--apagado);border:1px solid var(--linha)">Aa</span></td><td class="num">2,4</td><td>Só decoração e hora</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 CLIMA ============ -->
+<section class="slide bg-palco divisoria" data-cap="Clima da cidade" data-capitulo="04">
+  <div class="bolhas" aria-hidden="true"><span style="width:50%;height:80%;left:-5%;top:20%;background:#c9eddf"></span></div>
+  <div class="in">
+    <div class="cabeco"><span class="tag">Capítulo</span><span class="pg"></span></div>
+    <div class="numero num">04</div>
+    <div class="titulo"><h2 class="h2" style="font-size:calc(4.2 * var(--u))">Clima da cidade</h2><p class="pq">A peça nova da v2: o painel sente o momento da cidade.</p></div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Clima da cidade">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Clima · o Pulso</span><span class="pg"></span></div>
+    <div class="g5-7">
+      <div class="pilha" style="align-content:center">
+        <h2 class="h2">Um número de 0 a 100 contra o comum</h2>
+        <p class="p">O Pulso pesa ocorrências abertas, de urgência alta e fora do prazo, e compara com o comum para aquele dia da semana e aquela hora. 50 é um dia comum.</p>
+        <div class="g3" style="gap:calc(.8 * var(--u))">
+          <div class="bloco" style="background:var(--c-tranquila-s);box-shadow:none"><span class="mono">0 A 39</span><div class="h3" style="color:var(--c-tranquila-t)">Tranquila</div></div>
+          <div class="bloco" style="background:var(--c-normal-s);box-shadow:none"><span class="mono">40 A 65</span><div class="h3" style="color:var(--c-normal-t)">Normal</div></div>
+          <div class="bloco" style="background:var(--c-tensa-s);box-shadow:none"><span class="mono">66 A 100</span><div class="h3" style="color:var(--c-tensa-t)">Tensa</div></div>
+        </div>
+      </div>
+      <div class="bloco liso" style="display:grid;place-items:center;position:relative;overflow:hidden">
+        <div class="respira" style="position:absolute;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle, var(--clima-s, #d7f3ea), transparent 70%)" id="pulso-halo"></div>
+        <div class="medidor" style="width:78%"><svg id="medidor-manual" viewBox="0 0 320 172" aria-hidden="true"></svg><div class="meio"><div class="num" id="pulso-manual">31</div><div class="mono" id="pulso-manual-rot" style="color:var(--suave)">Tranquila · 21 abaixo do comum</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Clima da cidade">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Clima · os três estados</span><span class="pg"></span></div>
+    <div class="g3" style="height:100%">
+      <div class="bg-palco" style="border-radius:calc(2 * var(--u));padding:calc(2 * var(--u));display:flex;flex-direction:column;gap:calc(1 * var(--u))">
+        <span class="mono" style="color:var(--suave)">PULSO 31</span>
+        <div class="h2" style="font-size:calc(2.6 * var(--u))">A cidade está <span style="color:var(--c-tranquila-t)">tranquila.</span></div>
+        <p class="pq">38 abertas, 27% abaixo de uma terça comum.</p>
+        <div class="num" style="font-size:calc(7.5 * var(--u));line-height:.9;margin-top:auto">31</div><div class="ritmo"><i class="r8" style="background:var(--c-tranquila)"></i><span class="mono">respira em 8 s · abre pelo que deu certo</span></div>
+      </div>
+      <div style="border-radius:calc(2 * var(--u));padding:calc(2 * var(--u));display:flex;flex-direction:column;gap:calc(1 * var(--u));background:radial-gradient(70% 70% at 10% 10%, #e2e5f7, transparent 70%), linear-gradient(180deg,#f3f4f8,#eceef4)">
+        <span class="mono" style="color:var(--suave)">PULSO 54</span>
+        <div class="h2" style="font-size:calc(2.6 * var(--u))">Um dia <span style="color:var(--c-normal-t)">comum</span> na cidade.</div>
+        <p class="pq">52 abertas. 2 decisões esperam você.</p>
+        <div class="num" style="font-size:calc(7.5 * var(--u));line-height:.9;margin-top:auto">54</div><div class="ritmo"><i class="r5" style="background:var(--c-normal)"></i><span class="mono">respira em 5,5 s · abre pelas decisões</span></div>
+      </div>
+      <div class="bg-palco-tensa" style="border-radius:calc(2 * var(--u));padding:calc(2 * var(--u));display:flex;flex-direction:column;gap:calc(1 * var(--u))">
+        <span class="mono" style="color:var(--suave)">PULSO 81</span>
+        <div class="h2" style="font-size:calc(2.6 * var(--u))">A cidade <span style="color:var(--c-tensa-t)">pede atenção.</span></div>
+        <p class="pq">8 de urgência alta. A chuva das 15 h pode dobrar os alagamentos.</p>
+        <div class="num" style="font-size:calc(7.5 * var(--u));line-height:.9;margin-top:auto">81</div><div class="ritmo"><i class="r3" style="background:var(--c-tensa)"></i><span class="mono">respira em 3,2 s · abre pelo urgente</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Clima da cidade">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Clima · o que muda e as regras</span><span class="pg"></span></div>
+    <div class="g5-7">
+      <table class="tab">
+        <thead><tr><th></th><th>Tranquila</th><th>Normal</th><th>Tensa</th></tr></thead>
+        <tbody>
+          <tr><td>Palco</td><td>menta e céu</td><td>lavanda</td><td>pêssego e rosa</td></tr>
+          <tr><td>Manchete</td><td>"está tranquila"</td><td>"um dia comum"</td><td>"pede atenção"</td></tr>
+          <tr><td>Abre por</td><td>O que deu certo</td><td>Decisões</td><td>Urgente e o que piora</td></tr>
+          <tr><td>Placas</td><td>Abertas, resolvidas</td><td>Abertas, decisões</td><td>Urgência alta primeiro</td></tr>
+          <tr><td>Maia</td><td>Sugere adiantar</td><td>Aponta o risco do dia</td><td>Diz o que fazer em 3 h</td></tr>
+          <tr><td>Ritmo</td><td>largo</td><td>médio</td><td>curto</td></tr>
+        </tbody>
+      </table>
+      <ol class="lista" style="align-content:center">
+        <li><span class="n">1</span><span><b>O clima é calculado, nunca escolhido.</b> Todos que olham a cidade veem o mesmo clima.</span></li>
+        <li><span class="n">2</span><span><b>Troca devagar.</b> Só depois de 30 min na faixa nova, numa onda de 1,2 s. Nunca pisca.</span></li>
+        <li><span class="n">3</span><span><b>A palavra vem com o número.</b> "Tranquila" sempre ao lado de "38 abertas, 27% abaixo".</span></li>
+        <li><span class="n">4</span><span><b>Gabinete de crise vence o clima.</b> Com sala aberta, a tela é a da crise.</span></li>
+        <li><span class="n">5</span><span><b>O setor vê o clima da pasta</b>, com a mesma régua.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 TIPOGRAFIA ============ -->
+<section class="slide bg-lavanda divisoria" data-cap="Tipografia" data-capitulo="05">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Capítulo</span><span class="pg"></span></div>
+    <div class="numero num">05</div>
+    <div class="titulo"><h2 class="h2" style="font-size:calc(4.2 * var(--u))">Tipografia</h2><p class="pq">Uma grotesca amigável para tudo e uma mono para as notas.</p></div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Tipografia">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Tipografia · famílias</span><span class="pg"></span></div>
+    <div class="g2">
+      <div class="bloco liso" style="display:flex;flex-direction:column;gap:calc(1 * var(--u))">
+        <span class="mono" style="color:var(--suave)">TUDO · 300 A 700</span>
+        <div style="font-size:calc(13 * var(--u));line-height:.9;letter-spacing:-.06em;font-weight:600">Aa</div>
+        <div class="h3" style="font-size:calc(2 * var(--u))">Plus Jakarta Sans</div>
+        <p class="pq">Títulos, texto, botões e números. Arredondada, aberta, com algarismos tabulares. Licença SIL OFL.</p>
+        <div class="mono" style="margin-top:auto;font-family:var(--f-ui);font-size:calc(1.05 * var(--u));letter-spacing:.02em">ABCÇDEFGHIJ abcçdefghij 0123456789 ãéíôú</div>
+      </div>
+      <div class="bloco bg-tinta" style="display:flex;flex-direction:column;gap:calc(1 * var(--u))">
+        <span class="mono" style="opacity:.6">NOTAS · 400 E 500</span>
+        <div style="font-family:var(--f-mono);font-size:calc(11 * var(--u));line-height:.9;letter-spacing:-.04em">Aa</div>
+        <div class="h3" style="font-size:calc(2 * var(--u))">JetBrains Mono</div>
+        <p class="pq">Hora, "em 6 h", fonte do dado, confiança, marcas da régua e etiquetas. Sempre pequena (10,5 a 12 px).</p>
+        <div class="mono" style="margin-top:auto">em 6 h · confiança alta · INMET 09h37</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Tipografia">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Tipografia · escala e números</span><span class="pg"></span></div>
+    <div class="g5-7">
+      <div class="pilha" style="align-content:center">
+        <div class="bloco liso" style="display:flex;align-items:end;gap:calc(1.6 * var(--u))">
+          <div><div class="num" style="font-size:calc(7 * var(--u));line-height:.9">91<span style="font-size:calc(2.4 * var(--u));opacity:.5;letter-spacing:0">%</span></div><span class="mono" style="color:var(--suave)">no prazo, 30 dias</span></div>
+          <span class="tend" style="margin-bottom:calc(1.6 * var(--u))">↑ 3 p.p.</span>
+        </div>
+        <ul class="lista">
+          <li><span class="n">1</span><span>Número grande em <b>peso 500</b>, nunca negrito, com algarismos tabulares e −0,04 em.</span></li>
+          <li><span class="n">2</span><span>Sufixo (%, h, mi) menor e apagado, colado ao número.</span></li>
+          <li><span class="n">3</span><span>A comparação vai numa pílula embaixo, com seta e palavra.</span></li>
+        </ul>
+      </div>
+      <table class="tab">
+        <thead><tr><th>Uso</th><th>Tamanho</th><th>Amostra</th></tr></thead>
+        <tbody>
+          <tr><td>Manchete</td><td class="mono">58 / 600 / −0,045</td><td style="font-size:calc(2.6 * var(--u));font-weight:600;letter-spacing:-.045em;line-height:1">Cidade tranquila.</td></tr>
+          <tr><td>Número de placa</td><td class="mono">38–56 / 500</td><td class="num" style="font-size:calc(2.6 * var(--u));line-height:1">61</td></tr>
+          <tr><td>Título de cartão</td><td class="mono">17 / 600</td><td style="font-size:calc(1.3 * var(--u));font-weight:600">As próximas 48 horas</td></tr>
+          <tr><td>Texto</td><td class="mono">14–17 / 400</td><td style="font-size:calc(1.05 * var(--u))">Limpar os bueiros hoje evita o alagamento.</td></tr>
+          <tr><td>Rótulo</td><td class="mono">12–13 / 500</td><td style="font-size:calc(.95 * var(--u));color:var(--suave)">desde 0h</td></tr>
+          <tr><td>Nota</td><td class="mono">mono 11</td><td class="mono">+6 h · previsto</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 FORMA ============ -->
+<section class="slide bg-pessego divisoria" data-cap="Forma" data-capitulo="06">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Capítulo</span><span class="pg"></span></div>
+    <div class="numero num">06</div>
+    <div class="titulo"><h2 class="h2" style="font-size:calc(4.2 * var(--u))">Forma e superfície</h2><p class="pq">Tudo arredondado, tudo pílula, camadas leves.</p></div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Forma">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Forma · cantos, pílulas e alvos</span><span class="pg"></span></div>
+    <div class="pilha" style="gap:calc(2 * var(--u))">
+      <div style="display:flex;gap:calc(1.6 * var(--u));align-items:end;flex-wrap:wrap">
+        <div class="pilha" style="gap:calc(.5 * var(--u))"><div style="width:calc(9 * var(--u));height:calc(9 * var(--u));border-radius:12px;background:var(--tela)"></div><span class="mono">12 · chip, ícone</span></div>
+        <div class="pilha" style="gap:calc(.5 * var(--u))"><div style="width:calc(9 * var(--u));height:calc(9 * var(--u));border-radius:20px;background:var(--tela)"></div><span class="mono">20 · item, balão</span></div>
+        <div class="pilha" style="gap:calc(.5 * var(--u))"><div style="width:calc(9 * var(--u));height:calc(9 * var(--u));border-radius:28px;background:var(--tela)"></div><span class="mono">28 · cartão, placa</span></div>
+        <div class="pilha" style="gap:calc(.5 * var(--u))"><div style="width:calc(9 * var(--u));height:calc(9 * var(--u));border-radius:36px;background:var(--tela)"></div><span class="mono">36 · moldura</span></div>
+        <div class="pilha" style="gap:calc(.5 * var(--u))"><div style="width:calc(16 * var(--u));height:calc(4 * var(--u));border-radius:999px;background:var(--tela)"></div><span class="mono">pílula · todo botão e filtro</span></div>
+        <div class="pilha" style="gap:calc(.5 * var(--u))"><div style="width:calc(4 * var(--u));height:calc(4 * var(--u));border-radius:50%;background:var(--tela);outline:1px dashed var(--apagado);outline-offset:3px"></div><span class="mono">44 px · alvo mínimo</span></div>
+      </div>
+      <div class="g2" style="height:auto">
+        <p class="p">Nenhum canto vivo na interface. Botões, filtros, campos, datas e etiquetas são sempre pílula. Ícone sozinho vai num círculo de 44 px. Cantos maiores para peças maiores: o raio cresce com a peça.</p>
+        <p class="p">O que é dado de verdade (tabela, mapa dentro do cartão, gráfico) fica dentro de um cartão arredondado, mas não arredonda as próprias linhas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-palco" data-cap="Forma">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Superfície · as camadas</span><span class="pg"></span></div>
+    <div class="g5-7">
+      <ol class="lista" style="align-content:center">
+        <li><span class="n">1</span><span><b>Palco.</b> O fundo da página, com o gradiente do clima, bolhas que derivam e as curvas de nível brancas da marca.</span></li>
+        <li><span class="n">2</span><span><b>Moldura.</b> O produto flutua no palco: canto 36, sombra longa, borda branca.</span></li>
+        <li><span class="n">3</span><span><b>Cartão.</b> Branco, canto 28, sombra curta em duas camadas.</span></li>
+        <li><span class="n">4</span><span><b>Placa.</b> Pastel, sem sombra, com o botão encaixado no canto.</span></li>
+        <li><span class="n">5</span><span><b>Cartão escuro.</b> Um por tela, para dar contraste (a semana, o telão).</span></li>
+      </ol>
+      <div style="position:relative">
+        <div style="position:absolute;inset:4% 0 0 6%;background:var(--moldura);border-radius:calc(2.6 * var(--u));box-shadow:0 40px 80px -24px rgba(20,22,28,.25);border:1px solid #fff"></div>
+        <div class="bloco" style="position:absolute;left:12%;top:14%;width:52%;height:46%"><span class="mono" style="color:var(--suave)">cartão</span></div>
+        <div class="placa bg-lima" style="position:absolute;left:68%;top:14%;width:28%;height:46%;min-height:0"><h4>placa</h4><div class="v num">4,6</div><span class="ir"><svg class="ic"><use href="#i-seta"/></svg></span></div>
+        <div class="bloco bg-tinta" style="position:absolute;left:12%;top:66%;width:84%;height:28%"><span class="mono" style="opacity:.6">cartão escuro</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 COMPONENTES ============ -->
+<section class="slide bg-ceu divisoria" data-cap="Componentes" data-capitulo="07">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Capítulo</span><span class="pg"></span></div>
+    <div class="numero num">07</div>
+    <div class="titulo"><h2 class="h2" style="font-size:calc(4.2 * var(--u))">Componentes</h2><p class="pq">As peças que aparecem em toda tela.</p></div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Componentes">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Componentes · botões e controles</span><span class="pg"></span></div>
+    <div class="g2" style="align-items:center">
+      <div class="pilha" style="gap:calc(1.6 * var(--u))">
+        <div class="pilha" style="gap:calc(.6 * var(--u))"><span class="mono" style="color:var(--suave)">PRINCIPAL · UM POR BLOCO</span><div><button class="btn btn-tinta" type="button">Começar a Ronda<span class="seta"><svg class="ic"><use href="#i-seta"/></svg></span></button></div></div>
+        <div class="pilha" style="gap:calc(.6 * var(--u))"><span class="mono" style="color:var(--suave)">SECUNDÁRIO</span><div><button class="btn btn-leve" type="button">Ver no mapa</button></div></div>
+        <div class="pilha" style="gap:calc(.6 * var(--u))"><span class="mono" style="color:var(--suave)">AÇÃO DA MAIA</span><div><button class="btn btn-maia" type="button">Passar à Limpeza Urbana</button></div></div>
+        <div class="pilha" style="gap:calc(.6 * var(--u))"><span class="mono" style="color:var(--suave)">ÍCONE · SEMPRE COM NOME ACESSÍVEL</span><div style="display:flex;gap:calc(.8 * var(--u))"><span class="circ"><svg class="ic"><use href="#i-sino"/></svg></span><span class="circ"><svg class="ic"><use href="#i-mic"/></svg></span><span class="circ escuro"><svg class="ic"><use href="#i-seta"/></svg></span></div></div>
+      </div>
+      <div class="pilha" style="gap:calc(1.6 * var(--u))">
+        <div class="pilha" style="gap:calc(.6 * var(--u))"><span class="mono" style="color:var(--suave)">BUSCA E MAIA</span><div class="busca"><svg class="ic" style="color:var(--maia)"><use href="#i-maia"/></svg>Pergunte à Maia ou busque uma função<kbd>Ctrl K</kbd></div></div>
+        <div class="pilha" style="gap:calc(.6 * var(--u))"><span class="mono" style="color:var(--suave)">ESCOLHA ENTRE POUCAS OPÇÕES</span><div><span class="seg"><span class="on"><i style="background:var(--c-tranquila)"></i>Hoje</span><span>7 dias</span><span>30 dias</span></span></div></div>
+        <div class="pilha" style="gap:calc(.6 * var(--u))"><span class="mono" style="color:var(--suave)">ETIQUETAS</span><div style="display:flex;gap:calc(.8 * var(--u));flex-wrap:wrap;align-items:center"><span class="quando">em 6 h</span><span class="tend">↓ 14 do comum</span><span class="tend ruim">↑ 22 do comum</span><span class="mono" style="display:inline-flex;gap:4px;align-items:center;color:var(--suave)">confiança <i style="display:inline-flex;gap:2px"><s style="width:4px;height:10px;border-radius:2px;background:var(--maia)"></s><s style="width:4px;height:10px;border-radius:2px;background:var(--maia)"></s><s style="width:4px;height:10px;border-radius:2px;background:var(--linha)"></s></i></span></div></div>
+        <p class="pq">Rótulo de botão começa por verbo. Seta ↗ só no botão principal e no canto da placa: quer dizer "abrir".</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Componentes">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Componentes · placa de número</span><span class="pg"></span></div>
+    <div class="g5-7">
+      <div class="pilha" style="align-content:center">
+        <h2 class="h2">Um número, uma frase, uma porta</h2>
+        <p class="p">A placa mostra um número só, o que ele é, a comparação com o comum e o botão para abrir. No hover, inclina até 6° seguindo o ponteiro, sobe e a seta gira.</p>
+        <p class="pq">Quatro placas por fileira no computador, duas no celular. No clima tenso, a mais grave ganha o contorno do clima.</p>
+      </div>
+      <div style="position:relative;display:grid;place-items:center">
+        <div class="placa bg-menta" style="width:56%;min-height:calc(18 * var(--u))"><h4>Abertas agora</h4><div class="det">em toda a cidade</div><div class="v num" style="font-size:calc(4.4 * var(--u))">38</div><span class="comp">↓ 14 do comum</span><span class="ir"><svg class="ic"><use href="#i-seta"/></svg></span></div>
+        <span class="anota esq" style="left:0;top:22%"><b>1</b>título e detalhe</span>
+        <span class="anota esq" style="left:0;top:58%"><b>2</b>número, peso 500</span>
+        <span class="anota esq" style="left:0;top:74%"><b>3</b>comparação</span>
+        <span class="anota" style="right:0;top:82%"><b>4</b>abrir, no recorte</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 PREVISÃO ============ -->
+<section class="slide bg-tinta divisoria" data-cap="Previsão" data-capitulo="08">
+  <svg class="curvas" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true"><path d="M-40 600 C240 480 380 660 660 540 S1100 360 1640 480"/><path d="M-40 680 C260 560 420 740 700 620 S1140 440 1640 560"/></svg>
+  <div class="in">
+    <div class="cabeco"><span class="tag">Capítulo</span><span class="pg"></span></div>
+    <div class="numero num">08</div>
+    <div class="titulo"><h2 class="h2" style="font-size:calc(4.2 * var(--u))">Previsão</h2><p class="pq">Como o painel mostra o que ainda não aconteceu.</p></div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Previsão">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Previsão · a gramática</span><span class="pg"></span></div>
+    <div class="g4" style="height:100%">
+      <div class="bloco liso pilha"><svg viewBox="0 0 120 80" style="width:100%"><rect x="12" y="24" width="20" height="56" rx="6" fill="#14161c"/><rect x="42" y="40" width="20" height="40" rx="6" fill="#14161c"/><rect x="72" y="12" width="20" height="68" rx="6" fill="#14161c"/></svg><div class="h3">Sólido = aconteceu</div><p class="pq">Barra, área ou pino cheio, sempre na tinta.</p></div>
+      <div class="bloco liso pilha" style="color:var(--c-tranquila)"><svg viewBox="0 0 120 80" style="width:100%"><rect x="12" y="30" width="20" height="50" rx="6" fill="url(#hachura)" stroke="currentColor" stroke-width="1.4"/><rect x="42" y="12" width="20" height="68" rx="6" fill="url(#hachura)" stroke="currentColor" stroke-width="1.4"/><rect x="72" y="36" width="20" height="44" rx="6" fill="url(#hachura)" stroke="currentColor" stroke-width="1.4"/></svg><div class="h3" style="color:var(--tinta)">Hachura = previsto</div><p class="pq" style="color:var(--tinta)">A 45°, na cor do clima, com contorno fino. Some aos poucos quanto mais longe.</p></div>
+      <div class="bloco liso pilha"><svg viewBox="0 0 120 80" style="width:100%"><path d="M0 56 C30 52 50 34 70 36 S100 22 120 14 L120 46 C100 50 80 58 70 56 S30 66 0 66z" fill="#ebe6ff"/><path d="M0 61 C30 59 50 46 70 46 S100 34 120 30" fill="none" stroke="#7050f5" stroke-width="2" stroke-dasharray="5 4"/></svg><div class="h3">Faixa = incerteza</div><p class="pq">Quanto mais longe, mais larga. A confiança também vai em palavra.</p></div>
+      <div class="bloco liso pilha"><svg viewBox="0 0 120 80" style="width:100%"><path d="M0 50 C20 46 40 54 60 44 S100 40 120 34" fill="none" stroke="#a3a7b3" stroke-width="1.6" stroke-dasharray="4 4"/><line x1="60" y1="16" x2="60" y2="80" stroke="#14161c" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="36" y="2" width="48" height="20" rx="10" fill="#14161c"/><text x="60" y="15.5" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#fff">agora</text></svg><div class="h3">"Agora" e o comum</div><p class="pq">Uma linha separa passado e futuro. A linha tracejada cinza é o comum para a hora.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Previsão">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Previsão · régua do tempo e mapa</span><span class="pg"></span></div>
+    <div class="g2">
+      <div class="bloco liso" style="position:relative;padding:0;overflow:hidden">
+        <svg id="mapa-manual" viewBox="0 0 420 320" style="width:100%;height:100%" role="img" aria-label="Mapa de exemplo com áreas previstas"></svg>
+        <span class="quando" style="position:absolute;right:calc(1 * var(--u));top:calc(1 * var(--u))" id="mapa-manual-hora">+6 h · 15h41</span>
+      </div>
+      <div class="pilha" style="align-content:center;gap:calc(1.6 * var(--u))">
+        <h2 class="h2" style="font-size:calc(2.6 * var(--u))">Arraste o tempo, a cidade acompanha</h2>
+        <p class="p">A régua vai de agora a 48 h. Ao arrastar (ou tocar ▶), o mapa pinta a previsão daquela hora, a hachura aparece onde vai piorar e três anéis saem do foco forte. A curva destaca a mesma hora.</p>
+        <div style="display:flex;align-items:center;gap:calc(1 * var(--u))">
+          <span class="circ escuro" style="flex:none"><svg class="ic"><use href="#i-play"/></svg></span>
+          <div style="position:relative;flex:1;height:calc(3.6 * var(--u))">
+            <div style="position:absolute;left:0;right:0;top:50%;height:calc(.8 * var(--u));translate:0 -50%;border-radius:999px;background:repeating-linear-gradient(90deg,var(--linha) 0 2px,transparent 2px 10px)"></div>
+            <div style="position:absolute;left:0;width:30%;top:50%;height:calc(.8 * var(--u));translate:0 -50%;border-radius:999px;background:var(--tinta)" id="regua-manual-feito"></div>
+            <div class="hach" style="position:absolute;left:30%;right:0;top:50%;height:calc(.8 * var(--u));translate:0 -50%;border-radius:999px;opacity:.7;border:0" id="regua-manual-prev"></div>
+            <div style="position:absolute;left:30%;top:50%;translate:-50% -50%;width:calc(2 * var(--u));height:calc(2 * var(--u));border-radius:50%;background:#fff;border:calc(.5 * var(--u)) solid var(--tinta);box-shadow:0 4px 12px rgba(20,22,28,.25)" id="regua-manual-pol"></div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between" class="mono"><span>agora</span><span>+12 h</span><span>+24 h</span><span>+36 h</span><span>+48 h</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 09 MAIA ============ -->
+<section class="slide bg-lavanda divisoria" data-cap="Maia" data-capitulo="09">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Capítulo</span><span class="pg"></span></div>
+    <div class="numero num">09</div>
+    <div class="titulo"><h2 class="h2" style="font-size:calc(4.2 * var(--u))">Maia</h2><p class="pq">A assistente que vê chegando. Mesmo nome, mesma voz, novo sinal.</p></div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Maia">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Maia · ícone e cor</span><span class="pg"></span></div>
+    <div class="g2">
+      <div style="display:grid;place-items:center;position:relative">
+        <div class="respira" style="position:absolute;width:62%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ebe6ff,transparent 70%)"></div>
+        <div style="position:relative;width:calc(20 * var(--u));aspect-ratio:1;border-radius:50%;background:var(--maia);display:grid;place-items:center;color:#fff;box-shadow:0 30px 60px -20px rgba(112,80,245,.55)"><svg viewBox="0 0 24 24" style="width:55%"><use href="#i-maia"/></svg></div>
+      </div>
+      <div class="pilha" style="align-content:center">
+        <h2 class="h2">As Plêiades no lugar da estrela de IA</h2>
+        <p class="p">Maia é a mais velha das Plêiades, filhas de Atlas. O ícone são os sete pontos do aglomerado, em tamanhos diferentes. Ninguém mais usa esse desenho, e ele amarra a assistente ao Atlas.</p>
+        <div class="g3" style="gap:calc(.8 * var(--u))">
+          <div class="cor"><div class="c" style="background:var(--maia)"></div><div class="t"><b>Maia</b><span>#7050f5</span></div></div>
+          <div class="cor"><div class="c" style="background:var(--maia-s)"></div><div class="t"><b>Maia suave</b><span>#ebe6ff</span></div></div>
+          <div class="cor"><div class="c" style="background:#fff;display:grid;place-items:center;color:var(--maia)"><svg viewBox="0 0 24 24" style="width:40%"><use href="#i-maia"/></svg></div><div class="t"><b>Traço</b><span>16–20 px</span></div></div>
+        </div>
+        <p class="pq">O violeta é só dela: nenhum outro elemento usa. Nada de brilho, faísca ou degradê de "IA". O tom de voz segue o <span class="mono">tom-de-voz.md</span>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-tela" data-cap="Maia">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Maia · o sinal do que vem</span><span class="pg"></span></div>
+    <div class="g5-7">
+      <div class="pilha" style="align-content:center">
+        <h2 class="h2">Quando, o quê, o porquê e uma ação</h2>
+        <p class="p">Cada sinal responde quatro perguntas, nessa ordem. A Maia sugere: a pessoa decide. O botão abre o formulário de sempre já preenchido.</p>
+        <p class="pq">Entra digitando (três pontos), depois a frase, depois os sinais de lado, um a um, 140 ms entre eles.</p>
+      </div>
+      <div style="position:relative;display:grid;place-items:center">
+        <div class="bloco" style="width:70%;display:grid;grid-template-columns:auto 1fr auto;gap:calc(1 * var(--u));align-items:start;padding:calc(1.6 * var(--u))">
+          <span style="width:calc(3 * var(--u));height:calc(3 * var(--u));border-radius:calc(1 * var(--u));background:var(--maia-s);color:var(--maia);display:grid;place-items:center"><svg class="ic"><use href="#i-chuva"/></svg></span>
+          <div><div style="font-weight:600;font-size:calc(1.15 * var(--u))">Chuva forte às 15 h</div><div class="pq" style="font-size:calc(.95 * var(--u));margin-top:4px">84 mm em 3 h. Porto Dourado alaga acima de 60 mm.</div></div>
+          <span class="quando">em 3 h</span>
+          <div style="grid-column:2/4;display:flex;align-items:center;gap:calc(.8 * var(--u))"><button class="btn btn-maia" type="button">Abrir o preventivo</button><span class="mono" style="margin-left:auto;color:var(--suave)">confiança alta</span></div>
+        </div>
+        <span class="anota" style="right:0;top:24%"><b>1</b>quando</span>
+        <span class="anota esq" style="left:0;top:30%"><b>2</b>o quê</span>
+        <span class="anota esq" style="left:0;top:52%"><b>3</b>por quê</span>
+        <span class="anota esq" style="left:0;top:70%"><b>4</b>uma ação</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 MOVIMENTO ============ -->
+<section class="slide bg-pessego divisoria" data-cap="Movimento" data-capitulo="10">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Capítulo</span><span class="pg"></span></div>
+    <div class="numero num">10</div>
+    <div class="titulo"><h2 class="h2" style="font-size:calc(4.2 * var(--u))">Movimento</h2><p class="pq">Muito movimento, no ritmo da cidade.</p></div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Movimento">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Movimento · tokens</span><span class="pg"></span></div>
+    <div class="g2">
+      <div class="pilha">
+        <table class="tab">
+          <thead><tr><th></th><th>Tranquila</th><th>Normal</th><th>Tensa</th></tr></thead>
+          <tbody>
+            <tr><td>Respiração</td><td><span class="ritmo"><i class="r8" style="background:var(--c-tranquila)"></i>8 s</span></td><td><span class="ritmo"><i class="r5" style="background:var(--c-normal)"></i>5,5 s</span></td><td><span class="ritmo"><i class="r3" style="background:var(--c-tensa)"></i>3,2 s</span></td></tr>
+            <tr><td>Deriva do palco</td><td>32 s</td><td>22 s</td><td>12 s</td></tr>
+            <tr><td>Contagem</td><td>900 ms</td><td>700 ms</td><td>500 ms</td></tr>
+          </tbody>
+        </table>
+        <table class="tab">
+          <thead><tr><th>Duração fixa</th><th>Valor</th><th>Para quê</th></tr></thead>
+          <tbody>
+            <tr><td>Micro</td><td class="mono">160 ms</td><td>Hover, toque, foco</td></tr>
+            <tr><td>Média</td><td class="mono">320 ms</td><td>Seta que gira, abrir e fechar</td></tr>
+            <tr><td>Longa</td><td class="mono">700 ms</td><td>Entrada de bloco, barras</td></tr>
+            <tr><td>Clima</td><td class="mono">1 200 ms</td><td>Troca de clima</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pilha">
+        <div class="pilha" style="gap:calc(.5 * var(--u))"><span class="mono">SAI · cubic-bezier(.16, 1, .3, 1)</span><div class="demo-mv sai"><span class="bola"></span></div><p class="pq">Tudo o que entra e se move: chega rápido e assenta devagar.</p></div>
+        <div class="pilha" style="gap:calc(.5 * var(--u))"><span class="mono">MOLA · cubic-bezier(.34, 1.56, .64, 1)</span><div class="demo-mv mola"><span class="bola"></span></div><p class="pq">Só no que a mão toca: botão, seta, polegar da régua, bairro que surge.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-palco" data-cap="Movimento">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Movimento · inventário</span><span class="pg"></span></div>
+    <div class="g2">
+      <ol class="lista bloco" style="padding:calc(2 * var(--u))">
+        <li><span class="n">1</span><span><b>Abertura.</b> Curvas se desenham, a moldura sai do desfoque, blocos em cascata de 70 ms, manchete letra a letra.</span></li>
+        <li><span class="n">2</span><span><b>Pulso.</b> Segmentos acendem um a um; a etiqueta corre até a ponta; o halo respira.</span></li>
+        <li><span class="n">3</span><span><b>Placas.</b> Número conta; inclina até 6° com o ponteiro; seta gira 45°.</span></li>
+        <li><span class="n">4</span><span><b>Maia.</b> Digita, fala, os sinais entram de lado.</span></li>
+        <li><span class="n">5</span><span><b>Mapa.</b> Bairros sobem do centro com mola; previsão chega como hachura; foco com três anéis.</span></li>
+      </ol>
+      <ol class="lista bloco" style="padding:calc(2 * var(--u))" start="6">
+        <li><span class="n">6</span><span><b>Curva.</b> Barras crescem em fila; "agora" presa no presente; a dica segue a régua.</span></li>
+        <li><span class="n">7</span><span><b>Régua.</b> Arrastar ou ▶: 48 h em 7 s.</span></li>
+        <li><span class="n">8</span><span><b>Semana.</b> Tiques acendem de baixo para cima; dias previstos hachurados.</span></li>
+        <li><span class="n">9</span><span><b>Botões.</b> Seguem o ponteiro de leve; todo botão encolhe ao toque.</span></li>
+        <li><span class="n">10</span><span><b>Troca de clima.</b> Tudo muda junto, numa onda de 1,2 s.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="slide bg-tinta" data-cap="Movimento">
+  <svg class="curvas" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true"><path d="M-40 700 C240 580 380 760 660 640 S1100 460 1640 580"/></svg>
+  <div class="in">
+    <div class="cabeco"><span class="tag">Movimento · limites</span><span class="pg"></span></div>
+    <div class="g2">
+      <div class="pilha" style="align-content:center"><h2 class="h2">Muito movimento, nenhum susto</h2><p class="p">O movimento é parte da experiência, mas nunca esconde dado nem disputa com um alerta.</p></div>
+      <ol class="lista" style="align-content:center">
+        <li><span class="n" style="background:#fff;color:var(--tinta)">1</span><span><b>Reduzir movimento</b> do sistema desliga tudo o que não é informação. Nada some.</span></li>
+        <li><span class="n" style="background:#fff;color:var(--tinta)">2</span><span><b>Nada pisca</b> mais de 3 vezes por segundo. Nada fica em loop chamando atenção, a não ser a respiração lenta.</span></li>
+        <li><span class="n" style="background:#fff;color:var(--tinta)">3</span><span><b>Por cima do mapa</b>, só o que é do mapa. Nada de bolha ou brilho sobre pinos.</span></li>
+        <li><span class="n" style="background:#fff;color:var(--tinta)">4</span><span><b>Na sala de crise</b>, o ritmo é o tenso e os enfeites (bolhas, inclinação) param.</span></li>
+        <li><span class="n" style="background:#fff;color:var(--tinta)">5</span><span><b>Só transform, opacity, filtro e traço</b> se animam. Computador velho tem de rodar liso.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11 APLICAÇÃO ============ -->
+<section class="slide bg-palco divisoria" data-cap="Aplicação" data-capitulo="11">
+  <div class="bolhas" aria-hidden="true"><span style="width:50%;height:80%;right:-5%;top:10%;background:#dbe3fb"></span></div>
+  <div class="in">
+    <div class="cabeco"><span class="tag">Capítulo</span><span class="pg"></span></div>
+    <div class="numero num">11</div>
+    <div class="titulo"><h2 class="h2" style="font-size:calc(4.2 * var(--u))">Aplicação</h2><p class="pq">O Início da prefeita, ao vivo. Pode clicar.</p></div>
+  </div>
+</section>
+
+<section class="slide bg-palco" data-cap="Aplicação">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Aplicação · Início no computador</span><span class="pg"></span></div>
+    <div class="tela-viva" data-largura="1440" data-altura="1000"><iframe src="../../docs/propostas/identidade-v2.html" title="Protótipo do Início, computador" loading="lazy" tabindex="-1"></iframe></div>
+  </div>
+</section>
+
+<section class="slide bg-branco" data-cap="Aplicação">
+  <div class="in">
+    <div class="cabeco"><span class="tag">Aplicação · Início no celular</span><span class="pg"></span></div>
+    <div class="g5-7">
+      <div class="pilha" style="align-content:center">
+        <h2 class="h2">O mesmo clima no bolso</h2>
+        <p class="p">No celular, o trilho vira a barra de baixo, as placas ficam duas por linha e o mapa e a curva se empilham. A manchete, o Pulso e a Maia continuam na primeira tela.</p>
+        <p class="pq">Toque no lugar do hover: a placa não inclina, mas a seta gira e o botão encolhe.</p>
+      </div>
+      <div class="celular" data-largura="375"><iframe src="../../docs/propostas/identidade-v2.html" title="Protótipo do Início, celular" loading="lazy" tabindex="-1"></iframe></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FIM ============ -->
+<section class="slide bg-branco" data-cap="O que muda">
+  <div class="in">
+    <div class="cabeco"><span class="tag">O que muda da v1 para a v2</span><span class="pg"></span></div>
+    <table class="tab">
+      <thead><tr><th>Item</th><th>v1</th><th>v2</th></tr></thead>
+      <tbody>
+        <tr><td>Logotipo</td><td>Símbolo em Titã, GOLDEN em Chama</td><td><span class="ok">igual</span></td></tr>
+        <tr><td>Nome e Maia</td><td>Golden Atlas, Maia</td><td><span class="ok">igual</span></td></tr>
+        <tr><td>Interface</td><td>Titã, Egeu, um destaque em Chama</td><td>Tinta, palco claro e a cor do clima</td></tr>
+        <tr><td>Fontes</td><td>Sora + Inter</td><td>Plus Jakarta Sans + JetBrains Mono</td></tr>
+        <tr><td>Forma</td><td>Cartões brancos, ícone em placa</td><td>Pílulas, placas pastel com botão no recorte, moldura sobre o palco</td></tr>
+        <tr><td>Ícone da Maia</td><td>Estrela de quatro pontas, #6d28d9</td><td>Plêiades, #7050f5</td></tr>
+        <tr><td>Gravidade</td><td>Vermelho, laranja, amarelo</td><td>Mesma ordem e leitura, tons afinados</td></tr>
+        <tr><td>Movimento</td><td>Sóbrio, efeitos só na vitrine</td><td>Em todo o Início, no ritmo do clima</td></tr>
+        <tr><td>Novo</td><td>–</td><td>Pulso e clima da cidade; gramática da previsão; régua do tempo</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="slide bg-tinta" data-cap="Contracapa">
+  <svg class="curvas" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true"><path d="M-40 700 C240 580 380 760 660 640 S1100 460 1640 580"/><path d="M-40 770 C260 650 420 830 700 710 S1140 530 1640 650"/><path d="M-40 160 C220 240 460 60 760 150 S1260 280 1640 100"/></svg>
+  <div class="in" style="grid-template-rows:1fr auto">
+    <div style="display:grid;place-items:center"><img src="../logo/svg/vertical-escuro.svg" alt="Golden Atlas" style="height:calc(16 * var(--u))" onerror="this.src='../logo/svg/horizontal-escuro.svg';this.style.height='auto';this.style.width='calc(30 * var(--u))'"></div>
+    <div style="display:flex;justify-content:space-between" class="assina"><span>A cidade inteira num só mapa.</span><span>Manual da identidade v2 · dezembro de 2026</span></div>
+  </div>
+</section>
+
+<div class="controle" aria-live="polite"><span id="contador">1 / 1</span><button type="button" id="ant" aria-label="Prancha anterior">‹</button><button type="button" id="prox" aria-label="Próxima prancha">›</button><button type="button" id="sair" aria-label="Sair da apresentação">×</button></div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el = (t, a = {}) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); return n; };
+  const slides = $$('.slide');
+
+  /* números das pranchas, índice e sumário */
+  slides.forEach((s, i) => { const pg = $('.pg', s); if (pg) pg.textContent = String(i + 1).padStart(2, '0') + ' / ' + slides.length; s.id = 'p' + (i + 1); });
+  const caps = slides.filter(s => s.dataset.capitulo);
+  $('#indice').innerHTML = caps.map(s => `<a href="#${s.id}">${s.dataset.cap}</a>`).join('');
+  $('#sumario').innerHTML = caps.map(s => `<li><a href="#${s.id}"><span>${s.dataset.capitulo}</span>${s.dataset.cap}</a></li>`).join('');
+
+  /* amostras de cor */
+  const cor = (n, c, extra = '') => `<div class="cor"><div class="c" style="background:${c}">${extra}</div><div class="t"><b>${n}</b><span>${c}</span></div></div>`;
+  $('#cor-base').innerHTML = [['Tinta', '#14161c'], ['Tinta 2', '#3b3f4a'], ['Suave', '#6b7080'], ['Linha', '#e7e8ee'], ['Tela', '#f4f5f9'], ['Cartão', '#ffffff']].map(([n, c]) => cor(n, c)).join('');
+  $('#cor-placas').innerHTML = [['Menta', '#d7f3ea', 'anda bem'], ['Lima', '#e8f8bd', 'anda bem'], ['Céu', '#dbe7ff', 'neutro'], ['Lavanda', '#e6e2fb', 'neutro'], ['Pêssego', '#fde8d6', 'atenção'], ['Névoa', '#eceef3', 'o resto']].map(([n, c, u]) => cor(n, c, `<em>${u}</em>`)).join('');
+  $('#cor-clima').innerHTML = [['Tranquila', '#2fbf94', '#d7f3ea', '#167a5c'], ['Normal', '#5b7cfa', '#dde5ff', '#4a68e8'], ['Tensa', '#f2643f', '#fde2d8', '#c94a28']].map(([n, v, s, t]) =>
+    `<div class="cor"><div class="c" style="display:grid;grid-template-columns:2fr 1fr;min-height:calc(7 * var(--u))"><div style="background:${v}"></div><div style="background:${s};display:grid;place-items:center;font-weight:600;color:${t};font-size:calc(1.4 * var(--u))">Aa</div></div><div class="t"><b>${n}</b><span>viva ${v} · suave ${s} · texto ${t}</span></div></div>`).join('');
+  $('#cor-sem').innerHTML = [['Maia', '#7050f5'], ['Alta', '#e5484d'], ['Média', '#f5923e'], ['Baixa', '#f2c94c'], ['Titã · logo', '#0f4c5c'], ['Chama · logo', '#f36f21']].map(([n, c]) => cor(n, c)).join('');
+
+  /* medidor do Pulso, que passa pelos três climas */
+  const SEG = 22, med = $('#medidor-manual'), segs = [];
+  for (let i = 0; i < SEG; i++) {
+    const a = Math.PI + (i + .5) * Math.PI / SEG, x = 160 + 128 * Math.cos(a), y = 160 + 128 * Math.sin(a);
+    const g = el('g', { transform: `translate(${x} ${y}) rotate(${a * 180 / Math.PI + 90})` });
+    const r = el('rect', { x: -7, y: -20, width: 14, height: 40, rx: 6, fill: '#eceef3' });
+    g.appendChild(r); med.appendChild(g); segs.push(r);
+  }
+  const corSeg = (i) => { const k = i / (SEG - 1), p = [[47, 191, 148], [91, 124, 250], [242, 100, 63]]; const [a, b, t] = k < .5 ? [p[0], p[1], k / .5] : [p[1], p[2], (k - .5) / .5]; return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * t))})`; };
+  const ESTADOS = [[31, 'Tranquila · 21 abaixo do comum', '#d7f3ea'], [54, 'Normal · dentro do comum', '#dde5ff'], [81, 'Tensa · 29 acima do comum', '#fde2d8']];
+  let ei = 0;
+  function pulso() {
+    const [v, rot, halo] = ESTADOS[ei], n = Math.round(v / 100 * SEG);
+    segs.forEach((s, i) => setTimeout(() => s.setAttribute('fill', i < n ? corSeg(i) : '#eceef3'), reduz ? 0 : i * 30));
+    $('#pulso-manual').textContent = v; $('#pulso-manual-rot').textContent = rot;
+    $('#pulso-halo').style.setProperty('--clima-s', halo);
+    ei = (ei + 1) % ESTADOS.length;
+  }
+  pulso(); if (!reduz) setInterval(pulso, 3200);
+
+  /* mapa de exemplo com a previsão */
+  (function mapa() {
+    let s = 11; const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    const svg = $('#mapa-manual'), COLS = 7, ROWS = 5, W = 420, H = 320, P = 22, cw = (W - 2 * P) / COLS, ch = (H - 2 * P) / ROWS;
+    const M = ['..XXX..', '.XXXXX.', 'XXXXXXX', '.XXXXXX', '..XXX..'], V = {};
+    const v = (r, c) => { const k = r + ',' + c; if (!V[k]) { const j = (r % ROWS === 0 || c % COLS === 0) ? .2 : .3; V[k] = [P + c * cw + (rnd() - .5) * cw * j * 2, P + r * ch + (rnd() - .5) * ch * j * 2]; } return V[k]; };
+    const defs = el('defs'); defs.innerHTML = '<pattern id="hm" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.6" height="7" fill="#f2643f" opacity=".6"/></pattern>'; svg.appendChild(defs);
+    const quentes = { '3,3': 2.2, '2,3': 1.5, '3,4': 1.1, '2,2': .9, '3,2': .8 };
+    const bairros = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (M[r][c] !== 'X') continue;
+      const pts = [v(r, c), v(r, c + 1), v(r + 1, c + 1), v(r + 1, c)];
+      const d = 'M' + pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z';
+      const base = el('path', { d, fill: '#d7f3ea', stroke: '#fff', 'stroke-width': 3, 'stroke-linejoin': 'round' });
+      base.style.transition = 'fill .6s';
+      const h = el('path', { d, fill: 'url(#hm)', opacity: 0 }); h.style.transition = 'opacity .6s';
+      svg.append(base, h);
+      bairros.push({ base, h, q: quentes[r + ',' + c] || 0, cx: pts.reduce((a, p) => a + p[0], 0) / 4, cy: pts.reduce((a, p) => a + p[1], 0) / 4, id: r + ',' + c });
+    }
+    const foco = bairros.find(b => b.id === '3,3');
+    const anel = (d) => { const c = el('circle', { cx: foco.cx, cy: foco.cy, r: 14, fill: 'none', stroke: '#e5484d', 'stroke-width': 2 }); if (!reduz) c.animate([{ transform: 'scale(.4)', opacity: .9 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: 2400, iterations: Infinity, delay: d }); c.style.transformBox = 'fill-box'; c.style.transformOrigin = 'center'; return c; };
+    const gf = el('g'); gf.append(anel(0), anel(800), anel(1600), el('circle', { cx: foco.cx, cy: foco.cy, r: 5, fill: '#e5484d', stroke: '#fff', 'stroke-width': 2.5 })); svg.appendChild(gf);
+    const cores = k => k < .5 ? '#d7f3ea' : k < 1.2 ? '#fcd9bf' : k < 1.8 ? '#f6a07e' : '#e5484d';
+    let t = 0;
+    function passo() {
+      const k = Math.sin(t / 48 * Math.PI);           // vai e volta
+      bairros.forEach(b => { const v2 = b.q * k; b.base.setAttribute('fill', cores(v2)); b.h.setAttribute('opacity', v2 > .4 ? Math.min(1, v2 / 1.6) : 0); });
+      gf.style.opacity = k > .6 ? 1 : 0; gf.style.transition = 'opacity .5s';
+      const pct = (t / 48 * 100) + '%';
+      $('#regua-manual-feito').style.width = pct; $('#regua-manual-prev').style.left = pct; $('#regua-manual-pol').style.left = pct;
+      const hh = Math.floor((9.68 + t) % 24);
+      $('#mapa-manual-hora').textContent = t === 0 ? 'agora · 9h41' : `+${t} h · ${hh}h41`;
+    }
+    if (reduz) { t = 18; passo(); return; }
+    setInterval(() => { t = (t + 2) % 50; passo(); }, 260);
+    passo();
+  })();
+
+  /* iframes do protótipo escalados ao tamanho da prancha */
+  function escalar() {
+    $$('.tela-viva, .celular').forEach(box => {
+      const f = $('iframe', box), lw = +box.dataset.largura || 1440;
+      const r = box.getBoundingClientRect(); if (!r.width) return;
+      const k = r.width / lw;
+      f.style.width = lw + 'px'; f.style.height = (r.height / k) + 'px'; f.style.transform = `scale(${k})`;
+    });
+  }
+  new ResizeObserver(escalar).observe(document.body);
+  addEventListener('load', escalar);
+
+  /* entrada das pranchas ao aparecer */
+  if ('IntersectionObserver' in window && !reduz) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vista'); io.unobserve(e.target); } }), { threshold: .12 });
+    slides.forEach(s => io.observe(s));
+  } else slides.forEach(s => s.classList.add('vista'));
+
+  /* apresentação */
+  let atual = 0;
+  const ir = (i) => {
+    atual = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, j) => s.classList.toggle('atual', j === atual));
+    slides[atual].classList.add('vista');
+    $('#contador').textContent = (atual + 1) + ' / ' + slides.length;
+    requestAnimationFrame(escalar);
+  };
+  const entrar = () => {
+    const meio = innerHeight / 2;
+    const vis = slides.findIndex(s => { const r = s.getBoundingClientRect(); return r.top <= meio && r.bottom >= meio; });
+    document.body.classList.add('apresentando'); ir(vis < 0 ? 0 : vis);
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  const sair = () => {
+    document.body.classList.remove('apresentando'); slides.forEach(s => s.classList.remove('atual'));
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    slides[atual].scrollIntoView({ block: 'center' }); requestAnimationFrame(escalar);
+  };
+  $('#apresentar').addEventListener('click', entrar);
+  $('#ant').addEventListener('click', e => { e.stopPropagation(); ir(atual - 1); });
+  $('#prox').addEventListener('click', e => { e.stopPropagation(); ir(atual + 1); });
+  $('#sair').addEventListener('click', e => { e.stopPropagation(); sair(); });
+  $('#pranchas').addEventListener('click', e => {
+    if (!document.body.classList.contains('apresentando') || e.target.closest('.controle, button, a, iframe, .tela-viva, .celular')) return;
+    ir(atual + (e.clientX < innerWidth / 3 ? -1 : 1));
+  });
+  addEventListener('keydown', e => {
+    if (!document.body.classList.contains('apresentando')) return;
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); ir(atual + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); ir(atual - 1); }
+    else if (e.key === 'Home') ir(0); else if (e.key === 'End') ir(slides.length - 1);
+    else if (e.key === 'Escape') sair();
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('apresentando')) sair(); });
+})();
+</script>
+</body>
+</html>

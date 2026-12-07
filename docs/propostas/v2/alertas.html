@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas v2 · Central de alertas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="colecoes.css">
+<style>
+.abas-n { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: rgba(127,127,140,.15); font-size: 11px; }
+.seg button[aria-pressed="true"] .abas-n { background: rgba(255,255,255,.2); }
+.desde { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 10px 10px 16px; border-radius: 22px; background: #fff; border: 1px solid #eff0f4; box-shadow: var(--sombra-1); margin-bottom: 14px; }
+.desde > span { font-size: 13px; font-weight: 600; margin-right: 4px; }
+.desde .mono { margin-right: auto; }
+.desde .pil { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+.desde .pil b { font-size: 18px; font-weight: 500; letter-spacing: -0.03em; }
+.recorrentes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.rec { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 14px; border-radius: 22px; background: var(--pessego); border: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; transition: transform var(--t-media) var(--e-sai); }
+.rec:hover { transform: translateY(-2px); }
+.rec[aria-pressed="true"] { outline: 2px solid var(--tinta); outline-offset: 3px; }
+.rec .qd { background: #fff; width: 40px; height: 40px; }
+.rec b { display: block; font-size: 13.5px; font-weight: 600; }
+.rec small { font-size: 12px; opacity: .7; }
+.rec .num { font-size: 26px; font-weight: 500; }
+.prev-faixa { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 20px; background: linear-gradient(90deg, #f3f0ff, #faf9ff); border: 1px solid #ece8ff; margin-bottom: 14px; font-size: 13.5px; }
+.prev-faixa .mini { display: flex; align-items: flex-end; gap: 3px; height: 28px; margin-left: auto; }
+.prev-faixa .mini i { width: 7px; border-radius: 3px; background: var(--tinta); }
+.prev-faixa .mini i.f { background: repeating-linear-gradient(45deg, var(--maia) 0 2px, transparent 2px 4px); border: 1px solid var(--maia); }
+.prazo { min-width: 150px; }
+.prazo .txt { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-top: 5px; white-space: nowrap; }
+.prazo .txt b { font-weight: 600; }
+.prazo .txt .ia { color: #4b34c9; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
+.rec-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-family: var(--f-mono); padding: 2px 7px; border-radius: 999px; background: var(--pessego); color: #7a2810; margin-left: 6px; vertical-align: 1px; }
+.equipe { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap; }
+.equipe i { width: 8px; height: 8px; border-radius: 50%; }
+.relatos { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--suave); }
+.anel-prazo { display: inline-block; width: 46px; height: 46px; position: relative; flex: none; }
+.anel-prazo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.anel-prazo circle { fill: none; stroke-width: 5; stroke-linecap: round; }
+.anel-prazo span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 10.5px var(--f-ui); }
+.mais { width: 32px; height: 32px; border-radius: 50%; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--suave); }
+.mais:hover { background: var(--tela); color: var(--tinta); }
+.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.hist li { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; font-size: 13px; padding: 8px 0; position: relative; }
+.hist li::before { content: ''; position: absolute; left: 9px; top: 24px; bottom: -6px; width: 2px; background: var(--linha); }
+.hist li:last-child::before { display: none; }
+.hist i { width: 20px; height: 20px; border-radius: 50%; background: var(--tela); display: grid; place-items: center; z-index: 1; }
+.hist i::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--tinta); }
+.decisao { border-radius: 20px; background: var(--tela); padding: 14px 16px; font-size: 13px; line-height: 1.5; color: var(--tinta-2); margin-top: 16px; }
+.decisao b { color: var(--tinta); }
+@media (max-width: 1180px) { .recorrentes { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<section id="tela" hidden>
+  <header class="topo">
+    <div><h1>Central de alertas</h1><div class="sub">Tudo o que está aberto na cidade, do mais urgente ao que pode esperar</div></div>
+    <div class="topo-dir">
+      <div class="seg" id="seg-aba" role="group" aria-label="Abas">
+        <button type="button" data-aba="pendentes" aria-pressed="true">Pendentes <span class="abas-n" id="n-pend">0</span></button>
+        <button type="button" data-aba="cobrancas" aria-pressed="false">Cobranças <span class="abas-n">4</span></button>
+        <button type="button" data-aba="todos" aria-pressed="false">Todos <span class="abas-n" id="n-todos">0</span></button>
+      </div>
+      <button class="btn btn-leve p" type="button">Regras de alerta · 2 pausadas</button>
+    </div>
+  </header>
+
+  <div class="desde entra" style="--i:0"><span>Desde a sua última visita</span><span class="mono">ontem, 18h20</span>
+    <span class="pil" style="background:var(--pessego)"><b class="num">5</b>novas</span>
+    <span class="pil" style="background:var(--menta)"><b class="num">9</b>resolvidas</span>
+    <span class="pil" style="background:var(--lavanda)"><b class="num">3</b>andaram</span>
+    <button class="btn btn-leve p" type="button" style="height:38px">Ver no mapa</button>
+  </div>
+
+  <div class="prev-faixa entra" style="--i:1"><span class="maia-orbe" style="width:32px;height:32px"><svg class="ic s" aria-hidden="true"><use href="#i-maia"/></svg></span>
+    <span><b>A Maia prevê +6 ocorrências até as 18h</b> com a chuva da tarde, quase todas em Porto Dourado. <b>4 vão estourar o prazo</b> antes das 14h se ninguém agir.</span>
+    <span class="mini" aria-hidden="true"><i style="height:30%"></i><i style="height:45%"></i><i style="height:40%"></i><i style="height:55%"></i><i class="f" style="height:70%"></i><i class="f" style="height:95%"></i><i class="f" style="height:80%"></i></span>
+  </div>
+
+  <div class="recorrentes" id="recorrentes"></div>
+
+  <div class="barra-col">
+    <label class="busca"><svg class="ic s" aria-hidden="true"><use href="#i-busca"/></svg><input type="search" id="busca" placeholder="Buscar ocorrência, bairro ou protocolo" aria-label="Buscar"></label>
+    <div style="display:flex;gap:6px;flex-wrap:wrap" id="f-urg">
+      <button class="chip" type="button" data-u="alta" aria-pressed="false"><i class="ponto" style="background:var(--g-alta)"></i>Alta</button>
+      <button class="chip" type="button" data-u="media" aria-pressed="false"><i class="ponto" style="background:var(--g-media)"></i>Média</button>
+      <button class="chip" type="button" data-u="baixa" aria-pressed="false"><i class="ponto" style="background:var(--g-baixa)"></i>Baixa</button>
+      <button class="chip" type="button" data-f="fora" aria-pressed="false">Fora do prazo</button>
+    </div>
+    <div class="dir">
+      <div class="como"><span class="rot">Agrupar</span><div class="seg p" id="seg-ag" role="group" aria-label="Agrupar"><button type="button" data-ag="rel" aria-pressed="true">Relacionados</button><button type="button" data-ag="sec" aria-pressed="false">Secretaria</button><button type="button" data-ag="bairro" aria-pressed="false">Bairro</button></div></div>
+      <div class="como"><span class="rot">Mostrar como</span><div class="seg p" id="seg-como" role="group" aria-label="Mostrar como"><button type="button" data-c="tabela" aria-pressed="true"><svg class="ic xs" aria-hidden="true"><use href="#i-tabela"/></svg>Tabela</button><button type="button" data-c="cartoes" aria-pressed="false"><svg class="ic xs" aria-hidden="true"><use href="#i-grade"/></svg>Cartões</button><button type="button" data-c="quadro" aria-pressed="false"><svg class="ic xs" aria-hidden="true"><use href="#i-colunas"/></svg>Quadro</button></div></div>
+    </div>
+  </div>
+  <div id="colecao"></div>
+  <div class="decisao"><b>Para decidir:</b> tabela como padrão da Central (é onde se compara prazo, urgência e secretaria e se age em lote); cartões no celular e no telão; quadro para a secretaria acompanhar as equipes (arrastar muda a situação). A urgência nunca vira enfeite: bolinha e palavra na tabela, chip no cartão.</div>
+  <div class="lote" id="lote" role="region" aria-label="Ações nas selecionadas"><b id="lote-n">0 selecionadas</b><button type="button" class="pri">Cobrar</button><button type="button">Priorizar</button><button type="button">Passar demanda</button><button type="button">Juntar</button><button type="button" id="lote-x" aria-label="Limpar seleção">✕</button></div>
+</section>
+
+<script src="base.js"></script>
+<script>
+(() => {
+  'use strict';
+  V2.casca({ ativa: 'alertas' });
+  const { $, $$, ic, esc } = V2;
+  const folha = V2.folha();
+
+  const SECS = { infra: ['Infraestrutura', 'obra'], limpeza: ['Limpeza Urbana', 'caminhao'], saude: ['Saúde', 'leito'], defesa: ['Defesa Civil', 'chuva'], transito: ['Trânsito', 'transito'], social: ['Assistência Social', 'pessoa'] };
+  const EQ = { sem: ['Sem equipe', 'var(--g-alta)'], caminho: ['A caminho', 'var(--g-media)'], local: ['No local', 'var(--c-normal)'], resolvida: ['Resolvida', 'var(--g-ok)'] };
+  const raw = [
+    ['Alagamento na R. do Porto', 'defesa', 'Porto Dourado', 'alta', 140, 120, 'sem', 12, 'g1'],
+    ['Bueiro entupido na Av. Beira-Rio', 'limpeza', 'Porto Dourado', 'alta', 95, 120, 'caminho', 7, 'g1'],
+    ['Lixo acumulado perto do canal', 'limpeza', 'Porto Dourado', 'media', 80, 240, 'sem', 4, 'g1'],
+    ['Deslizamento de terra', 'defesa', 'Morro da Vila Nova', 'alta', 40, 60, 'local', 3, null],
+    ['Buraco na Av. Dourada', 'infra', 'Centro', 'media', 300, 480, 'sem', 9, 'g2'],
+    ['Buraco na R. 7', 'infra', 'Centro', 'baixa', 200, 720, 'sem', 2, 'g2'],
+    ['Semáforo apagado', 'transito', 'Centro', 'alta', 50, 60, 'sem', 6, null],
+    ['Vazamento de água', 'infra', 'Bela Vista', 'media', 190, 240, 'local', 5, null],
+    ['Poste apagado', 'infra', 'Jardim América', 'baixa', 420, 720, 'sem', 1, null],
+    ['Árvore caída na calçada', 'defesa', 'Santa Lúcia', 'media', 130, 240, 'caminho', 3, null],
+    ['UBS Centro lotada', 'saude', 'Centro', 'alta', 30, 120, 'local', 0, null],
+    ['Falta de dipirona', 'saude', 'Lagoa', 'media', 260, 480, 'sem', 0, null],
+    ['Pessoa em situação de rua', 'social', 'Centro', 'media', 100, 240, 'caminho', 2, null],
+    ['Lixo acumulado', 'limpeza', 'Vila Operária', 'baixa', 500, 720, 'sem', 3, null],
+    ['Acidente sem vítima', 'transito', 'Planalto', 'media', 20, 120, 'local', 1, null],
+    ['Esgoto a céu aberto', 'infra', 'Beira-Rio', 'alta', 160, 120, 'sem', 8, null],
+    ['Iluminação da praça', 'infra', 'Primavera', 'baixa', 180, 720, 'resolvida', 2, null],
+    ['Bueiro sem tampa', 'infra', 'Porto Dourado', 'alta', 70, 120, 'sem', 4, 'g1'],
+  ];
+  const tempo = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) : ''}`;
+  const OC = raw.map(([titulo, sec, bairro, urg, idade, prazo, eq, relatos, grupo], i) => {
+    const uso = idade / prazo, resta = prazo - idade;
+    return { id: 'o' + i, titulo, sec, bairro, urg, idade, prazo, eq, relatos, grupo, uso, resta, fora: resta < 0, vaiEstourar: resta >= 0 && resta < 90 && eq === 'sem', recorrente: bairro === 'Porto Dourado' && sec === 'limpeza' || bairro === 'Centro' && sec === 'infra', ordU: { alta: 0, media: 1, baixa: 2 }[urg] };
+  });
+  const est = { aba: 'pendentes', urg: new Set(), fora: false, busca: '', ag: 'rel', como: 'tabela', sel: new Set(), ord: ['ordU', 1], rec: null, aberta: null };
+
+  /* recorrentes */
+  const RECS = [['limpeza', 'Porto Dourado', 9], ['infra', 'Centro', 7], ['defesa', 'Morro da Vila Nova', 5]];
+  $('#recorrentes').innerHTML = RECS.map(([s, b, n], i) => `<button class="rec entra" type="button" style="--i:${i + 2}" data-rec="${s}|${b}" aria-pressed="false"><span class="qd">${ic(SECS[s][1], 's')}</span><div><b>${SECS[s][0]} · ${b}</b><small>caso que se repete · 30 dias</small></div><span class="num">${n}</span></button>`).join('');
+  $('#recorrentes').addEventListener('click', (e) => { const b = e.target.closest('[data-rec]'); if (!b) return; est.rec = est.rec === b.dataset.rec ? null : b.dataset.rec; $$('.rec').forEach((x) => x.setAttribute('aria-pressed', x.dataset.rec === est.rec)); colecao(); });
+
+  /* filtros */
+  const visiveis = () => OC.filter((o) => {
+    if (est.aba === 'pendentes' && (o.eq === 'resolvida' || (o.urg === 'baixa' && !o.fora))) return false;
+    if (est.aba === 'cobrancas' && !(o.fora && o.urg !== 'baixa')) return false;
+    if (est.urg.size && !est.urg.has(o.urg)) return false;
+    if (est.fora && !o.fora) return false;
+    if (est.rec) { const [s, b] = est.rec.split('|'); if (o.sec !== s || o.bairro !== b) return false; }
+    if (est.busca && !(o.titulo + ' ' + o.bairro + ' ' + SECS[o.sec][0]).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(est.busca)) return false;
+    return true;
+  });
+  $('#f-urg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.u) { est.urg.has(b.dataset.u) ? est.urg.delete(b.dataset.u) : est.urg.add(b.dataset.u); b.setAttribute('aria-pressed', est.urg.has(b.dataset.u)); } else { est.fora = !est.fora; b.setAttribute('aria-pressed', est.fora); } colecao(); });
+  $('#busca').addEventListener('input', (e) => { est.busca = e.target.value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); colecao(); });
+  V2.segmentado($('#seg-aba'), (b) => { est.aba = b.dataset.aba; est.sel.clear(); colecao(); });
+  V2.segmentado($('#seg-ag'), (b) => { est.ag = b.dataset.ag; colecao(); });
+  V2.segmentado($('#seg-como'), (b) => { est.como = b.dataset.c; colecao(); });
+
+  /* peças */
+  const URG = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
+  const urgHtml = (o) => `<span class="urg ${o.urg}"><i></i>${URG[o.urg]}</span>`;
+  const corPrazo = (o) => o.fora ? 'var(--g-alta)' : o.uso > .75 ? 'var(--g-media)' : 'var(--tinta)';
+  const prazoHtml = (o) => `<div class="prazo"><div class="prog" style="height:6px"><i style="background:${corPrazo(o)}" data-w="${Math.min(100, o.uso * 100)}"></i></div>
+    <div class="txt">${o.fora ? `<b style="color:var(--c-tensa-t)">fora há ${tempo(-o.resta)}</b>` : `<span>vence em <b>${tempo(o.resta)}</b></span>`}${o.vaiEstourar ? `<span class="ia">${ic('maia', 'xs')}vai estourar</span>` : ''}</div></div>`;
+  const eqHtml = (o) => `<span class="equipe"><i style="background:${EQ[o.eq][1]}"></i>${EQ[o.eq][0]}</span>`;
+  const anel = (o) => { const p = Math.min(1, o.uso), C = 2 * Math.PI * 18; return `<span class="anel-prazo"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="18" stroke="var(--nevoa)"/><circle cx="23" cy="23" r="18" stroke="${corPrazo(o)}" stroke-dasharray="${(p * C).toFixed(1)} 999"/></svg><span>${Math.round(o.uso * 100)}%</span></span>`; };
+  function grupos(lista) {
+    if (est.ag === 'sec') return Object.keys(SECS).map((s) => [SECS[s][0], lista.filter((o) => o.sec === s)]).filter((g) => g[1].length);
+    if (est.ag === 'bairro') return [...new Set(lista.map((o) => o.bairro))].map((b) => [b, lista.filter((o) => o.bairro === b)]);
+    return [[null, lista]];
+  }
+  function ordenar(lista) {
+    const [c, d] = est.ord;
+    const ord = V2.ordenar(lista, c, d);
+    if (est.ag !== 'rel') return ord.map((o) => ({ o, filho: false }));
+    // relacionados: a mais antiga do grupo lidera, as outras vêm embaixo
+    const out = [], visto = new Set();
+    ord.forEach((o) => { if (visto.has(o.id)) return; if (o.grupo) { const g = ord.filter((x) => x.grupo === o.grupo).sort((a, b) => b.idade - a.idade); g.forEach((x, k) => { out.push({ o: x, filho: k > 0, grupo: k === 0 ? g.length : 0 }); visto.add(x.id); }); } else { out.push({ o, filho: false }); visto.add(o.id); } });
+    return out;
+  }
+
+  function colecao() {
+    const lista = visiveis();
+    $('#n-pend').textContent = OC.filter((o) => !(o.eq === 'resolvida' || (o.urg === 'baixa' && !o.fora))).length; $('#n-todos').textContent = OC.length;
+    let html = '';
+    if (!lista.length) html = '<div class="cartao liso" style="text-align:center;padding:40px"><b>Nada aberto com esse filtro.</b><p class="mono" style="margin-top:8px">Tire um filtro ou troque de aba.</p></div>';
+    else if (est.como === 'tabela') {
+      const [c, d] = est.ord, th = (k, n, cls = '') => `<th data-ord="${k}" class="${cls}"${c === k ? ` aria-sort="${d > 0 ? 'ascending' : 'descending'}"` : ''}>${n} ${ic('baixo', 'xs')}</th>`;
+      const todas = lista.every((o) => est.sel.has(o.id));
+      html = `<div class="tbl-caixa"><table class="tbl"><thead><tr><th class="sem" style="width:44px"><button class="caixa-sel" type="button" role="checkbox" aria-checked="${todas}" data-todas aria-label="Selecionar todas">${ic('check')}</button></th>${th('ordU', 'Urgência')}${th('titulo', 'Ocorrência')}${th('sec', 'Secretaria', 'so-largo')}${th('uso', 'Prazo de atendimento')}${th('eq', 'Equipe', 'so-largo')}${th('relatos', 'Relatos', 'so-largo')}<th class="sem"></th></tr></thead><tbody>
+        ${grupos(lista).map(([g, os]) => (g ? `<tr class="grupo-linha"><td colspan="8">${esc(g)} · ${os.length}</td></tr>` : '') + ordenar(os).map(({ o, filho, grupo }) => `
+          <tr data-o="${o.id}" class="${est.sel.has(o.id) ? 'sel' : ''}${filho ? ' filho' : ''}"><td><button class="caixa-sel" type="button" role="checkbox" aria-checked="${est.sel.has(o.id)}" data-sel="${o.id}" aria-label="Selecionar ${esc(o.titulo)}">${ic('check')}</button></td>
+          <td>${urgHtml(o)}</td>
+          <td class="t">${filho ? '<span class="mono" style="margin-right:6px">↳</span>' : ''}<b style="display:inline">${esc(o.titulo)}</b>${o.recorrente ? '<span class="rec-badge">recorrente</span>' : ''}${grupo ? `<span class="rec-badge" style="background:var(--lavanda);color:#4b34c9">+${grupo - 1} relacionadas</span>` : ''}<small style="display:block">${esc(o.bairro)} · aberta há ${tempo(o.idade)}</small></td>
+          <td class="so-largo">${SECS[o.sec][0]}</td><td>${prazoHtml(o)}</td><td class="so-largo">${eqHtml(o)}</td><td class="so-largo"><span class="relatos">${ic('pessoa', 'xs')}${o.relatos}</span></td>
+          <td><button class="mais" type="button" aria-label="Mais ações">⋯</button></td></tr>`).join('')).join('')}</tbody></table></div>`;
+    } else if (est.como === 'cartoes') {
+      html = grupos(lista).map(([g, os]) => `${g ? `<div class="lst-g">${esc(g)}<span class="mono">${os.length}</span></div>` : ''}<div class="cards">${V2.ordenar(os, ...est.ord).map((o, i) => `
+        <button class="cc" type="button" data-o="${o.id}" style="animation-delay:${i * 35}ms">
+          <div class="cc-topo">${urgHtml(o)}${o.recorrente ? '<span class="rec-badge" style="margin:0">recorrente</span>' : ''}<span class="dir">${anel(o)}</span></div>
+          <h4>${esc(o.titulo)}</h4>
+          <div class="meta"><span>${ic('pino', 'xs')}${esc(o.bairro)}</span><span>${ic(SECS[o.sec][1], 'xs')}${SECS[o.sec][0]}</span></div>
+          <div class="meta" style="justify-content:space-between">${eqHtml(o)}${o.fora ? `<b style="color:var(--c-tensa-t);font-size:12.5px">fora há ${tempo(-o.resta)}</b>` : `<span>vence em <b style="color:var(--tinta)">${tempo(o.resta)}</b></span>`}</div>
+          ${o.vaiEstourar ? `<span class="sit ia" style="align-self:flex-start"><i></i>a Maia prevê que estoura</span>` : ''}
+        </button>`).join('')}</div>`).join('');
+    } else {
+      const cols = ['sem', 'caminho', 'local', 'resolvida'];
+      html = `<div class="quadro" style="--cols:4">${cols.map((c) => { const os = V2.ordenar(OC.filter((o) => o.eq === c && lista.concat(c === 'resolvida' ? OC.filter((x) => x.eq === 'resolvida') : []).includes(o)), ...est.ord);
+        return `<div class="coluna" data-col="${c}"><div class="coluna-t"><span class="equipe"><i style="background:${EQ[c][1]}"></i></span>${EQ[c][0]}<span class="n">${os.length}</span></div>
+        ${os.map((o) => `<div class="cc" draggable="true" data-o="${o.id}" tabindex="0"><div class="cc-topo">${urgHtml(o)}<span class="dir mono">${o.fora ? 'fora do prazo' : 'em ' + tempo(o.resta)}</span></div><h4 style="font-size:14px">${esc(o.titulo)}</h4><div class="meta"><span>${ic('pino', 'xs')}${esc(o.bairro)}</span></div><div class="prog" style="height:5px"><i style="background:${corPrazo(o)}" data-w="${Math.min(100, o.uso * 100)}"></i></div></div>`).join('')}</div>`; }).join('')}</div>`;
+    }
+    $('#colecao').innerHTML = `<div class="vista-col">${html}</div>`;
+    requestAnimationFrame(() => setTimeout(() => $$('#colecao .prog i').forEach((b) => { b.style.width = b.dataset.w + '%'; }), 50));
+    lote();
+  }
+
+  /* seleção e lote */
+  function lote() { const n = est.sel.size; $('#lote-n').textContent = n === 1 ? '1 selecionada' : `${n} selecionadas`; $('#lote').classList.toggle('vis', n > 0); }
+  $('#colecao').addEventListener('click', (e) => {
+    const th = e.target.closest('th[data-ord]'); if (th) { est.ord = [th.dataset.ord, est.ord[0] === th.dataset.ord ? -est.ord[1] : 1]; colecao(); return; }
+    const t = e.target.closest('[data-todas]'); if (t) { const vs = visiveis(), todas = vs.every((o) => est.sel.has(o.id)); vs.forEach((o) => todas ? est.sel.delete(o.id) : est.sel.add(o.id)); colecao(); return; }
+    const s = e.target.closest('[data-sel]'); if (s) { est.sel.has(s.dataset.sel) ? est.sel.delete(s.dataset.sel) : est.sel.add(s.dataset.sel); s.setAttribute('aria-checked', est.sel.has(s.dataset.sel)); s.closest('tr').classList.toggle('sel'); lote(); return; }
+    if (e.target.closest('.mais')) return;
+    const o = e.target.closest('[data-o]'); if (o) abrir(o.dataset.o);
+  });
+  $('#lote').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'lote-x') { est.sel.clear(); colecao(); return; } const n = est.sel.size, txt = b.textContent; est.sel.clear(); colecao(); V2.aviso(`${txt}: ${n} ocorrência${n > 1 ? 's' : ''}`, () => V2.aviso('Desfeito')); });
+
+  /* quadro: arrastar muda a equipe */
+  let arr = null;
+  $('#colecao').addEventListener('dragstart', (e) => { const c = e.target.closest('.cc[draggable]'); if (!c) return; arr = c.dataset.o; c.classList.add('arrastando'); e.dataTransfer.effectAllowed = 'move'; });
+  $('#colecao').addEventListener('dragend', () => { $$('.arrastando').forEach((x) => x.classList.remove('arrastando')); $$('.coluna').forEach((x) => x.classList.remove('sobre')); });
+  $('#colecao').addEventListener('dragover', (e) => { const col = e.target.closest('.coluna'); if (!col || !arr) return; e.preventDefault(); $$('.coluna').forEach((x) => x.classList.toggle('sobre', x === col)); });
+  $('#colecao').addEventListener('drop', (e) => { const col = e.target.closest('.coluna'); if (!col || !arr) return; e.preventDefault(); const o = OC.find((x) => x.id === arr), antes = o.eq; o.eq = col.dataset.col; arr = null; colecao(); V2.aviso(`${o.titulo}: ${EQ[o.eq][0].toLowerCase()}`, () => { o.eq = antes; colecao(); }); });
+
+  /* ficha */
+  function abrir(id) {
+    const o = OC.find((x) => x.id === id), rel = o.grupo ? OC.filter((x) => x.grupo === o.grupo && x.id !== o.id) : [];
+    const sol = Math.min(1, o.idade / (o.prazo * 4));
+    folha.abrir(`<div class="folha-cab"><button class="btn-circ p fechar" type="button" aria-label="Fechar">${ic('x', 's')}</button>
+        <div style="display:flex;gap:8px;align-items:center">${urgHtml(o)}<span class="mono">urgência · ${SECS[o.sec][0]}</span></div>
+        <h3>${esc(o.titulo)}</h3><div class="sub">${esc(o.bairro)} · aberta há ${tempo(o.idade)} · ${o.relatos} relatos de moradores</div></div>
+      <div class="folha-corpo">
+        <div class="cartao liso" style="padding:14px;display:grid;gap:12px">
+          <div><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600"><span>Pôr equipe em campo</span><span style="color:${o.fora ? 'var(--c-tensa-t)' : 'inherit'}">${o.fora ? 'fora há ' + tempo(-o.resta) : 'vence em ' + tempo(o.resta)}</span></div><div class="prog" style="height:10px;margin-top:8px"><i style="background:${corPrazo(o)}" data-w="${Math.min(100, o.uso * 100)}"></i></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600"><span>Resolver</span><span>${Math.round(sol * 100)}% do prazo</span></div><div class="prog" style="height:10px;margin-top:8px"><i style="background:var(--tinta)" data-w="${sol * 100}"></i><span class="prev" style="left:${sol * 100}%;width:${Math.min(100 - sol * 100, 22)}%"></span></div></div>
+        </div>
+        ${o.vaiEstourar || o.fora ? `<div class="balao-maia"><span class="maia-orbe" style="width:32px;height:32px">${ic('maia', 's')}</span><div><p>${o.fora ? 'Já passou do prazo de atendimento. A secretaria tem 2 equipes livres a menos de 3 km.' : 'Sem equipe e com o ritmo de hoje, <b>estoura em ' + tempo(o.resta) + '</b>. A equipe mais perto está a 2,1 km.'}</p><div class="acoes"><button class="btn btn-maia" type="button">Cobrar a secretaria</button></div></div></div>` : ''}
+        <table class="kv"><tr><td>Equipe</td><td>${EQ[o.eq][0]}</td></tr><tr><td>Secretaria</td><td>${SECS[o.sec][0]}</td></tr><tr><td>Regra que disparou</td><td>${o.urg === 'alta' ? 'Alagamento em via' : 'Pedido do cidadão'}</td></tr><tr><td>Protocolo</td><td class="mono" style="color:var(--tinta)">VD-2026-${4810 + +o.id.slice(1)}</td></tr></table>
+        ${rel.length ? `<div><div class="mono" style="margin-bottom:8px">RELACIONADAS · MESMO LUGAR OU A MENOS DE 400 M</div><div class="lst">${rel.map((r) => `<div class="lst-i" style="cursor:default">${urgHtml(r)}<div><b style="font-size:13px">${esc(r.titulo)}</b><small>${esc(r.bairro)}</small></div><button class="btn btn-leve p" type="button" style="height:32px">Juntar</button></div>`).join('')}</div></div>` : ''}
+        <div><div class="mono" style="margin-bottom:6px">HISTÓRICO</div><ul class="hist"><li><i></i><span>Aberta pelo portal do cidadão</span><span class="mono">há ${tempo(o.idade)}</span></li><li><i></i><span>Regra subiu a urgência (${o.relatos} relatos)</span><span class="mono">há ${tempo(Math.round(o.idade * .6))}</span></li>${o.eq !== 'sem' ? `<li><i></i><span>${EQ[o.eq][0]}</span><span class="mono">há ${tempo(Math.round(o.idade * .3))}</span></li>` : ''}</ul></div>
+      </div>
+      <div class="folha-pe"><button class="btn btn-leve p" type="button">Priorizar</button><button class="btn btn-leve p" type="button">Mais ações</button><button class="btn btn-tinta p" type="button" style="padding-right:6px">Cobrar<span class="seta" style="width:28px;height:28px">${ic('seta', 'xs')}</span></button></div>`);
+    requestAnimationFrame(() => setTimeout(() => $$('.folha .prog i').forEach((b) => { b.style.width = b.dataset.w + '%'; }), 80));
+  }
+
+  colecao();
+})();
+</script>
+</body>
+</html>

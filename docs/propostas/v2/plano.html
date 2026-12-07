@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas v2 · Plano de governo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="colecoes.css">
+<style>
+.eixos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.eixo { position: relative; border: 0; border-radius: 28px; padding: 18px; text-align: left; cursor: pointer; color: var(--tinta); font: inherit; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; min-height: 176px;
+  transition: transform var(--t-media) var(--e-sai), outline-color var(--t-micro); outline: 2px solid transparent; outline-offset: 3px; }
+.eixo:hover { transform: translateY(-3px); }
+.eixo[aria-pressed="true"] { outline-color: var(--tinta); }
+.eixo h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.eixo .pastas { font-size: 12px; opacity: .65; margin-top: 2px; }
+.eixo .anel { grid-row: span 2; width: 84px; height: 84px; position: relative; }
+.eixo .anel svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.eixo .anel .pc { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; font-weight: 500; letter-spacing: -0.03em; }
+.eixo .anel circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+.eixo .anel .fd { stroke: rgba(255,255,255,.7); }
+.eixo .anel .pg { stroke: var(--tinta); stroke-dasharray: 0 999; transition: stroke-dasharray 1.2s var(--e-sai); }
+.eixo .rodape { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: auto; flex-wrap: wrap; }
+.eixo .pontos { display: flex; gap: 3px; }
+.eixo .pontos i { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
+.eixo .verba { font-size: 12px; font-weight: 600; background: rgba(255,255,255,.65); padding: 4px 10px; border-radius: 999px; margin-left: auto; }
+.cor-ok { background: var(--g-ok); } .cor-atencao { background: var(--g-media); } .cor-critico { background: var(--g-alta); } .cor-feito { background: var(--tinta); }
+.linha-plano { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; margin-top: 18px; }
+.lado { display: grid; gap: 14px; position: sticky; top: 14px; }
+.prog-txt { display: flex; justify-content: space-between; font-size: 12px; color: var(--suave); margin-top: 6px; }
+.prog-txt b { color: var(--tinta); font-weight: 600; }
+.mini-traj { width: 100%; height: 150px; }
+.decisao { border-radius: 20px; background: var(--tela); padding: 14px 16px; font-size: 13px; line-height: 1.5; color: var(--tinta-2); }
+.decisao b { color: var(--tinta); }
+@media (max-width: 1180px) { .eixos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .linha-plano { grid-template-columns: 1fr; } .lado { position: static; } }
+@media (max-width: 760px) { .eixos { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<section id="tela" hidden>
+  <header class="topo">
+    <div><h1>Plano de governo</h1><div class="sub">2025 a 2028 · 18 compromissos · 23 meses passados de 48</div></div>
+    <div class="topo-dir">
+      <div class="seg" id="seg-agrupar" role="group" aria-label="Agrupar"><button type="button" data-ag="eixo" aria-pressed="true">Por eixo</button><button type="button" data-ag="sit" aria-pressed="false">Por situação</button><button type="button" data-ag="prazo" aria-pressed="false">Por prazo</button></div>
+      <button class="btn btn-tinta p" type="button" style="padding-right:6px">Relatório do plano <span class="seta" style="width:28px;height:28px"><svg class="ic xs" aria-hidden="true"><use href="#i-seta"/></svg></span></button>
+    </div>
+  </header>
+
+  <div class="eixos" id="eixos"></div>
+  <div class="placar" id="placar"></div>
+
+  <div class="linha-plano">
+    <div>
+      <div class="barra-col">
+        <label class="busca"><svg class="ic s" aria-hidden="true"><use href="#i-busca"/></svg><input type="search" id="busca" placeholder="Buscar compromisso ou secretaria" aria-label="Buscar compromisso"></label>
+        <button class="chip" type="button" id="ch-prev" aria-pressed="true"><svg class="ic xs" aria-hidden="true"><use href="#i-maia"/></svg>Mostrar a previsão</button>
+        <div class="dir"><div class="como"><span class="rot">Mostrar como</span>
+          <div class="seg p" id="seg-como" role="group" aria-label="Mostrar como"><button type="button" data-c="cartoes" aria-pressed="true"><svg class="ic xs" aria-hidden="true"><use href="#i-grade"/></svg>Cartões</button><button type="button" data-c="lista" aria-pressed="false"><svg class="ic xs" aria-hidden="true"><use href="#i-lista"/></svg>Lista</button><button type="button" data-c="tabela" aria-pressed="false"><svg class="ic xs" aria-hidden="true"><use href="#i-tabela"/></svg>Tabela</button></div></div></div>
+      </div>
+      <div id="colecao"></div>
+    </div>
+    <aside class="lado">
+      <div class="balao-maia"><span class="maia-orbe"><svg class="ic s" aria-hidden="true"><use href="#i-maia"/></svg></span><div><p><b>3 compromissos saem do ritmo</b> em até 90 dias se nada mudar. O mais perto é a <b>creche da Primavera</b>: a obra anda a 0,8% ao mês e precisa de 1,6%.</p><div class="acoes"><button class="btn btn-maia" type="button">Ver os 3</button><button class="btn btn-leve p" type="button" style="height:36px">Pedir informe</button></div></div></div>
+      <div class="cartao">
+        <div class="cartao-topo"><h3>Vencem em 2026</h3><span class="sub">próximos prazos</span></div>
+        <div class="lst" id="vencem"></div>
+      </div>
+      <div class="decisao"><b>Para decidir:</b> cartão para a prefeita (de relance, com a barra e o "esperado"); lista para o secretário (uma linha por compromisso, agrupada); tabela para o chefe de gabinete (ordena e exporta). A troca fica guardada por pessoa.</div>
+    </aside>
+  </div>
+</section>
+
+<script src="base.js"></script>
+<script>
+(() => {
+  'use strict';
+  V2.casca({ ativa: 'plano' });
+  const { $, $$, ic, esc, fmt } = V2;
+  const folha = V2.folha();
+
+  const EIXOS = [
+    { id: 'cuida', nome: 'Cidade que cuida', pastas: 'Saúde · Assistência Social', cor: 'var(--pessego)', verba: [96, 58] },
+    { id: 'cresce', nome: 'Cidade que cresce', pastas: 'Obras · Economia', cor: 'var(--lima)', verba: [142, 47] },
+    { id: 'segura', nome: 'Cidade segura', pastas: 'Segurança · Defesa Civil', cor: 'var(--ceu)', verba: [38, 63] },
+    { id: 'aprende', nome: 'Cidade que aprende', pastas: 'Educação · Cultura', cor: 'var(--lavanda)', verba: [71, 55] },
+  ];
+  const C = [
+    ['Zerar a fila de consultas especializadas', 'cuida', 'Saúde', 54, 50, '2027-06', 'indicador', 'Mutirão de cardiologia · 14/12'],
+    ['Abrir 2 novas UBS', 'cuida', 'Saúde', 50, 48, '2028-06', 'entregas', 'UBS Sul · fev 2027'],
+    ['Saúde da família em 100% dos bairros', 'cuida', 'Saúde', 71, 62, '2028-12', 'indicador', '2 equipes novas · mar 2027'],
+    ['CRAS em todas as regiões', 'cuida', 'Assistência Social', 33, 55, '2027-12', 'entregas', 'CRAS Leste · jun 2027'],
+    ['Restaurante popular no Centro', 'cuida', 'Assistência Social', 100, 100, '2026-08', 'entregas', 'Entregue em ago 2026'],
+    ['Recapear 120 km de ruas', 'cresce', 'Obras', 46, 48, '2028-06', 'serie', 'Av. Dourada · dez 2026'],
+    ['Drenagem do Porto Dourado', 'cresce', 'Obras', 22, 45, '2027-10', 'entregas', 'Etapa 2 · mai 2027'],
+    ['Creche da Primavera', 'cresce', 'Obras', 30, 58, '2027-03', 'entregas', 'Estrutura · jan 2027'],
+    ['Feira do produtor em 6 bairros', 'cresce', 'Economia', 83, 60, '2027-12', 'informe', '5ª feira · Lagoa'],
+    ['2 mil vagas no Banco do Emprego', 'cresce', 'Economia', 61, 52, '2028-12', 'indicador', 'Mutirão · 20/12'],
+    ['Câmeras em 40 pontos', 'segura', 'Segurança', 70, 55, '2027-06', 'entregas', 'Lote 3 · fev 2027'],
+    ['Iluminação LED em toda a cidade', 'segura', 'Segurança', 41, 48, '2028-06', 'serie', 'Zona Norte · mar 2027'],
+    ['Alerta de chuva por SMS para áreas de risco', 'segura', 'Defesa Civil', 100, 100, '2026-03', 'entregas', 'No ar desde mar 2026'],
+    ['Contenção de 5 encostas', 'segura', 'Defesa Civil', 28, 46, '2027-12', 'entregas', 'Morro da Vila Nova · abr 2027'],
+    ['Escola em tempo integral para 40% dos alunos', 'aprende', 'Educação', 36, 47, '2028-12', 'indicador', '3 escolas · fev 2027'],
+    ['Zerar a fila de creche', 'aprende', 'Educação', 58, 55, '2028-06', 'indicador', 'CMEI Lua · ago 2027'],
+    ['Frequência escolar acima de 95%', 'aprende', 'Educação', 64, 50, '2027-12', 'indicador', 'Busca ativa · contínua'],
+    ['Centro cultural na Vila Operária', 'aprende', 'Cultura', 15, 30, '2028-03', 'entregas', 'Projeto · jan 2027'],
+  ].map(([titulo, eixo, pasta, prog, esp, prazo, vinculo, prox], i) => {
+    const d = prog - esp, sit = prog >= 100 ? 'feito' : d >= -5 ? 'ok' : d >= -15 ? 'atencao' : 'critico';
+    const [a, m] = prazo.split('-').map(Number), mesesRest = (a - 2026) * 12 + m - 12;
+    const ritmo = prog / 23, chega = Math.min(100, Math.round(prog + ritmo * Math.max(0, mesesRest)));
+    return { id: 'c' + i, titulo, eixo, pasta, prog, esp, prazo, prazoTxt: `${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][m - 1]} ${a}`, prazoOrd: a * 12 + m, vinculo, prox, sit, diff: d, chega };
+  });
+  const SIT = { ok: ['No ritmo', 'ok'], atencao: ['Pede atenção', 'atencao'], critico: ['Fora do ritmo', 'critico'], feito: ['Concluído', 'feito'] };
+  const COR_BARRA = { ok: 'var(--g-ok)', atencao: 'var(--g-media)', critico: 'var(--g-alta)', feito: 'var(--tinta)' };
+  const VINC = { indicador: 'pelo indicador', entregas: 'pelas entregas', serie: 'pela série', informe: 'pelo informe da pasta' };
+  const est = { eixo: null, sit: null, ag: 'eixo', como: 'cartoes', busca: '', prev: true, ord: ['diff', 1], sel: null };
+
+  /* ---------- eixos ---------- */
+  function eixos() {
+    $('#eixos').innerHTML = EIXOS.map((e, i) => {
+      const cs = C.filter((c) => c.eixo === e.id), prog = Math.round(cs.reduce((s, c) => s + c.prog, 0) / cs.length), esp = Math.round(cs.reduce((s, c) => s + c.esp, 0) / cs.length);
+      return `<button class="eixo entra" type="button" style="--i:${i};background:${e.cor}" data-eixo="${e.id}" aria-pressed="${est.eixo === e.id}">
+        <div><h3>${e.nome}</h3><div class="pastas">${e.pastas}</div></div>
+        <div class="anel"><svg viewBox="0 0 84 84" aria-hidden="true"><circle class="fd" cx="42" cy="42" r="34"/><circle class="pg" cx="42" cy="42" r="34" data-p="${prog}"/><circle cx="42" cy="42" r="34" stroke="#14161c" stroke-width="13" stroke-dasharray="1.5 999" stroke-dashoffset="${-(esp / 100) * 213.6}" opacity=".45"/></svg><span class="pc num">${prog}%</span></div>
+        <div style="font-size:12px;opacity:.7">esperado hoje ${esp}%</div>
+        <div class="rodape"><span class="pontos">${cs.map((c) => `<i class="cor-${c.sit}" title="${esc(c.titulo)}"></i>`).join('')}</span><span class="verba">R$ ${e.verba[0]} mi · ${e.verba[1]}% pago</span></div>
+      </button>`;
+    }).join('');
+    requestAnimationFrame(() => setTimeout(() => $$('#eixos .pg').forEach((c) => { c.style.strokeDasharray = `${(c.dataset.p / 100) * 213.6} 999`; }), 350));
+  }
+  $('#eixos').addEventListener('click', (e) => { const b = e.target.closest('[data-eixo]'); if (!b) return; est.eixo = est.eixo === b.dataset.eixo ? null : b.dataset.eixo; $$('#eixos .eixo').forEach((x) => x.setAttribute('aria-pressed', x.dataset.eixo === est.eixo)); colecao(); placar(); });
+
+  /* ---------- placar ---------- */
+  const PL = [['ok', 'No ritmo', 'var(--menta)'], ['atencao', 'Pedem atenção', '#fdeedd'], ['critico', 'Fora do ritmo', '#fde0de'], ['feito', 'Concluídos', 'var(--nevoa)']];
+  function placar() {
+    const base = C.filter((c) => !est.eixo || c.eixo === est.eixo);
+    $('#placar').innerHTML = PL.map(([id, n, cor], i) => `<button class="pl entra" type="button" style="--i:${i + 4};background:${cor}" data-sit="${id}" aria-pressed="${est.sit === id}"><small>${n}</small><b class="num" data-n="${base.filter((c) => c.sit === id).length}">0</b>${id === 'critico' ? '<span class="tend ruim">+1 no mês</span>' : id === 'ok' ? '<span class="tend">+2 no mês</span>' : ''}</button>`).join('');
+    $$('#placar [data-n]').forEach((b) => V2.contar(b, +b.dataset.n, { ms: 700 }));
+  }
+  $('#placar').addEventListener('click', (e) => { const b = e.target.closest('[data-sit]'); if (!b) return; est.sit = est.sit === b.dataset.sit ? null : b.dataset.sit; $$('#placar .pl').forEach((x) => x.setAttribute('aria-pressed', x.dataset.sit === est.sit)); colecao(); });
+
+  /* ---------- coleção ---------- */
+  const filtrados = () => C.filter((c) => (!est.eixo || c.eixo === est.eixo) && (!est.sit || c.sit === est.sit) && (!est.busca || (c.titulo + ' ' + c.pasta).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(est.busca)));
+  function grupos(lista) {
+    if (est.ag === 'eixo') return EIXOS.map((e) => [e.nome, lista.filter((c) => c.eixo === e.id)]).filter((g) => g[1].length);
+    if (est.ag === 'sit') return ['critico', 'atencao', 'ok', 'feito'].map((s) => [SIT[s][0], lista.filter((c) => c.sit === s)]).filter((g) => g[1].length);
+    return [['Até o fim de 2026', lista.filter((c) => c.prazoOrd <= 2026 * 12 + 12)], ['Em 2027', lista.filter((c) => c.prazoOrd > 2026 * 12 + 12 && c.prazoOrd <= 2027 * 12 + 12)], ['Em 2028', lista.filter((c) => c.prazoOrd > 2027 * 12 + 12)]].filter((g) => g[1].length);
+  }
+  const barra = (c, h = 8) => `<div class="prog" style="height:${h}px"><i style="background:${COR_BARRA[c.sit]}" data-w="${Math.min(100, c.prog)}"></i>${est.prev && c.sit !== 'feito' ? `<span class="prev" style="left:${c.prog}%;width:${Math.max(0, c.chega - c.prog)}%"></span>` : ''}${c.sit !== 'feito' ? `<span class="esp" style="left:${c.esp}%"></span>` : ''}</div>`;
+  const eixoNome = (id) => EIXOS.find((e) => e.id === id).nome;
+  const eixoCor = (id) => EIXOS.find((e) => e.id === id).cor;
+  function colecao() {
+    const lista = filtrados(), box = $('#colecao');
+    if (!lista.length) { box.innerHTML = '<div class="cartao liso" style="text-align:center;padding:40px"><b>Nenhum compromisso com esse filtro.</b><p class="mono" style="margin-top:8px">Tire um filtro do placar ou dos eixos.</p></div>'; return; }
+    let html = '';
+    if (est.como === 'cartoes') {
+      html = grupos(lista).map(([g, cs]) => `<div class="lst-g">${esc(g)}<span class="mono">${cs.length}</span></div><div class="cards">${cs.map((c, i) => `
+        <button class="cc${est.sel === c.id ? ' sel' : ''}" type="button" data-c="${c.id}" style="animation-delay:${i * 40}ms">
+          <div class="cc-topo"><span class="etq" style="background:${eixoCor(c.eixo)}">${esc(eixoNome(c.eixo))}</span><span class="dir sit ${SIT[c.sit][1]}"><i></i>${SIT[c.sit][0]}</span></div>
+          <h4>${esc(c.titulo)}</h4>
+          <div style="display:flex;align-items:flex-end;gap:10px"><span class="grande num">${c.prog}%</span><span class="mono" style="padding-bottom:4px">esperado ${c.esp}%</span></div>
+          ${barra(c)}
+          <div class="meta"><span>${ic('predio', 'xs')}${esc(c.pasta)}</span><span>${ic('calendario', 'xs')}${c.prazoTxt}</span>${est.prev && c.sit !== 'feito' ? `<span style="color:${c.chega >= 100 ? 'var(--c-tranquila-t)' : 'var(--c-tensa-t)'}">${ic('maia', 'xs')}chega a ${c.chega}%</span>` : ''}</div>
+        </button>`).join('')}</div>`).join('');
+    } else if (est.como === 'lista') {
+      html = `<div class="lst">${grupos(lista).map(([g, cs]) => `<div class="lst-g">${esc(g)}<span class="mono">${cs.length}</span></div>${cs.map((c, i) => `
+        <button class="lst-i${est.sel === c.id ? ' sel' : ''}" type="button" data-c="${c.id}" style="animation-delay:${i * 30}ms">
+          <span class="qd" style="background:${eixoCor(c.eixo)}"><i class="cor-${c.sit}" style="width:10px;height:10px;border-radius:50%"></i></span>
+          <div style="min-width:0"><b>${esc(c.titulo)}</b><small>${esc(c.pasta)} · ${c.prazoTxt} · próxima: ${esc(c.prox)}</small></div>
+          <div class="dir"><div style="width:160px">${barra(c, 6)}</div><span class="num" style="font-weight:600;width:42px;text-align:right">${c.prog}%</span>${ic('direita', 's')}</div>
+        </button>`).join('')}`).join('')}</div>`;
+    } else {
+      const [col, dir] = est.ord;
+      const th = (c, n, cls = '') => `<th data-ord="${c}" class="${cls}"${col === c ? ` aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}>${n} ${ic('baixo', 'xs')}</th>`;
+      const ordenada = V2.ordenar(lista, col, dir);
+      html = `<div class="tbl-caixa"><table class="tbl"><thead><tr>${th('titulo', 'Compromisso')}${th('pasta', 'Secretaria', 'so-largo')}${th('prog', 'Progresso')}${th('diff', 'Ritmo')}${th('prazoOrd', 'Prazo', 'so-largo')}${est.prev ? th('chega', 'Chega a', 'so-largo') : ''}</tr></thead><tbody>
+        ${ordenada.map((c) => `<tr data-c="${c.id}" class="${est.sel === c.id ? 'sel' : ''}"><td class="t"><b>${esc(c.titulo)}</b><small>${esc(eixoNome(c.eixo))} · ${VINC[c.vinculo]}</small></td><td class="so-largo">${esc(c.pasta)}</td>
+        <td style="min-width:180px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1">${barra(c, 6)}</div><span class="num" style="font-weight:600">${c.prog}%</span></div></td>
+        <td><span class="sit ${SIT[c.sit][1]}"><i></i>${c.sit === 'feito' ? 'Concluído' : (c.diff >= 0 ? '+' : '−') + Math.abs(c.diff) + ' p.p.'}</span></td><td class="so-largo" style="white-space:nowrap">${c.prazoTxt}</td>${est.prev ? `<td class="n so-largo">${c.sit === 'feito' ? '–' : c.chega + '%'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+    }
+    box.innerHTML = `<div class="vista-col">${html}</div>`;
+    requestAnimationFrame(() => setTimeout(() => $$('#colecao .prog i').forEach((b) => { b.style.width = b.dataset.w + '%'; }), 60));
+  }
+  $('#colecao').addEventListener('click', (e) => {
+    const th = e.target.closest('[data-ord]'); if (th) { est.ord = [th.dataset.ord, est.ord[0] === th.dataset.ord ? -est.ord[1] : 1]; colecao(); return; }
+    const it = e.target.closest('[data-c]'); if (it) abrir(it.dataset.c);
+  });
+  V2.segmentado($('#seg-como'), (b) => { est.como = b.dataset.c; colecao(); });
+  V2.segmentado($('#seg-agrupar'), (b) => { est.ag = b.dataset.ag; colecao(); });
+  $('#busca').addEventListener('input', (e) => { est.busca = e.target.value.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); colecao(); });
+  $('#ch-prev').addEventListener('click', (e) => { est.prev = !est.prev; e.currentTarget.setAttribute('aria-pressed', est.prev); colecao(); });
+
+  /* ---------- vencem ---------- */
+  $('#vencem').innerHTML = C.filter((c) => c.sit !== 'feito').sort((a, b) => a.prazoOrd - b.prazoOrd).slice(0, 4).map((c) => `<button class="lst-i" type="button" data-c="${c.id}" style="border:0;background:var(--tela);padding:10px 12px"><span class="qd" style="background:#fff;width:28px;height:28px"><i class="cor-${c.sit}" style="width:8px;height:8px;border-radius:50%"></i></span><div style="min-width:0"><b style="font-size:13px">${esc(c.titulo)}</b><small>${c.prazoTxt} · ${c.prog}%</small></div>${ic('direita', 's')}</button>`).join('');
+  $('#vencem').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) abrir(b.dataset.c); });
+
+  /* ---------- ficha ---------- */
+  function abrir(id) {
+    const c = C.find((x) => x.id === id); est.sel = id; colecao();
+    const meses = 23, rest = Math.max(1, c.prazoOrd - (2026 * 12 + 12));
+    const W = 400, H = 150, x = (m) => 10 + m / (meses + rest) * (W - 20), y = (v) => H - 14 - v / 100 * (H - 28);
+    const real = Array.from({ length: meses + 1 }, (_, m) => Math.min(c.prog, c.prog * Math.pow(m / meses, 1.15)));
+    const pts = real.map((v, m) => `${x(m).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    folha.abrir(`<div class="folha-cab"><button class="btn-circ p fechar" type="button" aria-label="Fechar">${ic('x', 's')}</button>
+        <span class="etq" style="background:${eixoCor(c.eixo)}">${esc(eixoNome(c.eixo))}</span>
+        <h3>${esc(c.titulo)}</h3><div class="sub">${esc(c.pasta)} · prazo ${c.prazoTxt} · medido ${VINC[c.vinculo]}</div></div>
+      <div class="folha-corpo">
+        <div style="display:flex;align-items:flex-end;gap:14px"><span class="num" style="font-size:56px;font-weight:500;line-height:.9" data-n>0</span><div style="padding-bottom:6px"><span class="sit ${SIT[c.sit][1]}"><i></i>${SIT[c.sit][0]}</span><div class="mono" style="margin-top:6px">esperado hoje ${c.esp}%</div></div></div>
+        <div class="cartao liso" style="padding:14px"><div class="mono" style="margin-bottom:6px">trajetória · sólido até hoje, hachurado é a previsão</div>
+          <svg class="mini-traj" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="10" x2="${W - 10}" y1="${y(100)}" y2="${y(100)}" stroke="#a3a7b3" stroke-dasharray="4 4"/><text x="${W - 12}" y="${y(100) - 4}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#a3a7b3">meta 100%</text>
+            <line x1="10" y1="${y(0)}" x2="${x(meses + rest)}" y2="${y(100)}" stroke="#14161c" stroke-width="1" opacity=".25"/>
+            ${c.sit !== 'feito' ? `<polygon points="${x(meses)},${y(c.prog)} ${x(meses + rest)},${y(Math.min(100, c.chega + 8))} ${x(meses + rest)},${y(Math.max(0, c.chega - 8))}" fill="url(#hach-clima)" opacity=".8"/><line x1="${x(meses)}" y1="${y(c.prog)}" x2="${x(meses + rest)}" y2="${y(c.chega)}" stroke="var(--clima)" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
+            <polyline points="${pts}" fill="none" stroke="#14161c" stroke-width="2.5" stroke-linecap="round"/><circle cx="${x(meses)}" cy="${y(c.prog)}" r="5" fill="#fff" stroke="#14161c" stroke-width="2.5"/>
+          </svg></div>
+        ${c.sit !== 'feito' ? `<div class="balao-maia"><span class="maia-orbe" style="width:32px;height:32px">${ic('maia', 's')}</span><div><p>No ritmo atual, chega a <b>${c.chega}%</b> em ${c.prazoTxt}. ${c.chega >= 100 ? 'Termina no prazo.' : `Para chegar a 100%, precisa andar ${fmt((100 - c.prog) / rest, 1)} p.p. por mês (hoje anda ${fmt(c.prog / meses, 1)}).`}</p></div></div>` : ''}
+        <table class="kv"><tr><td>Próxima entrega</td><td>${esc(c.prox)}</td></tr><tr><td>Medido</td><td>${VINC[c.vinculo]}</td></tr><tr><td>Último informe</td><td>há 12 dias</td></tr><tr><td>Verba do eixo</td><td>R$ ${EIXOS.find((e) => e.id === c.eixo).verba[0]} mi</td></tr></table>
+      </div>
+      <div class="folha-pe"><button class="btn btn-leve p" type="button">Pedir informe</button><button class="btn btn-tinta p" type="button" style="padding-right:6px">Abrir a ficha<span class="seta" style="width:28px;height:28px">${ic('seta', 'xs')}</span></button></div>`, { fechou: () => { est.sel = null; colecao(); } });
+    V2.contar($('.folha [data-n]'), c.prog, { suf: '%', ms: 800 });
+  }
+
+  eixos(); placar(); colecao();
+})();
+</script>
+</body>
+</html>

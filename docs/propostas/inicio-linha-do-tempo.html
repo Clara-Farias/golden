@@ -1,0 +1,1617 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linha do tempo</title>
+<meta name="description" content="Protótipo da tela Linha do tempo, que se abre a partir de um cartão do Início: a curva do dia, o mapa no instante, o antes e agora, as secretarias e o dia em 20 segundos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../../identidade-visual/tokens.css">
+<style>
+  /* ============ Página da proposta (não faz parte da tela) ============ */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--fundo); color: var(--texto); font: 400 var(--tx-2)/var(--lh-texto) var(--fonte-texto); }
+  .doc { max-width: 1520px; margin: 0 auto; padding: 24px 16px 64px; }
+  .doc-topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .doc-topo h1 { margin: 0; font: 800 var(--tx-capa)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .doc-topo p { margin: 6px 0 0; color: var(--texto-2); max-width: 72ch; }
+  .doc-ctl { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ctl { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--borda-forte); background: var(--cartao); color: var(--texto); font: 600 var(--tx-2) var(--fonte-texto);
+    transition: background var(--dur-micro), transform var(--dur-micro); }
+  .ctl:hover { background: var(--sup-3); }
+  .ctl:active { transform: scale(.97); }
+  .ctl[aria-pressed="true"] { border-color: var(--acao); color: var(--secundaria-texto); box-shadow: inset 0 0 0 1px var(--acao); }
+  .ctl .ti { font-size: 18px; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  .palco { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 1500px) { .palco { grid-template-columns: minmax(0, 1fr) 300px; } }
+  .notas { background: var(--cartao); border-radius: var(--raio-cartao); box-shadow: var(--elev-1); padding: 20px; }
+  .notas h2 { margin: 0 0 12px; font: 700 var(--tx-sub)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .notas ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: var(--texto-2); }
+  .notas b { color: var(--texto); }
+  .notas code { font-size: 12px; }
+
+  /* ============ A moldura do app (a mesma do protótipo da nova base) ============ */
+  .moldura { container: app / inline-size; margin: 0 auto; width: 100%; transition: max-width var(--dur-media) var(--ease-move); }
+  .moldura.celular { max-width: 390px; }
+  .app { position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr); min-height: 860px;
+    background: var(--sup-2); border-radius: 28px; box-shadow: var(--elev-3); overflow: clip; }
+  .trilho { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 10px; background: var(--cartao); border-right: 1px solid var(--borda); }
+  .trilho .marca { width: 40px; height: 40px; margin-bottom: 14px; }
+  .trilho nav { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+  .tr-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-height: 56px;
+    padding: 8px 2px 6px; border-radius: 14px; text-decoration: none; color: var(--suave); font: 600 11px/1.2 var(--fonte-texto); }
+  .tr-item .ti { font-size: 22px; }
+  .tr-item:hover { background: var(--sup-3); color: var(--texto); }
+  .tr-item[aria-current="page"] { background: var(--primaria); color: #fff; }
+  .principal { padding: 22px 28px 28px; min-width: 0; }
+  .vista { display: flex; flex-direction: column; gap: 16px; }
+  .vista[hidden] { display: none; }
+  @container app (max-width: 600px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .trilho { display: none; }
+    .principal { padding: 16px; }
+  }
+
+  /* peças comuns (as do Início) */
+  .cartao { background: var(--cartao); border-radius: 22px; box-shadow: var(--elev-1); padding: 18px 20px; min-width: 0; display: flex; flex-direction: column; }
+  .cab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .cab h3 { margin: 0; font: 700 var(--tx-sub)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .cab .cont { color: var(--suave); font: 600 var(--tx-2) var(--fonte-texto); font-variant-numeric: tabular-nums; }
+  .cab .dir { margin-left: auto; display: flex; gap: 8px; }
+  .placa { width: 36px; height: 36px; flex: none; border-radius: 11px; display: grid; place-items: center; background: var(--placa-marca); color: var(--secundaria-texto); }
+  .placa .ti { font-size: 20px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 11px; cursor: pointer;
+    font: 600 var(--tx-2) var(--fonte-texto); border: 1px solid var(--borda-forte); background: var(--cartao); color: var(--texto); white-space: nowrap; text-decoration: none;
+    transition: background var(--dur-micro), transform var(--dur-micro); }
+  .btn:hover { background: var(--sup-3); }
+  .btn:active { transform: scale(.97); }
+  .btn .ti { font-size: 18px; }
+  .btn.pri { background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); }
+  .btn.pri:hover { background: var(--acao-hover); }
+  .btn[aria-pressed="true"] { border-color: var(--acao); color: var(--secundaria-texto); box-shadow: inset 0 0 0 1px var(--acao); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+  .ola h2 { margin: 0; font: 700 var(--tx-titulo)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .ola p { margin: 2px 0 0; color: var(--suave); }
+  .comando { flex: 1 1 280px; max-width: 520px; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border-radius: 14px;
+    background: var(--cartao); box-shadow: var(--elev-1); color: var(--suave); }
+  .comando img { width: 22px; height: 22px; }
+  .comando input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: 400 15px var(--fonte-texto); color: var(--texto); }
+
+  /* superfície de marca (uma por tela) */
+  .marca-bloco { position: relative; overflow: hidden; border-radius: 22px; color: #fff; background: var(--grad-marca); box-shadow: var(--elev-2), inset 0 1px 0 rgba(255,255,255,.12); }
+  .marca-bloco > * { position: relative; }
+  .marca-bloco .curvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .marca-bloco .curvas path { fill: none; stroke: rgba(255,255,255,.13); stroke-width: 1.2; }
+  .marca-bloco .btn { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.1); color: #fff; }
+  .marca-bloco .btn:hover { background: rgba(255,255,255,.18); }
+  .marca-bloco .btn.claro { background: #fff; color: var(--primaria); border-color: #fff; }
+  .btn.chama { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+  .marca-bloco .btn.chama { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+  .vivo { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.25); flex: none; }
+  .vivo.parado { background: rgba(255,255,255,.55); box-shadow: none; }
+
+  /* ============ INÍCIO ============ */
+  .grade-in { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "man man dec" "tempo tempo mapa"; }
+  @container app (max-width: 900px) { .grade-in { grid-template-columns: minmax(0, 1fr); grid-template-areas: "man" "tempo" "dec" "mapa"; } }
+  .b-man { grid-area: man; padding: 22px 24px; display: flex; flex-direction: column; }
+  .b-dec { grid-area: dec; } .b-tempo { grid-area: tempo; } .b-mapa { grid-area: mapa; }
+  .man-sel { display: inline-flex; align-items: center; gap: 6px; font: 600 12px var(--fonte-texto); color: rgba(255,255,255,.85); }
+  .b-man h3 { margin: 10px 0 6px; font: 800 30px/1.15 var(--fonte-titulo); max-width: 24ch; }
+  .b-man h3 .num { color: var(--acento); font-variant-numeric: tabular-nums; }
+  .b-man p { margin: 0 0 16px; color: rgba(255,255,255,.86); }
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+  .dec-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .dec { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 2px 12px; padding: 10px 12px; border-radius: 16px; background: var(--sup-2); border: 1px solid var(--borda); }
+  .dec .placa { grid-row: span 2; }
+  .dec small { color: var(--suave); font-size: 12px; }
+  .dec b { display: block; font: 600 var(--tx-2)/1.35 var(--fonte-texto); color: var(--texto); }
+
+  /* o cartão da Linha do tempo: a porta para a tela */
+  .b-tempo { cursor: pointer; transition: transform var(--dur-micro), box-shadow var(--dur-micro); view-transition-name: tempo-bloco; }
+  .b-tempo:hover { transform: translateY(-2px); box-shadow: var(--elev-2); }
+  .mini { position: relative; height: 110px; margin: 4px 0 12px; view-transition-name: tempo-curva; }
+  .mini svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .mini .linha { fill: none; stroke: var(--secundaria); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .mini .cheio { fill: url(#mini-grad); }
+  .mini .futuro { fill: url(#mini-hachura); }
+  .mini .grade line { stroke: var(--borda); vector-effect: non-scaling-stroke; }
+  .mini .desenha { stroke-dasharray: 1; stroke-dashoffset: 1; animation: desenha 1.4s var(--ease-sai) .25s forwards; }
+  @keyframes desenha { to { stroke-dashoffset: 0; } }
+  .mini-marco { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; border: 1.5px solid var(--cartao); }
+  .mini-marco.critica { background: var(--critica); border-radius: 1px; transform: rotate(45deg); }
+  .mini-marco.resolvida { background: var(--positivo); }
+  .mini-eixo { display: flex; justify-content: space-between; font: 500 11px var(--fonte-texto); color: var(--suave); margin-top: -6px; margin-bottom: 12px; }
+  .mini-fatos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+  @container app (max-width: 600px) { .mini-fatos { grid-template-columns: minmax(0, 1fr); } }
+  .mini-fatos li { padding: 8px 10px; border-radius: 12px; background: var(--sup-2); }
+  .mini-fatos b { display: block; font: 700 var(--tx-sub)/1.1 var(--fonte-titulo); color: var(--titulo); font-variant-numeric: tabular-nums; }
+  .mini-fatos span { font-size: 12px; color: var(--texto-2); }
+  .b-tempo .acoes { margin-top: auto; }
+
+  /* ============ TELA LINHA DO TEMPO ============ */
+  .tl-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  .tl-voltar { min-height: 44px; }
+  .tl-tit { margin-right: auto; }
+  .tl-tit h2 { margin: 0; font: 700 var(--tx-titulo)/var(--lh-titulo) var(--fonte-titulo); color: var(--titulo); }
+  .tl-tit p { margin: 2px 0 0; color: var(--suave); }
+  .seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--cartao); box-shadow: var(--elev-1); }
+  .seg button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 9px; cursor: pointer; background: none; color: var(--texto-2); font: 600 var(--tx-2) var(--fonte-texto); }
+  .seg button[aria-pressed="true"] { background: var(--primaria); color: #fff; }
+  .btn-seg { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 9px; text-decoration: none; color: var(--texto-2); font: 600 var(--tx-2) var(--fonte-texto); }
+  .btn-seg:hover { background: var(--sup-3); }
+  .btn-seg[aria-current="page"] { background: var(--primaria); color: #fff; }
+  #seg-escala[hidden] { display: none; }
+  .aovivo[hidden] { display: none; }
+
+  /* o bloco de marca da tela: o número e a curva */
+  .hero { display: grid; grid-template-columns: minmax(230px, 280px) minmax(0, 1fr); gap: 8px 28px; padding: 22px 24px 18px; view-transition-name: tempo-bloco; }
+  @container app (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); padding: 18px 16px 16px; } }
+  .h-esq { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .h-olho { margin: 0; display: flex; align-items: center; gap: 8px; font: 600 var(--tx-2) var(--fonte-texto); color: rgba(255,255,255,.85); }
+  .h-num { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+  .h-num b { font: 800 var(--tx-display)/1 var(--fonte-titulo); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .h-num span { font: 600 var(--tx-sub)/1.2 var(--fonte-texto); color: rgba(255,255,255,.9); }
+  .h-frase { margin: 0; color: rgba(255,255,255,.88); min-height: 2.9em; }
+  .h-frase b { color: #fff; font-weight: 600; }
+  .voz { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: rgba(255,255,255,.85); font-size: var(--tx-meta); cursor: pointer; }
+  .voz input { width: 16px; height: 16px; accent-color: var(--acento); }
+  .noticia { position: absolute; right: 24px; top: 16px; max-width: 320px; padding: 8px 12px; border-radius: 12px; z-index: 4;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(8px); font-size: 13px; line-height: 1.35;
+    opacity: 0; transform: translateY(-6px); transition: opacity var(--dur-curta), transform var(--dur-curta) var(--ease-sai); pointer-events: none; }
+  .noticia.ve { opacity: 1; transform: none; }
+
+  .grafico { position: relative; height: 190px; margin-top: 30px; view-transition-name: tempo-curva; }
+  .grafico svg.area { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .area .linha { fill: none; stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .area .linha.apagada { stroke: rgba(255,255,255,.35); }
+  .area .cheio { fill: url(#h-grad); }
+  .area .cheio.apagado { fill: rgba(255,255,255,.06); }
+  .area .futuro { fill: url(#h-hachura); }
+  .area .grade line { stroke: rgba(255,255,255,.14); vector-effect: non-scaling-stroke; }
+  .eixo { position: absolute; left: 0; right: 0; bottom: -22px; height: 16px; font: 500 11px/16px var(--fonte-texto); color: rgba(255,255,255,.7); }
+  .eixo span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .eixo:not(.dias) span:first-child { transform: none; } .eixo:not(.dias) span:last-child { transform: translateX(-100%); }
+  .futuro-rot { position: absolute; top: 6px; font: 600 11px var(--fonte-texto); color: rgba(255,255,255,.75); padding-left: 8px; white-space: nowrap; }
+  .pico { position: absolute; transform: translate(-50%, -100%); margin-top: -6px; font: 600 11px var(--fonte-texto); white-space: nowrap;
+    background: rgba(0,0,0,.18); padding: 1px 6px; border-radius: 6px; pointer-events: none; }
+  .trilha { position: absolute; inset: -30px 0 -4px; cursor: ew-resize; border-radius: 8px; touch-action: none; }
+  .trilha:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .cursor { position: absolute; top: -8px; bottom: 0; width: 0; pointer-events: none; }
+  .cursor::before { content: ""; position: absolute; top: 14px; bottom: 0; left: -1px; width: 2px; background: #fff; border-radius: 1px; }
+  .cursor .pega { position: absolute; left: -9px; bottom: -9px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .cursor .balao { position: absolute; top: -12px; left: 0; transform: translateX(-50%); white-space: nowrap; padding: 2px 8px; border-radius: 8px;
+    background: #fff; color: var(--primaria); font: 700 12px/18px var(--fonte-texto); font-variant-numeric: tabular-nums; }
+  .cursor .ponto { position: absolute; left: -6px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid var(--primaria); transform: translateY(-50%); }
+  .marcos { position: absolute; left: 0; right: 0; top: -32px; height: 0; }
+  .marco { position: absolute; width: 24px; height: 24px; margin-left: -12px; padding: 0; border: 0; cursor: pointer; background: none; display: grid; place-items: center; z-index: 2; }
+  .marco i { display: block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; transition: transform var(--dur-micro); }
+  .marco.critica i { background: var(--critica); border-radius: 2px; transform: rotate(45deg); }
+  .marco.alta i { background: var(--alta); }
+  .marco.campo i { background: var(--secundaria); }
+  .marco.resolvida i { background: var(--positivo); }
+  .marco.agenda i { background: none; border-style: dashed; }
+  .marco:hover i, .marco:focus-visible i { transform: scale(1.4); }
+  .marco.critica:hover i, .marco.critica:focus-visible i { transform: rotate(45deg) scale(1.4); }
+  .marco.futuro { opacity: .5; }
+  .dica { position: absolute; z-index: 5; transform: translateX(-50%); width: max-content; max-width: 260px; padding: 8px 10px; border-radius: 10px;
+    background: var(--cartao); color: var(--texto); box-shadow: var(--elev-2); font: 400 12px/1.4 var(--fonte-texto); pointer-events: none; }
+  .dica b { display: block; color: var(--titulo); }
+  .dica[hidden] { display: none; }
+  .h-legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 30px 0 0; padding: 0; list-style: none; font-size: 12px; color: rgba(255,255,255,.8); }
+  .h-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+  .h-legenda .marco { position: static; width: 14px; height: 14px; margin: 0; pointer-events: none; }
+
+  .grade-tl { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .8fr); align-items: start; }
+  @container app (max-width: 1100px) { .grade-tl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .c-num { grid-column: 1 / -1; } }
+  @container app (max-width: 760px) { .grade-tl { grid-template-columns: minmax(0, 1fr); } }
+
+  /* mapa e cortina */
+  .mapa-fig { position: relative; user-select: none; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--secundaria) 6%, var(--cartao)); border: 1px solid var(--borda); }
+  .mapa-fig svg { display: block; width: 100%; height: auto; }
+  .b { stroke: var(--cartao); stroke-width: 2; stroke-linejoin: round; transition: fill var(--dur-media) var(--ease-move); }
+  .b-ok { fill: color-mix(in srgb, var(--secundaria) 18%, var(--cartao)); }
+  .b-media { fill: color-mix(in srgb, var(--media) 45%, var(--cartao)); }
+  .b-alta { fill: color-mix(in srgb, var(--alta) 38%, var(--cartao)); }
+  .b-critica { fill: color-mix(in srgb, var(--critica) 42%, var(--cartao)); }
+  .b-rot { font: 600 9px var(--fonte-texto); fill: var(--texto-2); pointer-events: none; text-anchor: middle; }
+  .b-n { font: 700 11px var(--fonte-titulo); fill: var(--titulo); pointer-events: none; text-anchor: middle; font-variant-numeric: tabular-nums; }
+  .camada-agora { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--corte, 50%)); background: color-mix(in srgb, var(--secundaria) 6%, var(--cartao)); }
+  .camada-agora[hidden], .divisor[hidden], .cortina-rot[hidden] { display: none; }
+  .divisor { position: absolute; top: 0; bottom: 0; left: var(--corte, 50%); width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; border: 0; background: none; padding: 0; }
+  .divisor::before { content: ""; position: absolute; top: 0; bottom: 0; left: 21px; width: 2px; background: var(--primaria); }
+  .divisor::after { content: ""; position: absolute; top: 50%; left: 8px; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%;
+    background: var(--primaria) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l-6 6 6 6M15 6l6 6-6 6'/%3E%3C/svg%3E") center / 16px no-repeat; box-shadow: var(--elev-2); }
+  .cortina-rot { position: absolute; top: 6px; padding: 2px 8px; border-radius: 7px; background: var(--cartao); box-shadow: var(--elev-1); font: 600 12px var(--fonte-texto); color: var(--titulo); font-variant-numeric: tabular-nums; }
+  .cortina-rot.esq { left: 6px; } .cortina-rot.dir { right: 6px; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--texto-2); }
+  .legenda li { display: inline-flex; align-items: center; gap: 6px; }
+  .legenda i { width: 10px; height: 10px; border-radius: 3px; }
+  .pe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .pe p { margin: 0; flex: 1 1 180px; color: var(--texto-2); font-size: var(--tx-meta); }
+
+  /* o que aconteceu */
+  .feed { list-style: none; margin: 0; padding: 0; display: grid; }
+  .feed li + li { border-top: 1px solid var(--borda); }
+  .feed button { width: 100%; display: grid; grid-template-columns: 54px 12px minmax(0, 1fr); align-items: start; gap: 10px; padding: 9px 6px; border: 0; border-radius: 10px;
+    background: none; cursor: pointer; text-align: left; color: var(--texto); font: inherit; transition: background var(--dur-micro); }
+  .feed button:hover { background: var(--sup-3); }
+  .feed .hora { font: 600 var(--tx-meta) var(--fonte-texto); color: var(--suave); font-variant-numeric: tabular-nums; padding-top: 1px; }
+  .sinal { margin-top: 5px; width: 10px; height: 10px; border-radius: 50%; }
+  .critica > button .sinal { background: var(--critica); border-radius: 2px; transform: rotate(45deg); }
+  .alta > button .sinal { background: var(--alta); }
+  .campo > button .sinal { background: var(--secundaria); }
+  .resolvida > button .sinal { background: var(--positivo); }
+  .feed .tit { display: block; font-weight: 600; color: var(--titulo); }
+  .feed .sub { display: block; font-size: var(--tx-meta); color: var(--texto-2); }
+  .feed .atual button { background: var(--placa-marca); }
+  .feed-vazio { margin: 0; color: var(--texto-2); }
+  .feed-entra { animation: feed-entra var(--dur-curta) var(--ease-sai) both; }
+  @keyframes feed-entra { from { opacity: 0; transform: translateY(-6px); } }
+  .selo-sim { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--suave); }
+
+  /* números no instante */
+  .nums { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  @container app (max-width: 1100px) { .nums { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
+  .nums li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: var(--sup-2); }
+  .nums small { display: block; font-size: 12px; color: var(--texto-2); }
+  .nums b { font: 700 var(--tx-sub)/1.1 var(--fonte-titulo); color: var(--titulo); font-variant-numeric: tabular-nums; }
+  .nums .var { font: 600 12px var(--fonte-texto); color: var(--suave); white-space: nowrap; }
+
+  /* por secretaria */
+  .faixas { display: grid; grid-template-columns: 170px minmax(0, 1fr) 92px; align-items: center; row-gap: 2px; }
+  @container app (max-width: 600px) { .faixas { grid-template-columns: minmax(0, 1fr) 72px; } .faixas .pista { grid-column: 1 / -1; margin-bottom: 8px; } }
+  .faixas .nome { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--titulo); min-height: 36px; }
+  .faixas .nome .placa { width: 28px; height: 28px; border-radius: 9px; }
+  .faixas .nome .placa .ti { font-size: 16px; }
+  .pista { position: relative; height: 36px; }
+  .pista::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--borda-forte); }
+  .pista .futuro { position: absolute; top: 8px; bottom: 8px; right: 0; border-radius: 0 6px 6px 0;
+    background: repeating-linear-gradient(45deg, transparent 0 5px, color-mix(in srgb, var(--texto) 7%, transparent) 5px 7px); }
+  .pista .agora { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--primaria); border-radius: 1px; }
+  .pista .p { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+  .pista .p i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--cartao); transition: transform var(--dur-micro); }
+  .pista .p.critica i { background: var(--critica); border-radius: 1px; transform: rotate(45deg); }
+  .pista .p.alta i { background: var(--alta); }
+  .pista .p.campo i { background: var(--secundaria); }
+  .pista .p.resolvida i { background: var(--positivo); }
+  .pista .p.depois { opacity: .3; }
+  .pista .p:hover i { transform: scale(1.4); }
+  .pista .p.critica:hover i { transform: rotate(45deg) scale(1.4); }
+  .faixas .abertas { text-align: right; font: 600 var(--tx-meta) var(--fonte-texto); color: var(--texto-2); font-variant-numeric: tabular-nums; }
+  .faixas .abertas b { font: 700 var(--tx-sub) var(--fonte-titulo); color: var(--titulo); }
+  .faixas-eixo { display: flex; justify-content: space-between; font: 500 11px var(--fonte-texto); color: var(--suave); }
+
+  /* ============ COMPARAR PERÍODOS ============ */
+  .modo-tl[hidden] { display: none; }
+  .modo-tl { display: flex; flex-direction: column; gap: 16px; }
+  .cor-a { --cor: var(--viz-2); } .cor-b { --cor: var(--viz-eixo); }
+  .cp-cor { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--cor); flex: none; }
+  .cp-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, auto); gap: 10px; align-items: stretch; }
+  @container app (max-width: 1000px) { .cp-linha { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .cp-filtros { grid-column: 1 / -1; } }
+  @container app (max-width: 600px) { .cp-linha { grid-template-columns: minmax(0, 1fr); } .cp-inverter { justify-self: center; } .cp-inverter .ti { transform: rotate(90deg); } }
+  .cp-p { position: relative; display: grid; gap: 2px; align-content: center; text-align: left; min-height: 76px; padding: 12px 40px 12px 16px; border-radius: 16px; cursor: pointer;
+    border: 1px solid var(--borda-forte); background: var(--cartao); color: var(--texto); font: inherit; transition: background var(--dur-micro), box-shadow var(--dur-micro); }
+  .cp-p:hover { background: var(--sup-3); }
+  .cp-p[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--cor); }
+  .cp-p .rot { display: inline-flex; align-items: center; gap: 6px; font: 600 12px var(--fonte-texto); color: var(--texto-2); }
+  .cp-p b { font: 700 var(--tx-sub)/1.2 var(--fonte-titulo); color: var(--titulo); font-variant-numeric: tabular-nums; }
+  .cp-p small { color: var(--suave); font-size: 12px; }
+  .cp-p > .ti { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 18px; color: var(--suave); }
+  .cp-inverter { align-self: center; flex-direction: column; gap: 0; min-height: 56px; font-size: 11px; color: var(--texto-2); }
+  .cp-filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .cp-filtros label { display: grid; gap: 4px; font: 600 12px var(--fonte-texto); color: var(--texto-2); min-width: 150px; flex: 1; }
+  .cp-filtros select { min-height: 44px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--borda-forte); background: var(--cartao); color: var(--texto); font: 500 var(--tx-2) var(--fonte-texto); }
+
+  /* o calendário dos dois meses */
+  .cp-int { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--borda); display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; }
+  .cp-int[hidden] { display: none; }
+  @container app (max-width: 760px) { .cp-int { grid-template-columns: minmax(0, 1fr); } }
+  .cp-int-tit { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .cp-int-tit b { font: 700 var(--tx-2) var(--fonte-titulo); color: var(--titulo); }
+  .cp-int-tit span { color: var(--texto-2); font-size: var(--tx-meta); }
+  .cp-atalhos { display: flex; flex-direction: column; gap: 6px; }
+  @container app (max-width: 760px) { .cp-atalhos { flex-direction: row; flex-wrap: wrap; } .cp-atalhos button { flex: 1 1 140px; } }
+  .cp-atalhos button { display: grid; text-align: left; gap: 1px; min-height: 44px; padding: 6px 12px; border-radius: 11px; border: 1px solid var(--borda); background: var(--sup-2);
+    cursor: pointer; color: var(--texto); font: 600 var(--tx-2) var(--fonte-texto); }
+  .cp-atalhos button:hover { background: var(--sup-3); }
+  .cp-atalhos button small { font: 500 12px var(--fonte-texto); color: var(--suave); }
+  .cp-atalhos button[aria-pressed="true"] { border-color: var(--cor); box-shadow: inset 0 0 0 1px var(--cor); }
+  .cp-meses-bloco { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+  .cp-meses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  @container app (max-width: 900px) { .cp-meses { grid-template-columns: minmax(0, 1fr); } .cp-meses .segundo { display: none; } }
+  .cp-nav { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--borda); background: var(--cartao); cursor: pointer; color: var(--texto); }
+  .cp-nav:disabled { opacity: .4; cursor: default; }
+  .cp-mes-nome { display: block; text-align: center; font: 700 var(--tx-2) var(--fonte-titulo); color: var(--titulo); margin: 8px 0 8px; text-transform: none; }
+  .cp-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; }
+  .cp-grade .sem { text-align: center; font: 600 11px var(--fonte-texto); color: var(--suave); padding-bottom: 4px; }
+  .cp-d { position: relative; height: 38px; width: 100%; border: 0; background: none; cursor: pointer; font: 500 13px var(--fonte-texto); color: var(--texto); font-variant-numeric: tabular-nums; }
+  .cp-d:disabled { color: var(--borda-forte); cursor: default; }
+  .cp-d.hoje { font-weight: 800; }
+  .cp-d.hoje::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--acento); }
+  .cp-d.no-outro { box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--cor-outro) 55%, transparent); }
+  .cp-d.dentro { background: color-mix(in srgb, var(--cor) 16%, transparent); }
+  .cp-d.dentro.previa { background: color-mix(in srgb, var(--cor) 9%, transparent); }
+  .cp-d.ini { border-radius: 10px 0 0 10px; } .cp-d.fim { border-radius: 0 10px 10px 0; } .cp-d.ini.fim { border-radius: 10px; }
+  .cp-d.ini:not(.previa), .cp-d.fim:not(.previa) { background: var(--cor); color: #fff; }
+  .cp-d:not(:disabled):hover { outline: 2px solid var(--cor); outline-offset: -2px; border-radius: 10px; }
+  .cp-pe { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .cp-pe .escolha { margin-right: auto; color: var(--texto-2); }
+  .cp-pe .escolha b { color: var(--titulo); font-variant-numeric: tabular-nums; }
+
+  /* o bloco de marca da comparação */
+  .ch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 32px; padding: 22px 24px; }
+  @container app (max-width: 860px) { .ch { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; } }
+  .ch-olho { margin: 0 0 6px; font: 600 var(--tx-2) var(--fonte-texto); color: rgba(255,255,255,.85); }
+  .ch-nums { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 20px; }
+  .ch-num b { display: block; font: 800 var(--tx-display)/1 var(--fonte-titulo); font-variant-numeric: tabular-nums; }
+  .ch-num.b b { font-size: var(--tx-kpi); color: rgba(255,255,255,.75); }
+  .ch-num small { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,.85); margin-top: 6px; }
+  .ch-num .cp-cor { outline: 1.5px solid rgba(255,255,255,.7); }
+  .ch-x { font: 600 var(--tx-sub) var(--fonte-texto); color: rgba(255,255,255,.6); padding-bottom: 8px; }
+  .ch-var { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,.14); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ch-filtro { margin: 10px 0 0; font-size: var(--tx-meta); color: rgba(255,255,255,.75); }
+  .ch-dest h4 { margin: 0 0 8px; font: 600 var(--tx-2) var(--fonte-texto); color: rgba(255,255,255,.85); }
+  .ch-dest ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .ch-dest li > * { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 12px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #fff; font: inherit; }
+  .ch-dest button { cursor: pointer; transition: background var(--dur-micro); }
+  .ch-dest button:hover { background: rgba(255,255,255,.16); }
+  .ch-dest .ti { font-size: 20px; }
+  .ch-dest b { font-weight: 600; }
+  .ch-dest small { display: block; color: rgba(255,255,255,.75); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+  .cv-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .cv-barra .seg { flex-wrap: wrap; }
+  .cv-barra .seg button { display: inline-flex; align-items: center; gap: 6px; }
+  .cv-barra .dir { margin-left: auto; display: flex; gap: 8px; }
+
+  /* dois mapas */
+  .cm-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @container app (max-width: 760px) { .cm-par { grid-template-columns: minmax(0, 1fr); } }
+  .cm-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .cm-cab b { font: 700 var(--tx-2) var(--fonte-titulo); color: var(--titulo); }
+  .cm-cab span { margin-left: auto; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+  .cm-cab span strong { font: 700 var(--tx-sub) var(--fonte-titulo); color: var(--titulo); }
+  .cm svg .bc { stroke: var(--cartao); stroke-width: 2; stroke-linejoin: round; cursor: pointer; transition: fill var(--dur-media) var(--ease-move); }
+  .cm svg .bc.realce { stroke: var(--titulo); stroke-width: 3; }
+  .s0 { fill: var(--sup-3); } .s1 { fill: var(--viz-seq-100); } .s2 { fill: var(--viz-seq-200); } .s3 { fill: var(--viz-seq-300); } .s4 { fill: var(--viz-seq-500); } .s5 { fill: var(--viz-seq-700); }
+  .d0 { fill: var(--viz-div-centro); }
+  .dv1 { fill: var(--viz-div-v0); } .dv2 { fill: var(--viz-div-v1); } .dv3 { fill: var(--viz-div-v3); }
+  .de1 { fill: var(--viz-div-e0); } .de2 { fill: var(--viz-div-e1); } .de3 { fill: var(--viz-div-e3); }
+  .cm svg text { pointer-events: none; text-anchor: middle; font-variant-numeric: tabular-nums; }
+  .cm .tn { font: 700 12px var(--fonte-titulo); fill: var(--viz-valor); }
+  .cm .tr { font: 600 9px var(--fonte-texto); fill: var(--texto-2); }
+  .cm .escuro .tn, .cm .escuro .tr { fill: #fff; }
+  .cm .pt { fill: var(--viz-valor); fill-opacity: .55; stroke: var(--cartao); stroke-width: .8; pointer-events: none; }
+  .cm .pt.critica { fill: var(--critica); fill-opacity: .9; }
+  .cm-escala { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--texto-2); }
+  .cm-escala .faixa-cor { display: flex; flex: 0 1 220px; height: 10px; border-radius: 5px; overflow: hidden; }
+  .cm-escala .faixa-cor i { flex: 1; }
+  .cm-dica { min-height: 24px; margin: 10px 0 0; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+  .cm-dica b { color: var(--titulo); }
+  .cd-grade { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @container app (max-width: 760px) { .cd-grade { grid-template-columns: minmax(0, 1fr); } }
+  .cd-lista h4 { margin: 0 0 6px; font: 700 var(--tx-2) var(--fonte-titulo); color: var(--titulo); }
+  .cd-lista ul { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 4px; }
+  .cd-lista button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--sup-2);
+    cursor: pointer; text-align: left; font: inherit; color: var(--texto); }
+  .cd-lista button:hover, .cd-lista button.realce { background: var(--placa-marca); }
+  .cd-lista .n { font-variant-numeric: tabular-nums; color: var(--texto-2); }
+
+  /* tabelas */
+  .ct { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .ct caption { text-align: left; font: 700 var(--tx-sub) var(--fonte-titulo); color: var(--titulo); padding-bottom: 8px; }
+  .ct th, .ct td { padding: 9px 8px; border-bottom: 1px solid var(--borda); text-align: right; }
+  .ct th:first-child, .ct td:first-child { text-align: left; }
+  .ct thead th { font: 600 12px var(--fonte-texto); color: var(--texto-2); white-space: nowrap; }
+  .ct thead th button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; }
+  .ct thead th[aria-sort] button { color: var(--titulo); }
+  .ct tbody td:first-child { font-weight: 600; color: var(--titulo); }
+  .ct .nome-ic { display: inline-flex; align-items: center; gap: 8px; }
+  .ct .nome-ic .ti { color: var(--texto-2); font-size: 18px; }
+  .ct .var { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; white-space: nowrap; }
+  .ct .barra { width: 56px; height: 6px; border-radius: 3px; background: var(--sup-3); overflow: hidden; display: inline-block; }
+  .ct .barra i { display: block; height: 100%; width: calc(var(--v) * 100%); border-radius: 3px; background: currentColor; }
+  .pior { color: var(--viz-div-v2); } .melhor { color: var(--viz-div-e2); } .igual { color: var(--suave); }
+  .ct-duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @container app (max-width: 900px) { .ct-duas { grid-template-columns: minmax(0, 1fr); } }
+  @container app (max-width: 480px) { .ct .barra { display: none; } }
+
+  /* curvas */
+  .cc { position: relative; height: 240px; margin: 8px 0 28px; }
+  .cc svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .cc .la { fill: none; stroke: var(--viz-2); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .cc .lb { fill: none; stroke: var(--viz-eixo); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .cc .aa { fill: color-mix(in srgb, var(--viz-2) 10%, transparent); }
+  .cc .gr line { stroke: var(--viz-grade); vector-effect: non-scaling-stroke; }
+  .cc-eixo { position: absolute; left: 0; right: 0; bottom: -22px; font: 500 11px var(--fonte-texto); color: var(--suave); }
+  .cc-eixo span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .cc-y { position: absolute; left: 0; font: 500 11px var(--fonte-texto); color: var(--suave); transform: translateY(-50%); }
+  .cc-linha { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--viz-valor); opacity: .4; pointer-events: none; }
+  .cc-linha[hidden], .cc-dica[hidden] { display: none; }
+  .cc-dica { position: absolute; top: 0; transform: translateX(-50%); padding: 8px 10px; border-radius: 10px; background: var(--cartao); box-shadow: var(--elev-2);
+    font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; z-index: 3; }
+  .cc-dica i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; background: var(--cor); }
+  .cc-toque { position: absolute; inset: 0; touch-action: none; }
+  .cc-leg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--texto-2); }
+  .cc-leg span { display: inline-flex; align-items: center; gap: 6px; }
+  .cc-leg .tr-a { width: 18px; height: 0; border-top: 2.5px solid var(--viz-2); }
+  .cc-leg .tr-b { width: 18px; height: 0; border-top: 2px dashed var(--viz-eixo); }
+  .pm { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .pm button { display: grid; gap: 4px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--borda); background: var(--sup-2); cursor: pointer; font: inherit; color: var(--texto);
+    transition: background var(--dur-micro), transform var(--dur-micro); }
+  .pm button:hover { background: var(--cartao); box-shadow: var(--elev-2); transform: translateY(-2px); }
+  .pm .pm-cab { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; color: var(--titulo); }
+  .pm .pm-cab span { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pm small { color: var(--texto-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .pm svg { width: 100%; height: 44px; overflow: visible; }
+
+  /* entrada e transição entre as telas */
+  .entra { animation: entra 300ms var(--ease-sai) both; }
+  @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
+  ::view-transition-old(tempo-bloco), ::view-transition-new(tempo-bloco) { animation-duration: 420ms; animation-timing-function: var(--ease-move); }
+  ::view-transition-old(tempo-curva), ::view-transition-new(tempo-curva) { animation-duration: 420ms; animation-timing-function: var(--ease-move); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .entra, .mini .desenha, .feed-entra { animation: none; }
+    .mini .desenha { stroke-dasharray: none; }
+    .b, .noticia { transition: none; }
+  }
+  .sem-movimento .entra, .sem-movimento .mini .desenha, .sem-movimento .feed-entra { animation: none; }
+  .sem-movimento .mini .desenha { stroke-dasharray: none; }
+  .sem-movimento .b, .sem-movimento .noticia { transition: none; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <header class="doc-topo">
+    <div>
+      <h1>Linha do tempo</h1>
+      <p>Protótipo da tela Linha do tempo e do cartão do Início que leva a ela. Os números vêm do próprio painel (as ocorrências da store, o histórico simulado de cada dia e os indicadores no instante); nada aqui grava no painel.</p>
+    </div>
+    <div class="doc-ctl" role="group" aria-label="Ver como">
+      <button type="button" class="ctl" id="ver-pc" aria-pressed="true"><i class="ti ti-device-desktop" aria-hidden="true"></i>Computador</button>
+      <button type="button" class="ctl" id="ver-cel" aria-pressed="false"><i class="ti ti-device-mobile" aria-hidden="true"></i>Celular</button>
+      <button type="button" class="ctl" id="ver-mov" aria-pressed="false"><i class="ti ti-player-pause" aria-hidden="true"></i>Reduzir movimento</button>
+    </div>
+  </header>
+
+  <div class="palco">
+    <div class="moldura" id="moldura">
+      <div class="app">
+        <aside class="trilho" aria-label="Menu">
+          <img class="marca" src="../../identidade-visual/logo/svg/simbolo-claro.svg" alt="Golden Atlas">
+          <nav>
+            <a class="tr-item" href="#" id="tr-inicio" aria-current="page"><i class="ti ti-home" aria-hidden="true"></i>Início</a>
+            <a class="tr-item" href="#"><i class="ti ti-bell" aria-hidden="true"></i>Alertas</a>
+            <a class="tr-item" href="#"><i class="ti ti-building-community" aria-hidden="true"></i>Secretarias</a>
+            <a class="tr-item" href="#"><i class="ti ti-target-arrow" aria-hidden="true"></i>Plano</a>
+            <a class="tr-item" href="#"><i class="ti ti-building-bank" aria-hidden="true"></i>Finanças</a>
+            <a class="tr-item" href="#"><i class="ti ti-file-analytics" aria-hidden="true"></i>Relatórios</a>
+          </nav>
+        </aside>
+
+        <main class="principal">
+          <!-- ================= INÍCIO ================= -->
+          <div class="vista" id="vista-inicio">
+            <div class="topo entra">
+              <div class="ola"><h2 id="ola">Boa tarde, Helena</h2><p id="ola-data"></p></div>
+              <label class="comando"><img src="../../identidade-visual/logo/svg/maia-roxo.svg" alt=""><input type="text" aria-label="Pergunte à Maia" placeholder="Pergunte à Maia ou busque uma função"></label>
+            </div>
+            <div class="grade-in">
+              <section class="cartao marca-bloco b-man entra" style="animation-delay:40ms" aria-labelledby="man-tit">
+                <svg class="curvas" viewBox="0 0 600 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+                  <path d="M300 260 C340 200 420 210 460 150 S560 90 620 110"/><path d="M340 260 C380 210 450 220 490 165 S580 115 620 135"/><path d="M260 260 C300 185 390 190 430 130 S540 60 620 80"/>
+                </svg>
+                <span class="man-sel"><span class="vivo"></span><span id="man-hora">Ao vivo</span></span>
+                <h3 id="man-tit"><span class="num" id="man-n">0</span> alertas abertos, <span class="num" id="man-crit">0</span> de urgência alta</h3>
+                <p id="man-sub"></p>
+                <div class="acoes">
+                  <button type="button" class="btn claro"><i class="ti ti-route" aria-hidden="true"></i>Começar a Ronda</button>
+                  <button type="button" class="btn">Ver os alertas</button>
+                </div>
+              </section>
+
+              <section class="cartao b-dec entra" style="animation-delay:80ms" aria-labelledby="dec-tit">
+                <div class="cab"><h3 id="dec-tit">Esperam a sua decisão</h3><span class="cont">3</span></div>
+                <ul class="dec-lista">
+                  <li class="dec"><span class="placa"><i class="ti ti-arrows-exchange" aria-hidden="true"></i></span><small>Remanejamento · Educação</small><b>R$ 0,8 mi para Transporte escolar</b></li>
+                  <li class="dec"><span class="placa"><i class="ti ti-file-text" aria-hidden="true"></i></span><small>Parecer · Infraestrutura</small><b>R$ 1,2 mi para Iluminação pública</b></li>
+                  <li class="dec"><span class="placa"><i class="ti ti-speakerphone" aria-hidden="true"></i></span><small>Publicação para aprovar</small><b>Fim de ano no Centro: prefira o ônibus</b></li>
+                </ul>
+              </section>
+
+              <!-- A porta: um cartão com o dia em miniatura -->
+              <section class="cartao b-tempo entra" style="animation-delay:120ms" aria-labelledby="mini-tit" id="cartao-tempo">
+                <div class="cab">
+                  <span class="placa" aria-hidden="true"><i class="ti ti-history"></i></span>
+                  <h3 id="mini-tit">Linha do tempo</h3>
+                  <span class="cont" id="mini-cont"></span>
+                </div>
+                <div class="mini" id="mini" role="img" aria-label=""></div>
+                <div class="mini-eixo" aria-hidden="true"><span>00h</span><span>06h</span><span>12h</span><span>18h</span><span>24h</span></div>
+                <ul class="mini-fatos" id="mini-fatos"></ul>
+                <div class="acoes">
+                  <a class="btn pri" href="#/tempo" id="abrir-tempo"><i class="ti ti-history" aria-hidden="true"></i>Abrir a linha do tempo</a>
+                  <a class="btn" href="#/tempo/tocar"><i class="ti ti-player-play" aria-hidden="true"></i>O dia em 20 segundos</a>
+                </div>
+              </section>
+
+              <section class="cartao b-mapa entra" style="animation-delay:160ms" aria-labelledby="mapa-in-tit">
+                <div class="cab">
+                  <span class="placa" aria-hidden="true"><i class="ti ti-map-2"></i></span>
+                  <h3 id="mapa-in-tit">Mapa</h3><span class="cont" id="mapa-in-cont"></span>
+                </div>
+                <div class="mapa-fig" id="mapa-in" role="img" aria-label=""></div>
+                <div class="pe">
+                  <button type="button" class="btn"><i class="ti ti-arrows-maximize" aria-hidden="true"></i>Tela cheia</button>
+                  <a class="btn" href="#/tempo/antes"><i class="ti ti-columns-2" aria-hidden="true"></i>Como estava antes</a>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- ================= TELA LINHA DO TEMPO ================= -->
+          <div class="vista" id="vista-tempo" hidden>
+            <div class="tl-cab entra">
+              <a class="btn tl-voltar" href="#/"><i class="ti ti-arrow-left" aria-hidden="true"></i>Início</a>
+              <div class="tl-tit"><h2 id="tl-titulo" tabindex="-1">Linha do tempo</h2><p id="tl-sub"></p></div>
+              <nav class="seg" aria-label="O que ver">
+                <a class="btn-seg" href="#/tempo" id="ir-acomp" aria-current="page">Acompanhar</a>
+                <a class="btn-seg" href="#/tempo/comparar" id="ir-comp">Comparar períodos</a>
+              </nav>
+              <div class="seg" role="group" aria-label="Período" id="seg-escala">
+                <button type="button" data-escala="dia" aria-pressed="true">Hoje</button>
+                <button type="button" data-escala="semana" aria-pressed="false">7 dias</button>
+              </div>
+              <button type="button" class="btn aovivo" id="aovivo" hidden><span class="vivo" aria-hidden="true"></span>Voltar ao vivo</button>
+            </div>
+
+            <!-- ======== Comparar períodos ======== -->
+            <div class="modo-tl" id="modo-comp" hidden>
+              <section class="cartao" aria-label="Os dois períodos">
+                <div class="cp-linha">
+                  <button type="button" class="cp-p cor-a" data-editar="a" aria-expanded="false">
+                    <span class="rot"><span class="cp-cor" aria-hidden="true"></span>Período</span><b data-faixa="a"></b><small data-det="a"></small><i class="ti ti-calendar-event" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="btn cp-inverter" id="cp-inverter" aria-label="Inverter: o período vira a comparação e a comparação vira o período"><i class="ti ti-arrows-left-right" aria-hidden="true"></i>inverter</button>
+                  <button type="button" class="cp-p cor-b" data-editar="b" aria-expanded="false">
+                    <span class="rot"><span class="cp-cor" aria-hidden="true"></span>Comparar com</span><b data-faixa="b"></b><small data-det="b"></small><i class="ti ti-calendar-event" aria-hidden="true"></i>
+                  </button>
+                  <div class="cp-filtros">
+                    <label>Secretaria<select id="f-area"></select></label>
+                    <label>Bairro<select id="f-bairro"></select></label>
+                  </div>
+                </div>
+                <div class="cp-int" id="cp-int" role="group" aria-labelledby="cp-int-tit" hidden>
+                  <div class="cp-int-tit"><b id="cp-int-tit"></b><span id="cp-int-ajuda"></span></div>
+                  <div class="cp-atalhos" id="cp-atalhos" role="group" aria-label="Atalhos"></div>
+                  <div class="cp-meses-bloco">
+                    <button type="button" class="cp-nav" data-mes="-1" aria-label="Mês anterior"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+                    <div class="cp-meses" id="cp-meses"></div>
+                    <button type="button" class="cp-nav" data-mes="1" aria-label="Próximo mês"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+                  </div>
+                  <div class="cp-pe">
+                    <span class="escolha" id="cp-escolha" aria-live="polite"></span>
+                    <button type="button" class="btn" id="cp-cancelar">Cancelar</button>
+                    <button type="button" class="btn pri" id="cp-aplicar">Aplicar período</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="cartao marca-bloco ch" aria-labelledby="ch-olho" id="ch">
+                <svg class="curvas" viewBox="0 0 1200 300" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+                  <path d="M600 300 C680 220 820 230 900 160 S1100 90 1220 120"/><path d="M660 300 C740 235 870 245 950 180 S1140 120 1220 145"/>
+                </svg>
+                <div>
+                  <h3 class="ch-olho" id="ch-olho">Alertas que abriram</h3>
+                  <div class="ch-nums" id="ch-nums"></div>
+                  <div class="ch-var" id="ch-var"></div>
+                  <p class="ch-filtro" id="ch-filtro"></p>
+                </div>
+                <div class="ch-dest"><h4>O que mais mudou</h4><ul id="ch-dest"></ul></div>
+              </section>
+
+              <div class="cv-barra">
+                <div class="seg" role="group" aria-label="Como ver a comparação" id="cv-seg">
+                  <button type="button" data-vista="mapas" aria-pressed="true"><i class="ti ti-layout-columns" aria-hidden="true"></i>Dois mapas</button>
+                  <button type="button" data-vista="diferenca" aria-pressed="false"><i class="ti ti-map-2" aria-hidden="true"></i>Onde mudou</button>
+                  <button type="button" data-vista="tabela" aria-pressed="false"><i class="ti ti-table" aria-hidden="true"></i>Tabela</button>
+                  <button type="button" data-vista="curvas" aria-pressed="false"><i class="ti ti-chart-line" aria-hidden="true"></i>Curvas</button>
+                </div>
+                <div class="dir"><button type="button" class="btn" id="cp-csv"><i class="ti ti-download" aria-hidden="true"></i>Baixar planilha (CSV)</button></div>
+              </div>
+              <div id="cv-corpo" aria-live="polite"></div>
+            </div>
+
+            <!-- ======== Acompanhar ======== -->
+            <div class="modo-tl" id="modo-acomp">
+            <section class="cartao marca-bloco hero" aria-labelledby="h-olho" id="hero">
+              <svg class="curvas" viewBox="0 0 1200 300" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+                <path d="M600 300 C680 220 820 230 900 160 S1100 90 1220 120"/><path d="M660 300 C740 235 870 245 950 180 S1140 120 1220 145"/>
+              </svg>
+              <div class="noticia" id="noticia" aria-hidden="true"></div>
+              <div class="h-esq">
+                <h3 class="h-olho" id="h-olho"><span class="vivo" id="h-vivo" aria-hidden="true"></span><span id="h-olho-txt">Ao vivo</span></h3>
+                <p class="h-num" aria-live="polite"><b id="h-n">0</b><span id="h-n-rot">alertas abertos</span></p>
+                <p class="h-frase" id="h-frase"></p>
+                <div class="acoes">
+                  <button type="button" class="btn chama" id="replay"><i class="ti ti-player-play" aria-hidden="true"></i><span>O dia em 20 segundos</span></button>
+                  <a class="btn" href="#/tempo/comparar"><i class="ti ti-arrows-diff" aria-hidden="true"></i>Comparar períodos</a>
+                  <label class="voz"><input type="checkbox" id="voz"> Com a voz da Maia</label>
+                </div>
+              </div>
+              <div>
+                <div class="grafico" id="grafico">
+                  <svg class="area" id="area" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"></svg>
+                  <div class="marcos" id="marcos"></div>
+                  <div class="eixo" id="eixo" aria-hidden="true"></div>
+                  <div class="cursor" id="cursor" aria-hidden="true"><span class="balao" id="balao"></span><span class="ponto" id="ponto"></span><span class="pega"></span></div>
+                  <div class="trilha" id="trilha" role="slider" tabindex="0" aria-label="Instante (setas andam 5 minutos; com Shift, 1 hora)"></div>
+                  <div class="dica" id="dica" hidden></div>
+                </div>
+                <ul class="h-legenda" aria-label="Legenda dos marcos">
+                  <li><span class="marco critica"><i></i></span>Abriu com urgência alta</li>
+                  <li><span class="marco alta"><i></i></span>Abriu com urgência média</li>
+                  <li><span class="marco campo"><i></i></span>Equipe em campo</li>
+                  <li><span class="marco resolvida"><i></i></span>Resolvida</li>
+                  <li><span class="marco agenda"><i></i></span>Na agenda</li>
+                </ul>
+              </div>
+            </section>
+
+            <div class="grade-tl">
+              <section class="cartao" aria-labelledby="mapa-tit">
+                <header class="cab">
+                  <span class="placa" aria-hidden="true"><i class="ti ti-map-2"></i></span>
+                  <h3 id="mapa-tit">Mapa <span id="mapa-quando">agora</span></h3>
+                  <div class="dir"><button type="button" class="btn" id="btn-cortina" aria-pressed="false"><i class="ti ti-columns-2" aria-hidden="true"></i>Antes e agora</button></div>
+                </header>
+                <div class="mapa-fig" id="mapa-fig" role="img" aria-label="">
+                  <div id="camada-inst"></div>
+                  <div class="camada-agora" id="camada-agora" hidden></div>
+                  <span class="cortina-rot esq" id="rot-antes" hidden></span>
+                  <span class="cortina-rot dir" id="rot-agora" hidden>Agora</span>
+                  <button type="button" class="divisor" id="divisor" role="slider" aria-label="Divisão entre o antes e o agora" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden></button>
+                </div>
+                <ul class="legenda" aria-hidden="true">
+                  <li><i style="background:var(--critica)"></i>Urgência alta</li>
+                  <li><i style="background:var(--alta)"></i>Muitas abertas</li>
+                  <li><i style="background:var(--media)"></i>Algumas</li>
+                  <li><i style="background:color-mix(in srgb, var(--secundaria) 40%, var(--cartao))"></i>Em dia</li>
+                </ul>
+                <div class="pe">
+                  <p id="mapa-dica">Arraste a curva e o mapa volta àquela hora.</p>
+                  <button type="button" class="btn" id="btn-mapa"><i class="ti ti-map-pin" aria-hidden="true"></i>Ver no mapa neste instante</button>
+                </div>
+              </section>
+
+              <section class="cartao" aria-labelledby="feed-tit">
+                <header class="cab">
+                  <span class="placa" aria-hidden="true"><i class="ti ti-list-details"></i></span>
+                  <h3 id="feed-tit">O que aconteceu <span id="feed-quando">até agora</span></h3>
+                </header>
+                <ul class="feed" id="feed" aria-live="polite"></ul>
+                <p class="selo-sim" style="margin:10px 0 0"><i class="ti ti-info-circle" aria-hidden="true"></i>Antes de hoje, histórico simulado</p>
+              </section>
+
+              <section class="cartao c-num" aria-labelledby="num-tit">
+                <header class="cab">
+                  <span class="placa" aria-hidden="true"><i class="ti ti-chart-dots"></i></span>
+                  <h3 id="num-tit">Números <span id="num-quando">agora</span></h3>
+                </header>
+                <ul class="nums" id="nums"></ul>
+              </section>
+            </div>
+
+            <section class="cartao" aria-labelledby="sec-tit">
+              <header class="cab">
+                <span class="placa" aria-hidden="true"><i class="ti ti-building-community"></i></span>
+                <h3 id="sec-tit">Por secretaria</h3>
+                <span class="cont" id="sec-quando"></span>
+              </header>
+              <div class="faixas" id="faixas"></div>
+            </section>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <aside class="notas" aria-labelledby="notas-tit">
+      <h2 id="notas-tit">O que olhar</h2>
+      <ol>
+        <li><b>No Início, só a porta.</b> O cartão "Linha do tempo" mostra o dia em miniatura e três fatos (pico, o que mudou nas últimas 3 h, quantas de urgência alta abriram). O Início continua com a manchete, as decisões e o mapa.</li>
+        <li><b>A tela vem do cartão.</b> Ao abrir, o cartão cresce e vira o bloco de cima da tela, e a curva pequena vira a grande (transição de página do navegador; sem ela, troca direto). "Início" volta pelo mesmo caminho.</li>
+        <li><b>A tela tem a cara do Início:</b> o mesmo trilho, os mesmos cartões e placas, um bloco de marca só (o número e a curva) e um destaque em Chama (o replay).</li>
+        <li><b>Arraste a curva</b> (ou use as setas): o número, a frase, o mapa, a lista, os números e as secretarias vão àquela hora. Os marcos levam ao momento.</li>
+        <li><b>"Antes e agora"</b> no mapa é uma cortina entre a hora escolhida e o agora. "Como estava antes", no mapa do Início, abre a tela já nela, 3 horas atrás.</li>
+        <li><b>Por secretaria</b>: uma faixa por pasta com o que aconteceu nela e quantas estão abertas no instante. É o que deixa de ser só mapa.</li>
+        <li><b>Comparar períodos</b> (no alto da tela): os dois períodos com os atalhos, os dois meses do calendário, a prévia ao passar o mouse, o outro período sublinhado, "inverter", até 92 dias e o filtro por secretaria e bairro, como na comparação do mapa.</li>
+        <li><b>Quatro jeitos de ver:</b> dois mapas na mesma escala, com cada alerta como ponto (o bairro sob o mouse acende nos dois); "Onde mudou", um mapa só com o que subiu e caiu; a tabela de indicadores e as de secretarias e bairros, que se ordenam; e as curvas dia a dia, com uma pequena por secretaria. A planilha leva tudo.</li>
+        <li><b>De onde vem:</b> <code>GC.abertasEm</code>, <code>GC.historicoEm</code>, <code>GC.historicoDias</code> e <code>GC.indicadoresEm</code>. A agenda do resto do dia é exemplo (no painel, <code>GC.gestao.agenda</code>). As decisões do Início são as do protótipo da nova base.</li>
+      </ol>
+    </aside>
+  </div>
+</div>
+
+<script src="../../js/relogio.js"></script>
+<script src="../../js/prazos.js"></script>
+<script src="../../js/permissoes.js"></script>
+<script src="../../js/perfis-acesso.js"></script>
+<script src="../../js/data.js"></script>
+<script src="../../js/data-alertas.js"></script>
+<script src="../../js/data-leitos.js"></script>
+<script src="../../js/data-seguranca.js"></script>
+<script src="../../js/data-obras.js"></script>
+<script src="../../js/data-frota.js"></script>
+<script src="../../js/data-coleta.js"></script>
+<script src="../../js/cobrancas.js"></script>
+<script src="../../js/regras-alerta.js"></script>
+<script src="../../js/store.js"></script>
+<script src="../../js/linha-tempo.js"></script>
+<script src="../../js/linha-tempo-indicadores.js"></script>
+<script>
+(function () {
+  const GC = window.GC;
+  const $ = (id) => document.getElementById(id);
+  const MIN = 60000, HORA = 60 * MIN, DIA = 24 * HORA;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  const reduzido = () => document.body.classList.contains('sem-movimento') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- dados ----
+  const store = GC.criarStore(GC.data);
+  const todas = store.todas();
+  const AGORA = GC.agora();
+  const HOJE = GC.inicioDoDia(AGORA);
+  const BAIRRO = Object.fromEntries(GC.data.bairros.map((b) => [b.id, b]));
+  const urg = (s) => (GC.nomeUrgencia ? GC.nomeUrgencia(s) : s).toLowerCase();
+  const hora = (t) => GC.rotuloHora(t);
+
+  let escala = 'dia';
+  let J, hist, serie, marcos;
+  let inst = null; // null = ao vivo
+
+  function janela(e) { return e === 'dia' ? { de: HOJE, ate: HOJE + DIA, passo: 5 * MIN } : { de: HOJE - 6 * DIA, ate: HOJE + DIA, passo: HORA }; }
+  function montarSerie(Jx, h) {
+    const s = [];
+    for (let t = Jx.de; t < AGORA; t += Jx.passo) s.push({ t, n: GC.abertasEm(t, todas, h).length });
+    s.push({ t: AGORA, n: GC.abertasEm(AGORA, todas, h).length });
+    return s;
+  }
+  function preparar() {
+    J = janela(escala);
+    hist = escala === 'dia' ? GC.historicoEm(GC.data, AGORA, AGORA) : GC.historicoDias(GC.data, AGORA, 8);
+    serie = montarSerie(J, hist);
+    marcos = juntarMarcos(J, hist, escala);
+  }
+  function juntarMarcos(Jx, h, esc0) {
+    const m = [];
+    const onde = (o) => (BAIRRO[o.bairroId] || {}).nome || '';
+    todas.forEach((o) => {
+      if (o.severidade === 'critica' || (esc0 === 'dia' && o.severidade === 'alta')) m.push({ t: o.criadaEm, tipo: o.severidade, area: o.area, titulo: o.titulo, onde: onde(o), verbo: `Abriu · urgência ${urg(o.severidade)}` });
+      if (esc0 === 'dia') (o.linhaTempo || []).forEach((e) => { if (/Equipe em campo/.test(e.texto)) m.push({ t: e.t, tipo: 'campo', area: o.area, titulo: o.titulo, onde: onde(o), verbo: 'Equipe em campo' }); });
+      if (o.resolvidaEm && o.severidade === 'critica') m.push({ t: o.resolvidaEm, tipo: 'resolvida', area: o.area, titulo: o.titulo, onde: onde(o), verbo: 'Resolvida' });
+    });
+    h.forEach((e) => {
+      if (e.o.severidade !== 'critica') return;
+      m.push({ t: e.abre, tipo: 'critica', area: e.o.area, titulo: e.o.titulo, onde: onde(e.o), verbo: 'Abriu · urgência alta' });
+      if (e.fecha <= AGORA) m.push({ t: e.fecha, tipo: 'resolvida', area: e.o.area, titulo: e.o.titulo, onde: onde(e.o), verbo: 'Resolvida' });
+    });
+    if (esc0 === 'dia') {
+      [[19.5, 'Reunião com a Defesa Civil', 'Paço Municipal'], [21, 'Boletim da chuva à imprensa', 'Comunicação'], [22.5, 'Fim da coleta noturna no Centro', 'Limpeza Urbana']]
+        .forEach(([hh, titulo, onde0]) => { const t = HOJE + hh * HORA; if (t > AGORA) m.push({ t, tipo: 'agenda', area: null, titulo, onde: onde0, verbo: 'Na agenda' }); });
+    }
+    return m.filter((x) => x.t >= Jx.de && x.t <= Jx.ate).sort((a, b) => a.t - b.t);
+  }
+
+  const xPct = (t, Jx = J) => ((t - Jx.de) / (Jx.ate - Jx.de)) * 100;
+  let yMax = 1;
+  const yDe = (n, max = yMax) => 196 - (n / max) * 176;
+  const tDePct = (p) => J.de + (p / 100) * (J.ate - J.de);
+  const quando = (t) => (escala === 'dia' ? hora(t) : `${GC.rotuloDia(GC.inicioDoDia(t), AGORA).split(' · ')[0]} ${hora(t)}`);
+  const picoDe = (s) => s.reduce((a, b) => (b.n > a.n ? b : a), s[0]);
+  const caminho = (s, Jx, max) => {
+    const pts = s.map((p) => `${(xPct(p.t, Jx) * 10).toFixed(1)},${yDe(p.n, max).toFixed(1)}`);
+    const linha = `M${pts.join(' L')}`;
+    const xFim = (xPct(AGORA, Jx) * 10).toFixed(1);
+    return { linha, area: `${linha} L${xFim},200 L0,200 Z`, xFim };
+  };
+
+  // ---- mapa dos bairros (contornos de verdade, escala fixa) ----
+  const geo = (() => {
+    const pts = GC.data.bairros.flatMap((b) => b.poligono || []);
+    const lat0 = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    const kx = Math.cos((lat0 * Math.PI) / 180);
+    const xs = pts.map((p) => p[0] * kx); const ys = pts.map((p) => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.max(...ys), y0 = Math.min(...ys);
+    const W = 520, pad = 8, k = (W - 2 * pad) / (x1 - x0);
+    return { W, H: Math.round((y1 - y0) * k + 2 * pad), xy: (p) => [pad + (p[0] * kx - x0) * k, pad + (y1 - p[1]) * k] };
+  })();
+  function porBairro(t, h = hist) {
+    const abertas = GC.abertasEm(t, todas, h);
+    return GC.data.bairros.map((b) => {
+      const doB = abertas.filter((o) => o.bairroId === b.id);
+      const peso = doB.reduce((s, o) => s + (o.severidade === 'critica' ? 3 : o.severidade === 'alta' ? 2 : 1), 0);
+      const criticas = doB.filter((o) => o.severidade === 'critica').length;
+      return { b, n: doB.length, criticas, sit: criticas ? 'critica' : peso >= 5 ? 'alta' : peso >= 2 ? 'media' : 'ok' };
+    });
+  }
+  function svgMapa() {
+    return `<svg viewBox="0 0 ${geo.W} ${geo.H}" aria-hidden="true" focusable="false">${GC.data.bairros.map((b) => {
+      const pts = (b.poligono || []).map(geo.xy);
+      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      return `<polygon class="b b-ok" data-b="${b.id}" points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}"/>
+        <text class="b-n" data-n="${b.id}" x="${cx.toFixed(1)}" y="${(cy - 2).toFixed(1)}"></text>
+        <text class="b-rot" x="${cx.toFixed(1)}" y="${(cy + 11).toFixed(1)}">${esc(b.nome)}</text>`;
+    }).join('')}</svg>`;
+  }
+  function pintar(camada, dados) {
+    dados.forEach(({ b, n, sit }) => {
+      const p = camada.querySelector(`[data-b="${b.id}"]`);
+      if (p.getAttribute('class') !== `b b-${sit}`) p.setAttribute('class', `b b-${sit}`);
+      camada.querySelector(`[data-n="${b.id}"]`).textContent = n || '';
+    });
+  }
+  const descreverMapa = (dados, rot) => {
+    const piores = dados.filter((d) => d.n).sort((a, b) => b.criticas - a.criticas || b.n - a.n).slice(0, 3);
+    return `Mapa ${rot}: ${piores.length ? piores.map((d) => `${d.b.nome}, ${plural(d.n, 'aberta', 'abertas')}`).join('; ') : 'nenhum bairro com ocorrência aberta'}.`;
+  };
+
+  // ======================= INÍCIO =======================
+  function desenharInicio() {
+    const Jd = janela('dia');
+    const hd = GC.historicoEm(GC.data, AGORA, AGORA);
+    const s = montarSerie(Jd, hd);
+    const md = juntarMarcos(Jd, hd, 'dia');
+    const max = Math.max(4, ...s.map((p) => p.n)) * 1.12;
+    const c = caminho(s, Jd, max);
+    const abertas = GC.abertasEm(AGORA, todas, hd);
+    const pico = picoDe(s);
+    const tres = AGORA - 3 * HORA;
+    const d3 = abertas.length - GC.abertasEm(tres, todas, hd).length;
+    const crit = md.filter((m) => m.tipo === 'critica' && m.t >= HOJE).length;
+    $('mini').innerHTML = `<svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="mini-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--secundaria)" stop-opacity=".28"/><stop offset="1" stop-color="var(--secundaria)" stop-opacity="0"/></linearGradient>
+      <pattern id="mini-hachura" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" stroke-opacity=".08" stroke-width="2"/></pattern></defs>
+      <g class="grade">${[6, 12, 18].map((h) => `<line x1="${h / 24 * 1000}" x2="${h / 24 * 1000}" y1="0" y2="200"/>`).join('')}</g>
+      <rect class="futuro" x="${c.xFim}" y="0" width="${1000 - c.xFim}" height="200"/>
+      <path class="cheio" d="${c.area}"/><path class="linha desenha" pathLength="1" d="${c.linha}"/></svg>
+      ${md.filter((m) => m.tipo === 'critica' || m.tipo === 'resolvida').map((m) => {
+        const p = s.reduce((a, b) => (Math.abs(b.t - m.t) < Math.abs(a.t - m.t) ? b : a));
+        return `<span class="mini-marco ${m.tipo}" style="left:${xPct(m.t, Jd)}%;top:${yDe(p.n, max) / 2}%"></span>`;
+      }).join('')}`;
+    $('mini').setAttribute('aria-label', `Alertas abertos hoje, de 00h até agora: pico de ${pico.n} às ${hora(pico.t)}; agora, ${abertas.length}.`);
+    $('mini-cont').textContent = `Hoje até ${hora(AGORA)}`;
+    $('mini-fatos').innerHTML = [
+      [`${pico.n} às ${hora(pico.t)}`, 'pico do dia'],
+      [`${d3 > 0 ? '+' : d3 < 0 ? '−' : ''}${Math.abs(d3)}`, `desde as ${hora(tres)}`],
+      [String(crit), crit === 1 ? 'abriu com urgência alta' : 'abriram com urgência alta'],
+    ].map(([b, s0]) => `<li><b>${esc(b)}</b><span>${esc(s0)}</span></li>`).join('');
+    const nCrit = abertas.filter((o) => o.severidade === 'critica').length;
+    $('man-n').textContent = abertas.length; $('man-crit').textContent = nCrit;
+    $('man-hora').textContent = `Ao vivo · ${hora(AGORA)}`;
+    const agoraB = porBairro(AGORA, hd), antesB = porBairro(tres, hd);
+    const subiu = agoraB.map((x, k) => ({ nome: x.b.nome, d: x.n - antesB[k].n })).sort((a, b) => b.d - a.d)[0];
+    $('man-sub').textContent = subiu && subiu.d > 0 ? `O ${subiu.nome} concentra a alta das últimas 3 horas (+${subiu.d}).` : 'Nenhum bairro subiu nas últimas 3 horas.';
+    $('mapa-in').innerHTML = svgMapa();
+    pintar($('mapa-in'), agoraB);
+    $('mapa-in').setAttribute('aria-label', descreverMapa(agoraB, 'agora'));
+    $('mapa-in-cont').textContent = plural(abertas.length, 'aberta', 'abertas');
+  }
+  $('cartao-tempo').addEventListener('click', (ev) => { if (!ev.target.closest('a, button')) $('abrir-tempo').click(); });
+
+  // ======================= TELA =======================
+  function desenharGrafico() {
+    yMax = Math.max(4, ...serie.map((p) => p.n)) * 1.12;
+    const c = caminho(serie, J, yMax);
+    const marcas = escala === 'dia' ? [0, 6, 12, 18, 24].map((h) => HOJE + h * HORA) : Array.from({ length: 7 }, (_, i) => J.de + i * DIA);
+    $('area').innerHTML = `
+      <defs>
+        <linearGradient id="h-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient>
+        <pattern id="h-hachura" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#fff" stroke-opacity=".14" stroke-width="2"/></pattern>
+        <clipPath id="h-ate"><rect id="h-ate-r" x="0" y="0" width="${c.xFim}" height="200"/></clipPath>
+      </defs>
+      <g class="grade">${marcas.map((t) => `<line x1="${xPct(t) * 10}" x2="${xPct(t) * 10}" y1="0" y2="200"/>`).join('')}</g>
+      <rect class="futuro" x="${c.xFim}" y="0" width="${1000 - c.xFim}" height="200"/>
+      <path class="cheio apagado" d="${c.area}"/><path class="linha apagada" d="${c.linha}"/>
+      <g clip-path="url(#h-ate)"><path class="cheio" d="${c.area}"/><path class="linha" d="${c.linha}"/></g>`;
+    $('eixo').classList.toggle('dias', escala !== 'dia');
+    $('eixo').innerHTML = marcas.map((t, i) => `<span style="left:${xPct(escala === 'dia' ? t : t + DIA / 2)}%">${escala === 'dia' ? `${String(i * 6).padStart(2, '0')}h` : GC.rotuloDia(t, AGORA).split(' · ')[0].replace(/^./, (x) => x.toUpperCase())}</span>`).join('');
+    const pico = picoDe(serie);
+    $('grafico').querySelectorAll('.pico, .futuro-rot').forEach((x) => x.remove());
+    $('grafico').insertAdjacentHTML('beforeend', `<span class="pico" style="left:${xPct(pico.t)}%;top:${(yDe(pico.n) / 200) * 100}%">Pico · ${pico.n} às ${quando(pico.t)}</span>${escala === 'dia' && xPct(AGORA) < 90 ? `<span class="futuro-rot" style="left:${xPct(AGORA)}%">Resto do dia</span>` : ''}`);
+    const filas = [-Infinity, -Infinity];
+    $('marcos').innerHTML = marcos.map((m, i) => {
+      const x = xPct(m.t);
+      const f = x - filas[0] > 1.6 ? 0 : x - filas[1] > 1.6 ? 1 : -1;
+      if (f < 0) return '';
+      filas[f] = x;
+      return `<button type="button" class="marco ${m.tipo}" data-i="${i}" style="left:${x}%;top:${f * -16}px" aria-label="${esc(`${quando(m.t)}, ${m.verbo}: ${m.titulo}${m.onde ? `, ${m.onde}` : ''}`)}"><i></i></button>`;
+    }).join('');
+    $('marcos').querySelectorAll('.marco').forEach((b) => ligarDica(b, marcos[+b.dataset.i], $('grafico'), -34));
+    desenharFaixas();
+    $('tl-sub').textContent = escala === 'dia' ? `Hoje, de 00h até ${hora(AGORA)} · e o que vem no resto do dia` : `Os últimos 7 dias, até hoje às ${hora(AGORA)}`;
+  }
+  function ligarDica(b, m, dentro, topo) {
+    const d = $('dica');
+    const mostrar = () => {
+      if (d.parentNode !== dentro) dentro.appendChild(d);
+      d.innerHTML = `<b>${esc(quando(m.t))} · ${esc(m.verbo)}</b>${esc(m.titulo)}${m.onde ? ` · ${esc(m.onde)}` : ''}`;
+      const r = dentro.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      d.style.left = `${((rb.left + rb.width / 2 - r.left) / r.width) * 100}%`;
+      d.style.top = `${rb.top - r.top + topo}px`;
+      d.hidden = false;
+    };
+    b.addEventListener('mouseenter', mostrar); b.addEventListener('focus', mostrar);
+    b.addEventListener('mouseleave', () => { d.hidden = true; }); b.addEventListener('blur', () => { d.hidden = true; });
+    b.addEventListener('click', () => { if (m.t <= AGORA) irPara(m.t); });
+  }
+
+  // Por secretaria: uma faixa por pasta, com os marcos dela e as abertas no instante.
+  function desenharFaixas() {
+    const passado = Math.min(100, xPct(AGORA));
+    $('faixas').innerHTML = GC.data.areas.map((a) => {
+      const dela = marcos.map((m, i) => ({ m, i })).filter((x) => x.m.area === a.id);
+      return `<div class="nome"><span class="placa" aria-hidden="true"><i class="ti ti-${ICONE_AREA[a.id] || 'building'}"></i></span>${esc(a.nome)}</div>
+        <div class="pista" data-area="${a.id}">
+          <span class="futuro" style="left:${passado}%"></span>
+          ${dela.map(({ m, i }) => `<button type="button" class="p ${m.tipo}" data-i="${i}" style="left:${xPct(m.t)}%" aria-label="${esc(`${a.nome}, ${quando(m.t)}, ${m.verbo}: ${m.titulo}`)}"><i></i></button>`).join('')}
+          <span class="agora"></span>
+        </div>
+        <div class="abertas" data-abertas="${a.id}"></div>`;
+    }).join('') + `<span></span><div class="faixas-eixo" aria-hidden="true">${$('eixo').innerHTML.replace(/<span[^>]*>/g, '<span>')}</div><span></span>`;
+    $('faixas').querySelectorAll('.p').forEach((b) => ligarDica(b, marcos[+b.dataset.i], b.parentNode, -64));
+  }
+  const ICONE_AREA = { infraestrutura: 'tool', defesa_civil: 'cloud-rain', saude: 'heart-rate-monitor', educacao: 'school', seguranca: 'shield', mobilidade: 'traffic-lights', limpeza: 'trash' };
+
+  function frase(t, n) {
+    const antes = Math.max(J.de, t - 3 * HORA);
+    if (t - antes < 30 * MIN) return escala === 'dia' ? 'Começo do dia. Arraste a curva ou toque o dia para ver como ele andou.' : 'Começo da semana. Arraste a curva para ver como ela andou.';
+    const aB = porBairro(t), bB = porBairro(antes);
+    const subiu = aB.map((x, k) => ({ nome: x.b.nome, d: x.n - bB[k].n, n: x.n })).sort((a, b) => b.d - a.d || b.n - a.n)[0];
+    const pico = picoDe(serie.filter((p) => p.t <= t));
+    const d = n - GC.abertasEm(antes, todas, hist).length;
+    const tend = d > 0 ? `<b>${plural(d, 'alerta a mais', 'alertas a mais')}</b> que às ${hora(antes)}` : d < 0 ? `<b>${plural(-d, 'alerta a menos', 'alertas a menos')}</b> que às ${hora(antes)}` : `o mesmo número que às ${hora(antes)}`;
+    const foco = subiu && subiu.d > 0 ? ` O que mais subiu: <b>${esc(subiu.nome)}</b> (+${subiu.d}).` : '';
+    const picoTxt = pico.t < t - 30 * MIN ? ` Pico ${escala === 'dia' ? 'do dia' : 'da semana'} até aqui: ${pico.n}, ${quando(pico.t)}.` : '';
+    return `${tend.charAt(0).toUpperCase()}${tend.slice(1)}.${foco}${picoTxt}`;
+  }
+  function numeros(t) {
+    const i = GC.indicadoresEm(t, AGORA);
+    const a = inst === null ? null : GC.indicadoresEm(AGORA, AGORA);
+    const v = (x, y, un) => (a === null || x === y ? '' : `${x > y ? '+' : '−'}${Math.abs(x - y)}${un} que agora`);
+    $('nums').innerHTML = [
+      i.leitos && ['heartbeat', 'UTI ocupada', `${i.leitos.utiPct}%`, v(i.leitos.utiPct, a && a.leitos.utiPct, ' p.p.')],
+      i.leitos && ['bed', 'Leitos ocupados', `${i.leitos.pct}%`, v(i.leitos.pct, a && a.leitos.pct, ' p.p.')],
+      i.bo && ['shield', 'B.O.s no dia até a hora', String(i.bo.noDia), ''],
+      i.frota && ['bus', 'Ônibus disponíveis', `${i.frota.disponibilidadePct}%`, v(i.frota.disponibilidadePct, a && a.frota.disponibilidadePct, ' p.p.')],
+      i.frota && ['ambulance', 'Resposta do SAMU', `${i.frota.tempoRespostaMin} min`, v(i.frota.tempoRespostaMin, a && a.frota.tempoRespostaMin, ' min')],
+    ].filter(Boolean).map(([ic, rot, n, d]) => `<li><span class="placa" aria-hidden="true"><i class="ti ti-${ic}"></i></span><div><small>${esc(rot)}</small><b>${esc(n)}</b></div><span class="var">${esc(d)}</span></li>`).join('');
+  }
+  let feedAntes = '';
+  function feed(t) {
+    const ate = marcos.filter((m) => m.t <= t && m.tipo !== 'agenda').reverse().slice(0, 7);
+    const chave = ate.map((m) => m.t).join() + '|' + (inst !== null);
+    if (chave === feedAntes) return;
+    const tinha = new Set(feedAntes.split('|')[0].split(','));
+    const primeira = feedAntes === '';
+    feedAntes = chave;
+    $('feed').innerHTML = ate.length ? ate.map((m, k) => `<li class="${m.tipo}${k === 0 && inst !== null ? ' atual' : ''}${!primeira && !tinha.has(String(m.t)) ? ' feed-entra' : ''}">
+      <button type="button" data-t="${m.t}"><span class="hora">${esc(quando(m.t))}</span><span class="sinal" aria-hidden="true"></span>
+      <span><span class="tit">${esc(m.titulo)}</span><span class="sub">${esc(m.verbo)}${m.onde ? ` · ${esc(m.onde)}` : ''}</span></span></button></li>`).join('')
+      : '<li><p class="feed-vazio">Nada de urgência alta ou média até esta hora.</p></li>';
+    $('feed').querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => irPara(+b.dataset.t)));
+  }
+
+  function moverCursor(t, n) {
+    const x = xPct(t);
+    $('cursor').style.left = `${x}%`;
+    $('balao').textContent = inst === null ? 'Agora' : quando(t);
+    $('ponto').style.top = `${(yDe(n) / 200) * 100 + 4.2}%`;
+    const r = document.getElementById('h-ate-r'); if (r) r.setAttribute('width', (x * 10).toFixed(1));
+    $('faixas').querySelectorAll('.agora').forEach((a) => { a.style.left = `${x}%`; });
+  }
+  function atualizar() {
+    const t = inst === null ? AGORA : inst;
+    const abertas = GC.abertasEm(t, todas, hist);
+    const n = abertas.length;
+    $('h-n').textContent = n;
+    $('h-n-rot').textContent = n === 1 ? 'alerta aberto' : 'alertas abertos';
+    $('h-olho-txt').textContent = inst === null ? `Ao vivo · ${hora(AGORA)}` : `Às ${quando(t)}`;
+    $('h-vivo').classList.toggle('parado', inst !== null);
+    $('h-frase').innerHTML = frase(t, n);
+    $('aovivo').hidden = inst === null;
+    moverCursor(t, n);
+    $('marcos').querySelectorAll('.marco').forEach((b) => b.classList.toggle('futuro', marcos[+b.dataset.i].t > t));
+    $('faixas').querySelectorAll('.p').forEach((b) => b.classList.toggle('depois', marcos[+b.dataset.i].t > t));
+    GC.data.areas.forEach((a) => {
+      const k = abertas.filter((o) => o.area === a.id).length;
+      const el = $('faixas').querySelector(`[data-abertas="${a.id}"]`);
+      if (el) el.innerHTML = `<b>${k}</b> ${k === 1 ? 'aberta' : 'abertas'}`;
+    });
+    const tr = $('trilha');
+    tr.setAttribute('aria-valuemin', 0); tr.setAttribute('aria-valuemax', 100); tr.setAttribute('aria-valuenow', Math.round(xPct(t)));
+    tr.setAttribute('aria-valuetext', `${inst === null ? 'Agora' : quando(t)}: ${plural(n, 'alerta aberto', 'alertas abertos')}`);
+    const rot = inst === null ? 'agora' : `às ${quando(t)}`;
+    numeros(t);
+    const dados = porBairro(t);
+    pintar($('camada-inst'), dados);
+    $('mapa-fig').setAttribute('aria-label', descreverMapa(dados, rot));
+    $('mapa-quando').textContent = rot; $('num-quando').textContent = rot;
+    $('feed-quando').textContent = inst === null ? 'até agora' : `até ${quando(t)}`;
+    $('sec-quando').textContent = `Abertas ${rot}`;
+    atualizarCortina();
+    feed(t);
+  }
+  function irPara(t) {
+    t = Math.max(J.de, Math.min(AGORA, t));
+    inst = t >= AGORA - J.passo / 2 ? null : Math.round((t - J.de) / J.passo) * J.passo + J.de;
+    atualizar();
+  }
+
+  const trilha = $('trilha');
+  const deEvento = (ev) => { const r = $('grafico').getBoundingClientRect(); return tDePct(((ev.clientX - r.left) / r.width) * 100); };
+  trilha.addEventListener('pointerdown', (ev) => { pararReplay(); trilha.setPointerCapture(ev.pointerId); irPara(deEvento(ev)); });
+  trilha.addEventListener('pointermove', (ev) => { if (trilha.hasPointerCapture(ev.pointerId)) irPara(deEvento(ev)); });
+  trilha.addEventListener('keydown', (ev) => {
+    const t = inst === null ? AGORA : inst;
+    const passo = ev.shiftKey ? (escala === 'dia' ? HORA : DIA) : J.passo;
+    const k = { ArrowLeft: t - passo, ArrowDown: t - passo, ArrowRight: t + passo, ArrowUp: t + passo, Home: J.de, End: AGORA, PageDown: t - (escala === 'dia' ? 3 * HORA : DIA), PageUp: t + (escala === 'dia' ? 3 * HORA : DIA) };
+    if (!(ev.key in k)) return;
+    ev.preventDefault(); pararReplay(); irPara(k[ev.key]);
+  });
+  $('aovivo').addEventListener('click', () => { pararReplay(); irPara(AGORA); });
+  document.querySelectorAll('[data-escala]').forEach((b) => b.addEventListener('click', () => {
+    pararReplay();
+    escala = b.dataset.escala;
+    document.querySelectorAll('[data-escala]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $('replay').querySelector('span').textContent = escala === 'dia' ? 'O dia em 20 segundos' : 'A semana em 20 segundos';
+    inst = null; feedAntes = ''; preparar(); desenharGrafico(); atualizar();
+  }));
+
+  // ---- antes e agora ----
+  let cortina = false;
+  function atualizarCortina() {
+    const pode = inst !== null;
+    $('btn-cortina').disabled = !pode;
+    $('btn-cortina').title = pode ? '' : 'Volte no tempo para comparar com agora';
+    const ver = cortina && pode;
+    ['camada-agora', 'divisor', 'rot-antes', 'rot-agora'].forEach((id) => { $(id).hidden = !ver; });
+    $('btn-cortina').setAttribute('aria-pressed', String(ver));
+    $('mapa-dica').textContent = ver ? 'Arraste o divisor: à esquerda, a hora escolhida; à direita, agora.' : 'Arraste a curva e o mapa volta àquela hora.';
+    if (ver) { $('rot-antes').textContent = quando(inst); pintar($('camada-agora'), porBairro(AGORA)); }
+  }
+  $('btn-cortina').addEventListener('click', () => { cortina = !cortina; atualizarCortina(); });
+  const divisor = $('divisor');
+  const corte = (p) => { p = Math.max(5, Math.min(95, p)); $('mapa-fig').style.setProperty('--corte', `${p}%`); divisor.setAttribute('aria-valuenow', Math.round(p)); };
+  const pDe = (ev) => { const r = $('mapa-fig').getBoundingClientRect(); return ((ev.clientX - r.left) / r.width) * 100; };
+  divisor.addEventListener('pointerdown', (ev) => { divisor.setPointerCapture(ev.pointerId); corte(pDe(ev)); });
+  divisor.addEventListener('pointermove', (ev) => { if (divisor.hasPointerCapture(ev.pointerId)) corte(pDe(ev)); });
+  divisor.addEventListener('keydown', (ev) => {
+    const v = +divisor.getAttribute('aria-valuenow');
+    if (ev.key === 'ArrowLeft') { ev.preventDefault(); corte(v - 5); }
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); corte(v + 5); }
+  });
+
+  // ---- o dia em 20 segundos ----
+  let replay = null;
+  const DURACAO = 20000;
+  function noticia(m) {
+    const el = $('noticia');
+    el.innerHTML = `<b>${esc(quando(m.t))}</b> · ${esc(m.verbo)}<br>${esc(m.titulo)}${m.onde ? ` · ${esc(m.onde)}` : ''}`;
+    el.classList.add('ve');
+    clearTimeout(noticia.tmr); noticia.tmr = setTimeout(() => el.classList.remove('ve'), 2200);
+  }
+  function pararReplay(fim) {
+    if (!replay) return;
+    cancelAnimationFrame(replay.raf); clearTimeout(replay.tmr);
+    replay = null;
+    const b = $('replay'); b.querySelector('i').className = 'ti ti-player-play';
+    b.querySelector('span').textContent = escala === 'dia' ? 'O dia em 20 segundos' : 'A semana em 20 segundos';
+    if (!fim) $('noticia').classList.remove('ve');
+  }
+  function resumoFalado() {
+    const pico = picoDe(serie);
+    const criticas = marcos.filter((m) => m.tipo === 'critica').length;
+    const resolvidas = marcos.filter((m) => m.tipo === 'resolvida').length;
+    const pior = porBairro(AGORA).sort((a, b) => b.criticas - a.criticas || b.n - a.n)[0];
+    return `${escala === 'dia' ? 'Hoje' : 'Nos últimos sete dias'}, ${plural(criticas, 'alerta abriu', 'alertas abriram')} com urgência alta e ${plural(resolvidas, 'foi resolvido', 'foram resolvidos')}. `
+      + `O pico foi de ${pico.n} abertos, ${quando(pico.t)}. Agora são ${serie[serie.length - 1].n}, e o ${pior.b.nome} é o bairro que mais pede atenção.`;
+  }
+  function terminar() {
+    pararReplay(true); irPara(AGORA);
+    if ($('voz').checked && 'speechSynthesis' in window) {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(resumoFalado()); u.lang = 'pt-BR';
+      const v = speechSynthesis.getVoices().find((x) => /pt-BR/i.test(x.lang)); if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    }
+  }
+  function tocar() {
+    if (replay) { pararReplay(); return; }
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    const b = $('replay'); b.querySelector('i').className = 'ti ti-player-pause'; b.querySelector('span').textContent = 'Pausar';
+    let ultimo = J.de;
+    const passou = (t) => { marcos.filter((m) => m.t > ultimo && m.t <= t && (m.tipo === 'critica' || m.tipo === 'resolvida')).slice(-1).forEach(noticia); ultimo = t; };
+    replay = {};
+    if (reduzido()) {
+      const salto = escala === 'dia' ? HORA : 6 * HORA;
+      let t = J.de;
+      const passo = () => { if (!replay) return; t += salto; if (t >= AGORA) { terminar(); return; } irPara(t); passou(t); replay.tmr = setTimeout(passo, 700); };
+      irPara(t); replay.tmr = setTimeout(passo, 700);
+      return;
+    }
+    const inicio = performance.now();
+    let caro = 0;
+    const quadro = (ms) => {
+      if (!replay) return;
+      const p = Math.min(1, (ms - inicio) / DURACAO);
+      if (p >= 1) { terminar(); return; }
+      const t = J.de + (AGORA - J.de) * p;
+      inst = t;
+      if (ms - caro > 250) { caro = ms; atualizar(); } else { const n = GC.abertasEm(t, todas, hist).length; $('h-n').textContent = n; moverCursor(t, n); }
+      passou(t);
+      replay.raf = requestAnimationFrame(quadro);
+    };
+    replay.raf = requestAnimationFrame(quadro);
+  }
+  $('replay').addEventListener('click', tocar);
+  $('btn-mapa').addEventListener('click', () => {
+    const b = $('btn-mapa'); const antes = b.innerHTML;
+    b.innerHTML = `<i class="ti ti-check" aria-hidden="true"></i>No painel, abre o mapa ${inst === null ? 'agora' : `às ${quando(inst)}`}`;
+    setTimeout(() => { b.innerHTML = antes; }, 2200);
+  });
+
+  // ======================= COMPARAR PERÍODOS =======================
+  // Mesmo motor da comparação do mapa (js/linha-tempo-indicadores.js): GC.atalhosPeriodo, GC.referenciasComparar,
+  // GC.periodoReferencia, GC.encaixarPeriodo, GC.detalhePeriodo e GC.compararPeriodos. O tamanho da comparação é
+  // sempre o do período (para a conta ser justa), de 1 a GC.MAX_DIAS_COMPARAR dias, dentro do último ano.
+  const LIM = GC.limitesLinhaTempo(AGORA);
+  const maisDias = (t, n) => { const x = new Date(t); return new Date(x.getFullYear(), x.getMonth(), x.getDate() + n).getTime(); };
+  const curto = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const faixaTxt = (i, a) => (i === a ? curto(i) : `${curto(i)} a ${curto(a)}`);
+  const fmt = (v) => (typeof v === 'number' && !Number.isInteger(v) ? v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : String(v));
+  const comp = { diasA: 7, ateA: HOJE, modo: 'anterior', bInicio: null, area: '', bairro: '', vista: 'mapas', realce: null,
+    ordem: { area: ['delta', -1], bairro: ['delta', -1] } };
+  let R = null, PA = null, PB = null;
+
+  function periodos() {
+    const n = comp.diasA;
+    const pa = GC.encaixarPeriodo(GC.periodoDeDias(n, comp.ateA, AGORA), LIM.min, LIM.max, AGORA);
+    comp.modo = GC.referenciaValida(n, comp.modo);
+    const pb0 = comp.modo === 'livre' && comp.bInicio !== null
+      ? GC.periodoEntre(comp.bInicio, maisDias(comp.bInicio, n - 1), AGORA) : GC.periodoReferencia(pa, comp.modo, AGORA);
+    return { pa, pb: GC.encaixarPeriodo(pb0, LIM.min, LIM.max, AGORA) };
+  }
+  const noFiltro = (o) => (!comp.area || o.area === comp.area) && (!comp.bairro || o.bairroId === comp.bairro);
+  const nomeArea = (id) => (GC.data.areas.find((a) => a.id === id) || {}).nome || id;
+
+  // Variação no formato da comparação do mapa: "+2 p.p." para percentual; "+35 (+23%)" para contagem e tempo.
+  const sinal = (d) => (d > 0 ? '+' : '−');
+  function variacao(l) {
+    if (l.delta === 0) return 'igual';
+    if (l.unidade === '%') return `${sinal(l.delta)}${fmt(Math.abs(l.delta))} p.p.`;
+    return `${sinal(l.delta)}${fmt(Math.abs(l.delta))}${l.unidade}${l.b ? ` (${l.pct > 0 ? '+' : '−'}${Math.abs(l.pct)}%)` : ''}`;
+  }
+  const relativa = (l) => (!l.delta ? 0 : l.unidade === '%' ? Math.abs(l.delta) : l.b ? Math.abs(l.pct) : 100);
+  const seta = (tom, d) => (d === 0 ? 'equal' : d > 0 ? 'arrow-up-right' : 'arrow-down-right');
+  const tomContagem = (d) => (d === 0 ? 'igual' : d > 0 ? 'pior' : 'melhor'); // mais alertas é pior
+
+  // ---- os dois cartões de período e os filtros ----
+  function opcoes(sel, lista, todos, valor) {
+    sel.innerHTML = `<option value="">${todos}</option>${lista.map((x) => `<option value="${x.id}"${x.id === valor ? ' selected' : ''}>${esc(x.nome)}</option>`).join('')}`;
+  }
+  opcoes($('f-area'), GC.data.areas, 'Todas as secretarias', '');
+  opcoes($('f-bairro'), GC.data.bairros, 'Toda a cidade', '');
+  $('f-area').addEventListener('change', () => { comp.area = $('f-area').value; desenharComparar(); });
+  $('f-bairro').addEventListener('change', () => { comp.bairro = $('f-bairro').value; desenharComparar(); });
+
+  function desenharPeriodos() {
+    [['a', PA, null], ['b', PB, PA]].forEach(([k, p, base]) => {
+      const rot = GC.rotuloPeriodo(p, AGORA);
+      const det = GC.detalhePeriodo(p, AGORA, base);
+      document.querySelector(`[data-faixa="${k}"]`).textContent = rot;
+      document.querySelector(`[data-det="${k}"]`).textContent = det;
+      document.querySelector(`[data-editar="${k}"]`).setAttribute('aria-label', `${k === 'a' ? 'Período' : 'Comparar com'}: ${rot}, ${det}. Mudar as datas`);
+    });
+  }
+
+  // ---- escolher as datas (dois meses, atalhos, prévia ao passar o mouse) ----
+  let edicao = null;
+  const mesDe = (t) => { const x = new Date(t); return { ano: x.getFullYear(), mes: x.getMonth() }; };
+  const mesMais = ({ ano, mes }, n) => { const x = new Date(ano, mes + n, 1); return { ano: x.getFullYear(), mes: x.getMonth() }; };
+  function intervaloVisto() {
+    const n = comp.diasA;
+    if (edicao.k === 'b') { const i = edicao.hover !== null ? edicao.hover : edicao.inicio; return { inicio: i, ate: maisDias(i, n - 1), previa: edicao.hover !== null }; }
+    if (edicao.fase === 'fim') { const o = edicao.hover !== null ? edicao.hover : edicao.inicio; return { inicio: Math.min(edicao.inicio, o), ate: Math.max(edicao.inicio, o), previa: true }; }
+    return { inicio: edicao.inicio, ate: edicao.ate, previa: false };
+  }
+  const diaFora = (d) => d < LIM.min || d > LIM.max || (edicao.k === 'b' && maisDias(d, comp.diasA - 1) > LIM.max);
+  function desenharMeses() {
+    const meses = [edicao.mes, mesMais(edicao.mes, 1)];
+    const sem = GC.DIAS_SEMANA.map((s) => `<span class="sem" aria-hidden="true">${s[0].toUpperCase()}</span>`).join('');
+    $('cp-meses').innerHTML = meses.map(({ ano, mes }, i) => `<div class="${i ? 'segundo' : ''}"><b class="cp-mes-nome">${GC.rotuloMes(ano, mes)}</b>
+      <div class="cp-grade" role="grid" aria-label="${GC.rotuloMes(ano, mes)}">${sem}${GC.gradeMes(ano, mes).flat().map((d) => (d === null ? '<span></span>'
+        : `<button type="button" class="cp-d${d === HOJE ? ' hoje' : ''}" data-dia="${d}" tabindex="-1"${diaFora(d) ? ' disabled' : ''} aria-label="${GC.rotuloDiaLongo(d)}${d === HOJE ? ' (hoje)' : ''}">${new Date(d).getDate()}</button>`)).join('')}</div></div>`).join('');
+    const [ant, prox] = document.querySelectorAll('.cp-nav');
+    ant.disabled = new Date(meses[0].ano, meses[0].mes, 1).getTime() <= LIM.min;
+    prox.disabled = new Date(meses[1].ano, meses[1].mes + 1, 0).getTime() >= LIM.max;
+    pintarDias();
+  }
+  function pintarDias() {
+    const v = intervaloVisto();
+    const outro = edicao.k === 'a' ? PB : PA;
+    $('cp-meses').querySelectorAll('[data-dia]').forEach((b) => {
+      const d = +b.dataset.dia;
+      const dentro = d >= v.inicio && d <= v.ate;
+      b.classList.toggle('dentro', dentro); b.classList.toggle('previa', dentro && v.previa);
+      b.classList.toggle('ini', d === v.inicio); b.classList.toggle('fim', d === v.ate);
+      b.classList.toggle('no-outro', d >= outro.inicio && d <= outro.ate);
+      b.setAttribute('aria-selected', String(dentro && !v.previa));
+      b.tabIndex = d === edicao.foco ? 0 : -1;
+    });
+    const n = Math.round((maisDias(v.ate, 1) - v.inicio) / DIA);
+    $('cp-escolha').innerHTML = edicao.k === 'a' && edicao.fase === 'fim'
+      ? `<b>${curto(edicao.inicio)}</b> a … agora clique no último dia (até ${GC.MAX_DIAS_COMPARAR} dias)`
+      : `<b>${faixaTxt(v.inicio, v.ate)}</b> · ${plural(n, 'dia', 'dias')}${edicao.k === 'b' ? ' (o mesmo tamanho do período)' : ''}`;
+    $('cp-aplicar').disabled = edicao.k === 'a' && edicao.fase === 'fim';
+    $('cp-atalhos').querySelectorAll('[data-ini]').forEach((b) => b.setAttribute('aria-pressed', String(!v.previa && +b.dataset.ini === v.inicio && +b.dataset.ate === v.ate)));
+  }
+  function desenharAtalhos() {
+    const lista = edicao.k === 'a'
+      ? GC.atalhosPeriodo(AGORA).filter((x) => x.inicio >= LIM.min && x.ate <= LIM.max && (maisDias(x.ate, 1) - x.inicio) / DIA <= GC.MAX_DIAS_COMPARAR)
+      : GC.referenciasComparar(PA.dias).map((r) => { const p = GC.encaixarPeriodo(GC.periodoReferencia(PA, r.id, AGORA), LIM.min, LIM.max, AGORA); return { id: r.id, rotulo: r.rotulo, titulo: r.titulo, inicio: p.inicio, ate: p.ate }; });
+    $('cp-atalhos').innerHTML = lista.map((x) => `<button type="button" data-atalho="${x.id}" data-ini="${x.inicio}" data-ate="${x.ate}" aria-pressed="false"${x.titulo ? ` title="${esc(x.titulo)}"` : ''}>${esc(x.rotulo)}<small>${faixaTxt(x.inicio, x.ate)}</small></button>`).join('');
+  }
+  function abrirEdicao(k) {
+    if (edicao && edicao.k === k) { fecharEdicao(); return; }
+    const p = k === 'a' ? PA : PB;
+    edicao = { k, inicio: p.inicio, ate: p.ate, fase: 'pronto', hover: null, foco: p.inicio, mes: mesMais(mesDe(p.ate), -1) };
+    const int = $('cp-int');
+    int.className = `cp-int ${k === 'a' ? 'cor-a' : 'cor-b'}`;
+    int.style.setProperty('--cor-outro', k === 'a' ? 'var(--viz-eixo)' : 'var(--viz-2)');
+    $('cp-int-tit').textContent = k === 'a' ? 'Escolher o período' : 'Escolher com o que comparar';
+    $('cp-int-ajuda').textContent = k === 'a' ? `Clique no primeiro e no último dia (até ${GC.MAX_DIAS_COMPARAR}), ou use um atalho. O outro período aparece sublinhado.`
+      : `Clique no primeiro dia: a comparação tem ${plural(PA.dias, 'dia', 'dias')}, como o período.`;
+    document.querySelectorAll('[data-editar]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.editar === k)));
+    int.hidden = false;
+    desenharAtalhos(); desenharMeses();
+    const f = $('cp-meses').querySelector('[tabindex="0"]'); if (f) f.focus();
+  }
+  function fecharEdicao(foco = true) {
+    if (!edicao) return;
+    const k = edicao.k; edicao = null;
+    $('cp-int').hidden = true;
+    document.querySelectorAll('[data-editar]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    if (foco) document.querySelector(`[data-editar="${k}"]`).focus();
+  }
+  function aplicar(inicio, ate, modo) {
+    const k = edicao.k;
+    if (k === 'a') { const p = GC.periodoEntre(inicio, ate, AGORA); comp.diasA = p.dias; comp.ateA = p.ate; }
+    else { comp.modo = modo || 'livre'; comp.bInicio = modo ? null : inicio; }
+    fecharEdicao();
+    desenharComparar();
+  }
+  function clicarDia(d) {
+    if (diaFora(d)) return;
+    edicao.foco = d;
+    if (edicao.k === 'b') { Object.assign(edicao, { inicio: d, ate: maisDias(d, comp.diasA - 1), hover: null }); pintarDias(); return; }
+    if (edicao.fase === 'fim') {
+      let ini = Math.min(edicao.inicio, d); const fim = Math.max(edicao.inicio, d);
+      if ((maisDias(fim, 1) - ini) / DIA > GC.MAX_DIAS_COMPARAR) ini = maisDias(fim, -(GC.MAX_DIAS_COMPARAR - 1));
+      Object.assign(edicao, { inicio: ini, ate: fim, fase: 'pronto', hover: null });
+    } else Object.assign(edicao, { inicio: d, ate: d, fase: 'fim', hover: null });
+    pintarDias();
+  }
+  function focarDia(d) {
+    const alvo = Math.min(LIM.max, Math.max(LIM.min, d));
+    const m = mesDe(alvo); const [m1, m2] = [edicao.mes, mesMais(edicao.mes, 1)];
+    const igual = (x, y) => x.ano === y.ano && x.mes === y.mes;
+    edicao.foco = alvo;
+    if (!igual(m, m1) && !igual(m, m2)) { edicao.mes = alvo < new Date(m1.ano, m1.mes, 1).getTime() ? m : mesMais(m, -1); desenharMeses(); } else pintarDias();
+    const b = $('cp-meses').querySelector(`[data-dia="${alvo}"]`); if (b) b.focus();
+  }
+  document.querySelectorAll('[data-editar]').forEach((b) => b.addEventListener('click', () => abrirEdicao(b.dataset.editar)));
+  $('cp-meses').addEventListener('click', (ev) => { const b = ev.target.closest('[data-dia]'); if (b && !b.disabled) clicarDia(+b.dataset.dia); });
+  $('cp-meses').addEventListener('pointerover', (ev) => {
+    const b = ev.target.closest('[data-dia]');
+    const novo = b && !b.disabled && (edicao.k === 'b' || edicao.fase === 'fim') ? +b.dataset.dia : null;
+    if (novo !== edicao.hover) { edicao.hover = novo; pintarDias(); }
+  });
+  $('cp-meses').addEventListener('pointerleave', () => { if (edicao && edicao.hover !== null) { edicao.hover = null; pintarDias(); } });
+  $('cp-meses').addEventListener('keydown', (ev) => {
+    const b = ev.target.closest('[data-dia]'); if (!b) return;
+    const d = +b.dataset.dia;
+    const passos = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    if (passos[ev.key]) { ev.preventDefault(); focarDia(maisDias(d, passos[ev.key])); }
+    else if (ev.key === 'PageUp' || ev.key === 'PageDown') { ev.preventDefault(); focarDia(GC.mesesAntes(d, ev.key === 'PageUp' ? 1 : -1)); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); fecharEdicao(); }
+  });
+  document.querySelectorAll('.cp-nav').forEach((b) => b.addEventListener('click', () => { edicao.mes = mesMais(edicao.mes, +b.dataset.mes); desenharMeses(); }));
+  $('cp-atalhos').addEventListener('click', (ev) => { const b = ev.target.closest('[data-ini]'); if (b) aplicar(+b.dataset.ini, +b.dataset.ate, edicao.k === 'b' ? b.dataset.atalho : null); });
+  $('cp-aplicar').addEventListener('click', () => { const v = intervaloVisto(); aplicar(edicao.inicio, edicao.k === 'b' ? edicao.ate : v.ate, null); });
+  $('cp-cancelar').addEventListener('click', () => fecharEdicao());
+  $('cp-inverter').addEventListener('click', () => {
+    fecharEdicao(false);
+    const [a, b] = [PA, PB];
+    comp.ateA = b.ate; comp.modo = 'livre'; comp.bInicio = a.inicio;
+    desenharComparar();
+  });
+
+  // ---- o bloco de cima: os dois totais e o que mais mudou ----
+  function desenharResumoComp() {
+    const al = R.linhas.find((l) => l.id === 'alertas');
+    $('ch-nums').innerHTML = `<div class="ch-num a cor-a"><b>${al.a}</b><small><span class="cp-cor"></span>${esc(GC.rotuloPeriodo(PA, AGORA))}</small></div>
+      <span class="ch-x" aria-hidden="true">×</span>
+      <div class="ch-num b cor-b"><b>${al.b}</b><small><span class="cp-cor"></span>${esc(GC.rotuloPeriodo(PB, AGORA))}</small></div>`;
+    $('ch-var').innerHTML = al.delta === 0 ? '<i class="ti ti-equal" aria-hidden="true"></i>O mesmo número nos dois períodos'
+      : `<i class="ti ti-${seta(0, al.delta)}" aria-hidden="true"></i>${plural(Math.abs(al.delta), al.delta > 0 ? 'alerta a mais' : 'alerta a menos', al.delta > 0 ? 'alertas a mais' : 'alertas a menos')}${al.b ? ` (${al.pct > 0 ? '+' : '−'}${Math.abs(al.pct)}%)` : ''}`;
+    $('ch-filtro').textContent = `${comp.area ? nomeArea(comp.area) : 'Todas as secretarias'} · ${comp.bairro ? BAIRRO[comp.bairro].nome : 'toda a cidade'}${PA.dias > 1 ? ` · ${plural(PA.dias, 'dia', 'dias')} em cada período` : ''}`;
+    const dest = [];
+    const sobe = R.bairros.filter((x) => x.delta > 0)[0];
+    const desce = R.bairros.filter((x) => x.delta < 0).sort((x, y) => x.delta - y.delta)[0];
+    const area = R.areas.slice().sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta))[0];
+    const ind = R.linhas.filter((l) => !['alertas', 'criticas'].includes(l.id) && l.delta).sort((x, y) => relativa(y) - relativa(x))[0];
+    if (sobe) dest.push({ ic: 'trending-up', tit: `${sobe.nome}: ${sinal(sobe.delta)}${Math.abs(sobe.delta)} alertas`, sub: `${sobe.a} × ${sobe.b} · onde mais subiu`, bairro: sobe.id });
+    if (desce) dest.push({ ic: 'trending-down', tit: `${desce.nome}: ${sinal(desce.delta)}${Math.abs(desce.delta)} alertas`, sub: `${desce.a} × ${desce.b} · onde mais caiu`, bairro: desce.id });
+    if (area && area.delta && !comp.area) dest.push({ ic: 'building-community', tit: `${area.nome}: ${sinal(area.delta)}${Math.abs(area.delta)} alertas`, sub: `${area.a} × ${area.b} · a secretaria que mais mudou`, area: area.id });
+    if (ind) dest.push({ ic: ind.icone.replace('ti-', ''), tit: `${ind.rotulo}: ${variacao(ind)}`, sub: `${fmt(ind.a)}${ind.unidade} × ${fmt(ind.b)}${ind.unidade} · ${ind.tom === 'melhor' ? 'melhorou' : 'piorou'}` });
+    $('ch-dest').innerHTML = dest.length ? dest.map((x) => {
+      const corpo = `<i class="ti ti-${x.ic}" aria-hidden="true"></i><span><b>${esc(x.tit)}</b><small>${esc(x.sub)}</small></span>`;
+      return `<li>${x.bairro ? `<button type="button" data-ver-bairro="${x.bairro}">${corpo}</button>` : x.area ? `<button type="button" data-ver-area="${x.area}">${corpo}</button>` : `<div>${corpo}</div>`}</li>`;
+    }).join('') : '<li><div><i class="ti ti-equal" aria-hidden="true"></i><span><b>Nada mudou de um período para o outro.</b></span></div></li>';
+    $('ch-dest').querySelectorAll('[data-ver-bairro]').forEach((b) => b.addEventListener('click', () => { comp.realce = b.dataset.verBairro; trocarVista('diferenca'); }));
+    $('ch-dest').querySelectorAll('[data-ver-area]').forEach((b) => b.addEventListener('click', () => { comp.area = b.dataset.verArea; $('f-area').value = comp.area; desenharComparar(); }));
+  }
+
+  // ---- vistas ----
+  function trocarVista(v) {
+    comp.vista = v;
+    document.querySelectorAll('[data-vista]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === v)));
+    desenharVista();
+  }
+  document.querySelectorAll('[data-vista]').forEach((b) => b.addEventListener('click', () => trocarVista(b.dataset.vista)));
+  function desenharVista() {
+    ({ mapas: vistaMapas, diferenca: vistaDiferenca, tabela: vistaTabela, curvas: vistaCurvas })[comp.vista]();
+  }
+
+  // Mapa de um período: cada bairro pela quantidade (escala única para os dois mapas) e cada alerta como um ponto.
+  const centroDe = (b) => { const pts = (b.poligono || []).map(geo.xy); return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length]; };
+  function svgComp(classe, rotulo, pontos) {
+    return `<svg viewBox="0 0 ${geo.W} ${geo.H}" aria-hidden="true" focusable="false">${GC.data.bairros.map((b) => {
+      const [cx, cy] = centroDe(b); const c = classe(b);
+      return `<g class="${/s4|s5|dv3|de3/.test(c) ? 'escuro' : ''}"><polygon class="bc ${c}${comp.realce === b.id ? ' realce' : ''}" data-b="${b.id}" points="${(b.poligono || []).map(geo.xy).map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}"/>
+        <text class="tn" x="${cx.toFixed(1)}" y="${(cy - 2).toFixed(1)}">${rotulo(b)}</text><text class="tr" x="${cx.toFixed(1)}" y="${(cy + 11).toFixed(1)}">${esc(b.nome)}</text></g>`;
+    }).join('')}${(pontos || []).slice(0, 500).map((o) => { const [x, y] = geo.xy([o.lng, o.lat]); return `<circle class="pt ${o.severidade === 'critica' ? 'critica' : ''}" cx="${x.toFixed(1)}" cy="${(y + 14).toFixed(1)}" r="2.6"/>`; }).join('')}</svg>`;
+  }
+  const ESCALA_SEQ = ['s1', 's2', 's3', 's4', 's5'];
+  function vistaMapas() {
+    const max = Math.max(1, ...GC.data.bairros.map((b) => Math.max(R.a.alertas.porBairro[b.id] || 0, R.b.alertas.porBairro[b.id] || 0)));
+    const nivel = (n) => (n ? ESCALA_SEQ[Math.min(4, Math.floor((n / max) * 4.999))] : 's0');
+    const um = (k, res, p) => `<section class="cartao cm cor-${k}" aria-label="${esc(`${k === 'a' ? 'Período' : 'Comparar com'} ${GC.rotuloPeriodo(p, AGORA)}`)}">
+      <div class="cm-cab"><span class="cp-cor" aria-hidden="true"></span><b>${esc(GC.rotuloPeriodo(p, AGORA))}</b><span><strong>${res.alertas.total}</strong> alertas</span></div>
+      <div class="mapa-fig" role="img" aria-label="${esc(descreverPorBairro(res.alertas.porBairro, GC.rotuloPeriodo(p, AGORA)))}">${svgComp((b) => nivel(res.alertas.porBairro[b.id] || 0), (b) => res.alertas.porBairro[b.id] || '', res.alertas.pontos)}</div>
+    </section>`;
+    $('cv-corpo').innerHTML = `<div class="cm-par">${um('a', R.a, PA)}${um('b', R.b, PB)}</div>
+      <div class="cm-escala" aria-hidden="true"><span>0</span><span class="faixa-cor">${ESCALA_SEQ.map((s) => `<i style="background:var(--viz-seq-${{ s1: 100, s2: 200, s3: 300, s4: 500, s5: 700 }[s]})"></i>`).join('')}</span><span>${max} alertas no bairro</span>
+      <span style="margin-left:12px">● cada ponto é um alerta; vermelho, urgência alta</span></div>
+      <p class="cm-dica" id="cm-dica">Passe o mouse num bairro para ver os dois números.</p>`;
+    ligarRealce();
+  }
+  function descreverPorBairro(porBairro, rot) {
+    const ord = GC.data.bairros.map((b) => ({ nome: b.nome, n: porBairro[b.id] || 0 })).sort((a, b) => b.n - a.n).slice(0, 3);
+    return `${rot}: ${ord.map((x) => `${x.nome}, ${x.n}`).join('; ')}.`;
+  }
+  // Passar num bairro marca o mesmo bairro nos dois mapas (e na lista) e diz os dois números.
+  function ligarRealce() {
+    const marcar = (id) => {
+      comp.realce = id;
+      $('cv-corpo').querySelectorAll('[data-b]').forEach((p) => p.classList.toggle('realce', p.dataset.b === id));
+      $('cv-corpo').querySelectorAll('[data-lista-b]').forEach((p) => p.classList.toggle('realce', p.dataset.listaB === id));
+      const dica = $('cm-dica'); if (!dica) return;
+      if (!id) { dica.textContent = 'Passe o mouse num bairro para ver os dois números.'; return; }
+      const x = R.bairros.find((y) => y.id === id) || { a: 0, b: 0, delta: 0 };
+      dica.innerHTML = `<b>${esc(BAIRRO[id].nome)}</b>: ${x.a} no período × ${x.b} na comparação · <span class="${tomContagem(x.delta)}">${x.delta === 0 ? 'igual' : `${sinal(x.delta)}${Math.abs(x.delta)}`}</span>`;
+    };
+    $('cv-corpo').querySelectorAll('[data-b]').forEach((p) => {
+      p.addEventListener('pointerenter', () => marcar(p.dataset.b));
+      p.addEventListener('click', () => marcar(p.dataset.b));
+    });
+    $('cv-corpo').querySelectorAll('[data-lista-b]').forEach((b) => { b.addEventListener('pointerenter', () => marcar(b.dataset.listaB)); b.addEventListener('focus', () => marcar(b.dataset.listaB)); });
+    if (comp.realce) marcar(comp.realce);
+  }
+
+  function vistaDiferenca() {
+    const delta = (id) => (R.a.alertas.porBairro[id] || 0) - (R.b.alertas.porBairro[id] || 0);
+    const maxAbs = Math.max(1, ...GC.data.bairros.map((b) => Math.abs(delta(b.id))));
+    const classe = (b) => { const d = delta(b.id); if (!d) return 'd0'; const n = Math.min(3, Math.ceil((Math.abs(d) / maxAbs) * 3)); return `${d > 0 ? 'dv' : 'de'}${n}`; };
+    const subiu = R.bairros.filter((x) => x.delta > 0);
+    const caiu = R.bairros.filter((x) => x.delta < 0).sort((x, y) => x.delta - y.delta);
+    const lista = (l) => (l.length ? l.map((x) => `<li><button type="button" data-lista-b="${x.id}"><span>${esc(x.nome)}</span><span class="n">${x.a} × ${x.b} · <b class="${tomContagem(x.delta)}">${sinal(x.delta)}${Math.abs(x.delta)}</b></span></button></li>`).join('') : '<li><span class="n">Nenhum bairro.</span></li>');
+    $('cv-corpo').innerHTML = `<section class="cartao cm"><div class="cd-grade">
+      <div><div class="mapa-fig" role="img" aria-label="${esc(`Onde os alertas mudaram. Subiu: ${subiu.map((x) => x.nome).join(', ') || 'nenhum'}. Caiu: ${caiu.map((x) => x.nome).join(', ') || 'nenhum'}.`)}">${svgComp(classe, (b) => { const d = delta(b.id); return d ? `${sinal(d)}${Math.abs(d)}` : ''; })}</div>
+        <div class="cm-escala" aria-hidden="true"><span>Caiu</span><span class="faixa-cor">${['e3', 'e1', 'e0'].map((k) => `<i style="background:var(--viz-div-${k})"></i>`).join('')}<i style="background:var(--viz-div-centro)"></i>${['v0', 'v1', 'v3'].map((k) => `<i style="background:var(--viz-div-${k})"></i>`).join('')}</span><span>Subiu</span></div></div>
+      <div class="cd-lista"><h4>Onde subiu</h4><ul>${lista(subiu)}</ul><h4>Onde caiu</h4><ul>${lista(caiu)}</ul></div>
+    </div><p class="cm-dica" id="cm-dica"></p></section>`;
+    ligarRealce();
+  }
+
+  // Tabela: os indicadores (como a comparação do mapa) e as duas tabelas que se ordenam (secretarias e bairros).
+  function vistaTabela() {
+    const linhaInd = (l) => `<tr><td><span class="nome-ic"><i class="ti ${l.icone}" aria-hidden="true"></i>${esc(l.rotulo)}</span></td><td>${fmt(l.a)}${l.unidade}</td><td>${fmt(l.b)}${l.unidade}</td>
+      <td><span class="var ${l.tom}"><i class="ti ti-${seta(l.tom, l.delta)}" aria-hidden="true"></i>${esc(variacao(l))}<span class="barra" aria-hidden="true"><i style="--v:${(Math.max(l.delta ? 6 : 0, Math.min(100, relativa(l))) / 100).toFixed(2)}"></i></span></span></td></tr>`;
+    const cab = `<th scope="col"><span class="cp-cor cor-a" style="margin-right:6px"></span>${esc(GC.rotuloPeriodo(PA, AGORA))}</th><th scope="col"><span class="cp-cor cor-b" style="margin-right:6px"></span>${esc(GC.rotuloPeriodo(PB, AGORA))}</th>`;
+    const ordenavel = (qual, titulo, lista) => {
+      const [chave, dir] = comp.ordem[qual];
+      const ord = lista.slice().sort((x, y) => (chave === 'nome' ? x.nome.localeCompare(y.nome) * dir : ((x[chave] - y[chave]) * dir) || x.nome.localeCompare(y.nome)));
+      const th = (k, rot) => `<th scope="col"${chave === k ? ` aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-ordem="${qual}:${k}">${rot}${chave === k ? `<i class="ti ti-chevron-${dir > 0 ? 'up' : 'down'}" aria-hidden="true"></i>` : ''}</button></th>`;
+      return `<section class="cartao"><table class="ct"><caption>${titulo}</caption>
+        <thead><tr>${th('nome', 'Nome')}${th('a', esc(GC.rotuloPeriodo(PA, AGORA)))}${th('b', esc(GC.rotuloPeriodo(PB, AGORA)))}${th('delta', 'Variação')}</tr></thead>
+        <tbody>${ord.map((x) => `<tr${qual === 'bairro' ? ` data-lista-b="${x.id}"` : ''}><td>${esc(x.nome)}</td><td>${x.a}</td><td>${x.b}</td><td><span class="var ${tomContagem(x.delta)}">${x.delta === 0 ? 'igual' : `${sinal(x.delta)}${Math.abs(x.delta)}${x.b ? ` (${x.delta > 0 ? '+' : '−'}${Math.round(Math.abs(x.delta) / x.b * 100)}%)` : ''}`}</span></td></tr>`).join('') || '<tr><td colspan="4">Nenhum alerta nos dois períodos.</td></tr>'}</tbody></table></section>`;
+    };
+    $('cv-corpo').innerHTML = `<div style="display:grid;gap:16px">
+      <section class="cartao"><table class="ct"><caption>Indicadores</caption><thead><tr><th scope="col">Indicador</th>${cab}<th scope="col">Variação</th></tr></thead><tbody>${R.linhas.map(linhaInd).join('')}</tbody></table>
+        <p class="cm-dica">Alertas, B.O.s e obras contam o que aconteceu no período; leitos, frota e coleta são a média do período.</p></section>
+      <div class="ct-duas">${ordenavel('area', 'Alertas por secretaria', R.areas)}${ordenavel('bairro', 'Alertas por bairro', R.bairros)}</div></div>`;
+    $('cv-corpo').querySelectorAll('[data-ordem]').forEach((b) => b.addEventListener('click', () => {
+      const [qual, k] = b.dataset.ordem.split(':');
+      const [atual, dir] = comp.ordem[qual];
+      comp.ordem[qual] = [k, atual === k ? -dir : (k === 'nome' ? 1 : -1)];
+      vistaTabela();
+      const x = $('cv-corpo').querySelector(`[data-ordem="${b.dataset.ordem}"]`); if (x) x.focus();
+    }));
+  }
+
+  // Curvas: os dois períodos lado a lado no tempo (dia 1 com dia 1). Um dia só: abertos a cada hora.
+  // Mais de um dia: os alertas que abriram em cada dia. Embaixo, uma curva pequena por secretaria.
+  function serieComp(p, area) {
+    const passa = (o) => noFiltro(o) && (!area || o.area === area);
+    if (p.dias === 1) {
+      const h = GC.historicoEm(GC.data, p.inicio + 12 * HORA, AGORA);
+      const pts = [];
+      for (let k = 0; k <= 24; k++) { const t = Math.min(p.inicio + k * HORA, p.inicio + DIA - MIN); if (t > AGORA) break; pts.push(GC.abertasEm(t, todas, h).filter(passa).length); }
+      return pts;
+    }
+    const pts = [];
+    for (let d = p.inicio; d < p.fim; d = GC.inicioDoDia(d + DIA + HORA)) {
+      const fim = Math.min(d + DIA, AGORA);
+      const doHist = GC.historicoAte(GC.historicoDoDia(GC.data, d), AGORA).filter((e) => e.abre >= d && e.abre < fim && passa(e.o)).length;
+      pts.push(doHist + todas.filter((o) => o.criadaEm >= d && o.criadaEm < fim && passa(o)).length);
+    }
+    return pts;
+  }
+  const passosDe = (p) => (p.dias === 1 ? 25 : p.dias);
+  function linhaSvg(pts, n, max, h = 200) {
+    if (!pts.length) return '';
+    return `M${pts.map((v, i) => `${(n > 1 ? (i / (n - 1)) * 1000 : 500).toFixed(1)},${(h - 4 - (v / max) * (h - 16)).toFixed(1)}`).join(' L')}`;
+  }
+  function vistaCurvas() {
+    const a = serieComp(PA), b = serieComp(PB);
+    const n = passosDe(PA);
+    const max = Math.max(3, ...a, ...b) * 1.1;
+    const la = linhaSvg(a, n, max), lb = linhaSvg(b, n, max);
+    const aa = a.length ? `${la} L${((a.length - 1) / Math.max(1, n - 1) * 1000).toFixed(1)},200 L0,200 Z` : '';
+    const rotX = (i, p) => (p.dias === 1 ? `${String(i).padStart(2, '0')}h` : curto(maisDias(p.inicio, i)));
+    const marcasX = PA.dias === 1 ? [0, 6, 12, 18, 24] : [...new Set([0, Math.round((n - 1) / 3), Math.round((2 * (n - 1)) / 3), n - 1])];
+    const yTicks = [0, Math.round(max / 2), Math.round(max / 1.1)];
+    const titulo = PA.dias === 1 ? 'Alertas abertos a cada hora' : 'Alertas que abriram em cada dia';
+    const porArea = GC.data.areas.map((ar) => ({ ar, a: serieComp(PA, ar.id), b: serieComp(PB, ar.id) }));
+    const soma = (l) => l.reduce((s, v) => s + v, 0);
+    $('cv-corpo').innerHTML = `<section class="cartao">
+      <div class="cab"><h3>${titulo}</h3><div class="cc-leg dir"><span><i class="tr-a"></i>${esc(GC.rotuloPeriodo(PA, AGORA))}</span><span><i class="tr-b"></i>${esc(GC.rotuloPeriodo(PB, AGORA))}</span></div></div>
+      <div class="cc" id="cc" role="img" aria-label="${esc(`${titulo}. Período: total ${soma(a)}, pico ${Math.max(0, ...a)}. Comparação: total ${soma(b)}, pico ${Math.max(0, ...b)}.`)}">
+        <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+          <g class="gr">${yTicks.map((v) => `<line x1="0" x2="1000" y1="${(196 - (v / max) * 184).toFixed(1)}" y2="${(196 - (v / max) * 184).toFixed(1)}"/>`).join('')}</g>
+          <path class="aa" d="${aa}"/><path class="lb" d="${lb}"/><path class="la" d="${la}"/>
+        </svg>
+        ${yTicks.slice(1).map((v) => `<span class="cc-y" style="top:${((196 - (v / max) * 184) / 200) * 100}%">${v}</span>`).join('')}
+        <div class="cc-eixo" aria-hidden="true">${marcasX.map((i) => `<span style="left:${n > 1 ? (i / (n - 1)) * 100 : 50}%">${rotX(i, PA)}</span>`).join('')}</div>
+        <div class="cc-linha" id="cc-linha" hidden></div><div class="cc-dica" id="cc-dica" hidden></div>
+        <div class="cc-toque" id="cc-toque"></div>
+      </div>
+      <p class="cm-dica">${PA.dias === 1 ? 'Cada ponto é quantos estavam abertos naquela hora.' : 'Dia 1 com dia 1: a linha tracejada é a comparação, no mesmo dia do período dela.'}</p>
+    </section>
+    <section class="cartao"><div class="cab"><h3>Por secretaria</h3><span class="cont">Clique para ver só ela</span></div>
+      <div class="pm">${porArea.map(({ ar, a: sa, b: sb }) => {
+        const m = Math.max(2, ...sa, ...sb) * 1.1; const ta = soma(sa), tb = soma(sb); const d = ta - tb;
+        return `<button type="button" data-so-area="${ar.id}" aria-label="${esc(`${ar.nome}: ${ta} no período, ${tb} na comparação. Ver só ela`)}"><span class="pm-cab">${esc(ar.nome)}<span class="${tomContagem(d)}">${d === 0 ? 'igual' : `${sinal(d)}${Math.abs(d)}`}</span></span>
+          <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path class="lb" d="${linhaSvg(sb, n, m, 100)}" style="fill:none;stroke:var(--viz-eixo);stroke-width:1.5;stroke-dasharray:5 3;vector-effect:non-scaling-stroke"/><path d="${linhaSvg(sa, n, m, 100)}" style="fill:none;stroke:var(--viz-2);stroke-width:2;vector-effect:non-scaling-stroke"/></svg>
+          <small>${ta} × ${tb}</small></button>`;
+      }).join('')}</div></section>`;
+    $('cv-corpo').querySelectorAll('[data-so-area]').forEach((b) => b.addEventListener('click', () => { comp.area = b.dataset.soArea; $('f-area').value = comp.area; desenharComparar(); }));
+    const toque = $('cc-toque');
+    const mostrar = (ev) => {
+      const r = toque.getBoundingClientRect();
+      const i = Math.max(0, Math.min(n - 1, Math.round(((ev.clientX - r.left) / r.width) * (n - 1))));
+      const x = n > 1 ? (i / (n - 1)) * 100 : 50;
+      $('cc-linha').hidden = false; $('cc-linha').style.left = `${x}%`;
+      const dica = $('cc-dica'); dica.hidden = false; dica.style.left = `${Math.min(85, Math.max(15, x))}%`;
+      dica.innerHTML = `<span class="cor-a"><i></i>${rotX(i, PA)}: <b>${a[i] ?? '—'}</b></span><br><span class="cor-b"><i></i>${rotX(i, PB)}: <b>${b[i] ?? '—'}</b></span>`;
+    };
+    toque.addEventListener('pointermove', mostrar); toque.addEventListener('pointerdown', mostrar);
+    toque.addEventListener('pointerleave', () => { $('cc-linha').hidden = true; $('cc-dica').hidden = true; });
+  }
+
+  // Planilha: os indicadores, as secretarias e os bairros dos dois períodos (separador ";" para abrir no Excel em português).
+  $('cp-csv').addEventListener('click', () => {
+    const ra = GC.rotuloPeriodo(PA, AGORA), rb = GC.rotuloPeriodo(PB, AGORA);
+    const cel = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const linhas = [['Grupo', 'Item', `Período (${ra})`, `Comparação (${rb})`, 'Variação'],
+      ...R.linhas.map((l) => ['Indicador', l.rotulo, `${fmt(l.a)}${l.unidade}`, `${fmt(l.b)}${l.unidade}`, variacao(l)]),
+      ...R.areas.map((x) => ['Secretaria', x.nome, x.a, x.b, x.delta]),
+      ...R.bairros.map((x) => ['Bairro', x.nome, x.a, x.b, x.delta])];
+    const blob = new Blob([`﻿${linhas.map((l) => l.map(cel).join(';')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `comparacao-${ra}-x-${rb}.csv`.replace(/[\s/·]+/g, '-');
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  function desenharComparar() {
+    ({ pa: PA, pb: PB } = periodos());
+    R = GC.compararPeriodos(GC.data, PA, PB, AGORA, todas, noFiltro);
+    desenharPeriodos();
+    desenharResumoComp();
+    desenharVista();
+    $('tl-sub').textContent = `${GC.rotuloPeriodo(PA, AGORA)} comparado com ${GC.rotuloPeriodo(PB, AGORA)}`;
+  }
+
+  // ======================= Rotas: #/ (Início) e #/tempo[/tocar | /antes | /comparar] =======================
+  let telaAtual = null;
+  function rota() {
+    const partes = location.hash.replace(/^#\/?/, '').split('/');
+    const tela = partes[0] === 'tempo' ? 'tempo' : 'inicio';
+    const trocar = () => {
+      $('vista-inicio').hidden = tela !== 'inicio';
+      $('vista-tempo').hidden = tela !== 'tempo';
+      $('tr-inicio').setAttribute('aria-current', tela === 'inicio' ? 'page' : 'false');
+      const comparar = tela === 'tempo' && partes[1] === 'comparar';
+      $('modo-comp').hidden = !comparar; $('modo-acomp').hidden = comparar;
+      $('seg-escala').hidden = comparar; if (comparar) $('aovivo').hidden = true;
+      $('ir-acomp').setAttribute('aria-current', comparar ? 'false' : 'page'); $('ir-comp').setAttribute('aria-current', comparar ? 'page' : 'false');
+      if (comparar) { pararReplay(); fecharEdicao(false); desenharComparar(); }
+      else if (tela === 'tempo') {
+        pararReplay();
+        if (escala !== 'dia') { escala = 'dia'; document.querySelectorAll('[data-escala]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.escala === 'dia'))); }
+        inst = null; feedAntes = ''; cortina = false;
+        preparar(); desenharGrafico();
+        if (partes[1] === 'antes') { cortina = true; irPara(AGORA - 3 * HORA); } else atualizar();
+      } else { pararReplay(); desenharInicio(); }
+    };
+    const depois = () => {
+      if (tela === 'tempo') { $('tl-titulo').focus({ preventScroll: true }); if (partes[1] === 'tocar') tocar(); }
+      else if (telaAtual === 'tempo') $('abrir-tempo').focus({ preventScroll: true });
+      telaAtual = tela;
+    };
+    // O cartão cresce e vira o bloco da tela (e volta) pela transição de página do navegador; sem ela, troca direto.
+    if (telaAtual && telaAtual !== tela && document.startViewTransition && !reduzido()) {
+      document.startViewTransition(trocar).finished.then(depois);
+    } else { trocar(); depois(); }
+  }
+  window.addEventListener('hashchange', rota);
+
+  // ---- moldura da proposta ----
+  const verComo = (cel) => { $('moldura').classList.toggle('celular', cel); $('ver-cel').setAttribute('aria-pressed', String(cel)); $('ver-pc').setAttribute('aria-pressed', String(!cel)); };
+  $('ver-pc').addEventListener('click', () => verComo(false));
+  $('ver-cel').addEventListener('click', () => verComo(true));
+  $('ver-mov').addEventListener('click', () => { const on = document.body.classList.toggle('sem-movimento'); $('ver-mov').setAttribute('aria-pressed', String(on)); });
+
+  const d = new Date(AGORA);
+  $('ola').textContent = `${d.getHours() < 12 ? 'Bom dia' : d.getHours() < 18 ? 'Boa tarde' : 'Boa noite'}, Helena`;
+  $('ola-data').textContent = GC.rotuloDiaLongo(HOJE).replace(/^./, (c) => c.toUpperCase());
+  $('camada-inst').innerHTML = svgMapa();
+  $('camada-agora').innerHTML = svgMapa();
+  rota();
+})();
+</script>
+</body>
+</html>

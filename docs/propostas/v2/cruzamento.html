@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas v2 · Cruzamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+.grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+.c-12 { grid-column: span 12; } .c-7 { grid-column: span 7; } .c-5 { grid-column: span 5; } .c-8 { grid-column: span 8; } .c-4 { grid-column: span 4; }
+
+/* escolha dos indicadores */
+.par { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.slot { position: relative; }
+.slot-btn { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 10px 18px 10px 10px; border-radius: 24px; border: 1px solid var(--linha); background: #fff; cursor: pointer; text-align: left; box-shadow: var(--sombra-1);
+  transition: transform var(--t-micro) var(--e-mola), box-shadow var(--t-media), border-color var(--t-media); }
+.slot-btn:hover { transform: translateY(-2px); box-shadow: var(--sombra-2); }
+.slot-btn[aria-expanded="true"] { border-color: var(--tinta); }
+.slot-btn .letra { width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center; flex: none; }
+.slot.a .letra { background: var(--lavanda); color: #4b34c9; }
+.slot.b .letra { background: var(--ceu); color: #3653c9; }
+.slot-btn small { display: block; font-size: 11.5px; color: var(--suave); }
+.slot-btn b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
+.slot-btn .unid { font-family: var(--f-mono); font-size: 10.5px; color: var(--suave); }
+.slot-btn > .ic { margin-left: auto; color: var(--suave); }
+.vezes { width: 52px; height: 52px; border-radius: 50%; background: var(--tinta); color: #fff; border: 0; display: grid; place-items: center; cursor: pointer; transition: transform .6s var(--e-mola); box-shadow: 0 8px 20px -8px rgba(20,22,28,.5); }
+.vezes.gira { transform: rotate(180deg); }
+.lista-ind { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; right: 0; max-height: 380px; overflow: auto; background: #fff; border-radius: 22px; box-shadow: var(--sombra-3); padding: 8px;
+  opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity var(--t-micro), transform var(--t-media) var(--e-sai); }
+.lista-ind.aberto { opacity: 1; transform: none; pointer-events: auto; }
+.lista-ind .busca { margin: 4px 4px 8px; min-width: 0; height: 40px; }
+.lista-ind .g { font-size: 11px; font-weight: 600; color: var(--suave); padding: 10px 10px 4px; }
+.lista-ind button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; border: 0; background: none; cursor: pointer; text-align: left; font-size: 13.5px; }
+.lista-ind button:hover, .lista-ind button[aria-selected="true"] { background: var(--tela); }
+.lista-ind button .q { width: 30px; height: 30px; border-radius: 50%; background: var(--tela); display: grid; place-items: center; flex: none; }
+.lista-ind button small { margin-left: auto; font-family: var(--f-mono); font-size: 10.5px; color: var(--suave); }
+.sugestoes { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.sugestoes .mono { margin-right: 4px; }
+.sugestoes .chip .ic { color: var(--maia); }
+
+/* dispersão */
+.disp { position: relative; height: 440px; }
+.disp svg { width: 100%; height: 100%; overflow: visible; }
+.q-fundo { transition: opacity .4s; }
+.q-rot { font: 600 11px var(--f-ui); }
+.eixo { font: 400 10px var(--f-mono); fill: #a3a7b3; }
+.eixo-t { font: 600 11.5px var(--f-ui); fill: var(--tinta-2); }
+.ponto { cursor: pointer; transition: transform .9s var(--e-mola), opacity .3s; }
+.ponto circle.p { stroke: #fff; stroke-width: 2.5; transition: r .3s var(--e-mola), fill .5s; }
+.ponto circle.alvo { fill: transparent; }
+.ponto.sel circle.p { stroke: var(--tinta); stroke-width: 3; }
+.ponto .anel { fill: none; stroke-width: 2; opacity: 0; }
+.ponto.sel .anel { animation: anelP 2s ease-out infinite; }
+@keyframes anelP { 0% { r: 8; opacity: .8; } 100% { r: 26; opacity: 0; } }
+.esmaecido .ponto:not(.foco) { opacity: .25; }
+.grupos-leg { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.grupos-leg button { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 6px; border-radius: 999px; border: 1px solid var(--linha); background: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: transform var(--t-micro) var(--e-mola), border-color var(--t-micro); }
+.grupos-leg button:hover { border-color: #d0d3dc; }
+.grupos-leg button[aria-pressed="true"] { border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta); }
+.grupos-leg .n { min-width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; font-size: 12px; padding: 0 6px; }
+
+/* mapa por grupo */
+.mapa-g { position: relative; height: 360px; border-radius: var(--r-m); background: var(--tela); overflow: hidden; }
+.mapa-g svg { width: 100%; height: 100%; }
+.mapa-g path { stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; cursor: pointer; transition: fill .6s var(--e-sai), opacity .3s, transform .3s var(--e-sai); transform-box: fill-box; transform-origin: center; }
+.mapa-g path.foco { stroke: var(--tinta); stroke-width: 3; }
+.mapa-g .esm { opacity: .3; }
+.mapa-g .nome { font: 600 9px var(--f-ui); fill: var(--tinta); text-anchor: middle; pointer-events: none; }
+
+/* relação */
+.relacao { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 22px; align-items: center; }
+.rel-grande { font-size: clamp(30px, 3vw, 44px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.05; }
+.rel-grande span { color: var(--maia); }
+.medidor-rel { margin-top: 14px; }
+.medidor-rel .segs { display: grid; grid-template-columns: repeat(21, 1fr); gap: 4px; height: 44px; align-items: end; }
+.medidor-rel .segs i { border-radius: 6px; background: var(--nevoa); height: 60%; transition: background .4s, height .5s var(--e-mola); }
+.medidor-rel .segs i.meio { height: 100%; background: #d5d8e0; }
+.medidor-rel .segs i.on { background: var(--maia); }
+.medidor-rel .segs i.ponta { height: 100%; }
+.medidor-rel .esc { display: flex; justify-content: space-between; margin-top: 6px; }
+.cuidado { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; background: var(--tela); font-size: 13px; color: var(--tinta-2); margin-top: 14px; }
+
+/* por onde começar e ficha */
+.comecar { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.comecar li button { width: 100%; display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 10px; border-radius: 16px; border: 0; background: none; text-align: left; cursor: pointer; transition: background var(--t-micro); }
+.comecar li button:hover { background: var(--tela); }
+.comecar .pos { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 500 11px var(--f-mono); }
+.comecar b { font-size: 13.5px; font-weight: 600; display: block; }
+.duas { display: grid; gap: 4px; margin-top: 6px; }
+.duas span { display: flex; align-items: center; gap: 6px; font: 400 10.5px var(--f-mono); color: var(--suave); }
+.duas i { display: block; height: 5px; border-radius: 999px; transition: width .7s var(--e-sai); }
+.ficha { display: none; }
+.ficha.vis { display: block; animation: entraF .45s var(--e-sai); }
+@keyframes entraF { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.ficha-num { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.ficha-num div { border-radius: 18px; padding: 14px; }
+.ficha-num .num { font-size: 30px; font-weight: 500; line-height: 1; }
+.ficha-num small { display: block; font-size: 11.5px; color: rgba(20,22,28,.6); margin-top: 6px; }
+
+/* evolução */
+.evo { position: relative; height: 230px; }
+.evo svg { width: 100%; height: 100%; overflow: visible; }
+
+@media (max-width: 1180px) { .c-7, .c-5, .c-8, .c-4 { grid-column: span 12; } .relacao { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .par { grid-template-columns: 1fr; } .vezes { justify-self: center; } .disp { height: 360px; } }
+</style>
+</head>
+<body>
+<section id="tela" hidden>
+  <header class="topo">
+    <div><h1>Cruzamento de dados</h1><div class="sub">Onde dois problemas aparecem juntos, bairro a bairro</div></div>
+    <div class="topo-dir"><button class="btn btn-leve p" type="button">Baixar planilha</button><button class="btn btn-tinta p" type="button" style="padding-right:6px">Levar ao mapa <span class="seta" style="width:28px;height:28px"><svg class="ic xs" aria-hidden="true"><use href="#i-seta"/></svg></span></button></div>
+  </header>
+
+  <div class="grade">
+    <div class="c-12 entra" style="--i:0">
+      <div class="par">
+        <div class="slot a"><button class="slot-btn" type="button" id="slot-a" aria-haspopup="listbox" aria-expanded="false"><span class="letra" id="ic-a"></span><div><small>Indicador A</small><b id="nome-a"></b><span class="unid" id="unid-a"></span></div><svg class="ic s" aria-hidden="true"><use href="#i-baixo"/></svg></button><div class="lista-ind" id="lista-a" role="listbox" aria-label="Indicador A"></div></div>
+        <button class="vezes" type="button" id="vezes" aria-label="Trocar os eixos"><svg class="ic" aria-hidden="true"><use href="#i-troca"/></svg></button>
+        <div class="slot b"><button class="slot-btn" type="button" id="slot-b" aria-haspopup="listbox" aria-expanded="false"><span class="letra" id="ic-b"></span><div><small>Indicador B</small><b id="nome-b"></b><span class="unid" id="unid-b"></span></div><svg class="ic s" aria-hidden="true"><use href="#i-baixo"/></svg></button><div class="lista-ind" id="lista-b" role="listbox" aria-label="Indicador B"></div></div>
+      </div>
+      <div class="sugestoes"><span class="mono">A Maia sugere</span>
+        <button class="chip" type="button" data-par="lixo,dengue"><svg class="ic xs" aria-hidden="true"><use href="#i-maia"/></svg>Lixo × dengue</button>
+        <button class="chip" type="button" data-par="risco,alagamentos"><svg class="ic xs" aria-hidden="true"><use href="#i-maia"/></svg>Área de risco × alagamento</button>
+        <button class="chip" type="button" data-par="vulnerabilidade,faltas"><svg class="ic xs" aria-hidden="true"><use href="#i-maia"/></svg>Vulnerabilidade × faltas em consulta</button>
+        <button class="chip" type="button" data-par="abertas,satisfacao"><svg class="ic xs" aria-hidden="true"><use href="#i-maia"/></svg>Abertas × satisfação</button>
+      </div>
+    </div>
+
+    <div class="cartao c-12 entra" style="--i:1">
+      <div class="relacao">
+        <div>
+          <div class="etq" style="margin-bottom:10px">Relação entre os dois</div>
+          <div class="rel-grande" id="rel-frase"></div>
+          <div class="medidor-rel"><div class="segs" id="segs"></div><div class="esc mono"><span>−1 · um sobe, outro desce</span><span>0 · sem relação</span><span>+1 · sobem juntos</span></div></div>
+        </div>
+        <div>
+          <div class="balao-maia"><span class="maia-orbe"><svg class="ic s" aria-hidden="true"><use href="#i-maia"/></svg></span><div><p id="maia-txt"></p>
+            <div class="acoes"><button class="btn btn-maia" type="button" id="acao-1">Passar demanda aos bairros</button><button class="btn btn-leve p" type="button" style="height:36px">Transformar em alerta</button></div></div></div>
+          <div class="cuidado"><svg class="ic s" aria-hidden="true"><use href="#i-alerta"/></svg><span>Andar junto não quer dizer que um causa o outro. Use para escolher onde olhar primeiro.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cartao c-7 entra" style="--i:2">
+      <div class="cartao-topo"><h2>Cada bairro, os dois números</h2><span class="sub">a linha tracejada é a mediana</span></div>
+      <div class="disp" id="disp"></div>
+      <div class="grupos-leg" id="grupos-leg"></div>
+    </div>
+
+    <div class="c-5 entra" style="--i:3; display:grid; gap:18px; align-content:start">
+      <div class="cartao">
+        <div class="cartao-topo"><h2>No mapa</h2><span class="sub">os bairros pelos grupos</span></div>
+        <div class="mapa-g"><svg id="mapa" viewBox="0 0 420 320" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bairros pelos grupos do cruzamento"></svg></div>
+      </div>
+      <div class="cartao">
+        <div id="comecar-box">
+          <div class="cartao-topo"><h2>Por onde começar</h2><span class="sub">os mais altos nos dois</span></div>
+          <ol class="comecar" id="comecar"></ol>
+        </div>
+        <div class="ficha" id="ficha"></div>
+      </div>
+    </div>
+
+    <div class="cartao c-12 entra" style="--i:4">
+      <div class="cartao-topo"><h2>Ao longo do ano</h2><span class="sub">os dois em índice (média do ano = 100), cidade inteira</span><div class="dir"><span class="mono" id="evo-leg"></span></div></div>
+      <div class="evo" id="evo"><svg id="evo-svg" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    </div>
+  </div>
+</section>
+
+<script src="base.js"></script>
+<script>
+(() => {
+  'use strict';
+  V2.casca({ ativa: 'cruzamento' });
+  const { $, $$, el, ic, esc, fmt } = V2;
+  const cid = V2.cidade({ W: 420, H: 320, semente: 7 });
+
+  /* ---------- indicadores (fictícios, com relações de propósito) ---------- */
+  let s = 31; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  const fat = {};
+  cid.bairros.forEach((b) => { const borda = Math.hypot(b.r - 2, b.c - 3) / 3.6; fat[b.id] = { pobreza: Math.min(1, borda * .8 + r() * .4), baixada: (b.r >= 3 ? .7 : .2) + r() * .3, lixo: r() * .6 + (b.r >= 3 ? .3 : 0), centro: 1 - borda }; });
+  const IND = [
+    { id: 'abertas', g: 'Contexto', nome: 'Ocorrências abertas agora', curto: 'abertas', unid: 'por mil hab.', ic: 'alerta', ruim: 'alto', f: (x) => 2 + x.baixada * 3 + x.lixo * 2 + x.pobreza * 2 },
+    { id: 'satisfacao', g: 'Contexto', nome: 'Satisfação dos moradores', curto: 'satisfação', unid: '%', ic: 'estrela', ruim: 'baixo', f: (x) => 88 - x.baixada * 14 - x.lixo * 10 - x.pobreza * 6 },
+    { id: 'vulnerabilidade', g: 'Contexto', nome: 'Vulnerabilidade social', curto: 'vulnerabilidade', unid: 'índice 0 a 100', ic: 'pessoa', ruim: 'alto', f: (x) => 20 + x.pobreza * 70 },
+    { id: 'dengue', g: 'Saúde', nome: 'Casos de dengue em 30 dias', curto: 'dengue', unid: 'por mil hab.', ic: 'virus', ruim: 'alto', f: (x) => .5 + x.lixo * 4 + x.baixada * 1.2 },
+    { id: 'faltas', g: 'Saúde', nome: 'Faltas em consultas', curto: 'faltas', unid: '%', ic: 'leito', ruim: 'alto', f: (x) => 8 + x.pobreza * 22 },
+    { id: 'ubs', g: 'Saúde', nome: 'Lotação das UBS', curto: 'lotação das UBS', unid: '%', ic: 'leito', ruim: 'alto', f: (x) => 55 + x.centro * 30 + x.pobreza * 10 },
+    { id: 'risco', g: 'Defesa Civil', nome: 'Famílias em área de risco', curto: 'famílias em risco', unid: 'por mil hab.', ic: 'chuva', ruim: 'alto', f: (x) => x.baixada * 18 + x.pobreza * 4 },
+    { id: 'alagamentos', g: 'Defesa Civil', nome: 'Alagamentos em 30 dias', curto: 'alagamentos', unid: 'ocorrências', ic: 'chuva', ruim: 'alto', f: (x) => x.baixada * 9 + x.lixo * 2 },
+    { id: 'lixo', g: 'Limpeza Urbana', nome: 'Lixo acumulado em 30 dias', curto: 'lixo acumulado', unid: 'por mil hab.', ic: 'caminhao', ruim: 'alto', f: (x) => 1 + x.lixo * 9 },
+    { id: 'coleta', g: 'Limpeza Urbana', nome: 'Coleta no prazo', curto: 'coleta no prazo', unid: '%', ic: 'caminhao', ruim: 'baixo', f: (x) => 99 - x.lixo * 18 },
+    { id: 'bos', g: 'Segurança', nome: 'B.O.s em 30 dias', curto: 'B.O.s', unid: 'por mil hab.', ic: 'escudo', ruim: 'alto', f: (x) => 2 + x.centro * 4 + x.pobreza * 3 },
+    { id: 'frequencia', g: 'Educação', nome: 'Frequência escolar', curto: 'frequência', unid: '%', ic: 'escola', ruim: 'baixo', f: (x) => 97 - x.pobreza * 12 },
+  ];
+  const valores = {};
+  IND.forEach((d) => { valores[d.id] = {}; cid.bairros.forEach((b) => { valores[d.id][b.id] = d.f(fat[b.id]) * (1 + (r() - .5) * .25); }); });
+  const porId = (id) => IND.find((d) => d.id === id);
+  const est = { a: 'lixo', b: 'dengue', sel: null, grupo: null };
+
+  /* ---------- contas ---------- */
+  const mediana = (l) => { const o = [...l].sort((x, y) => x - y), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
+  const postos = (l) => { const o = l.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]), p = []; o.forEach(([, i], k) => { p[i] = k + 1; }); return p; };
+  function spearman(xa, xb) { const pa = postos(xa), pb = postos(xb), n = xa.length, d2 = pa.reduce((s2, p, i) => s2 + (p - pb[i]) ** 2, 0); return 1 - 6 * d2 / (n * (n * n - 1)); }
+  function calcular() {
+    const A = porId(est.a), B = porId(est.b);
+    const pts = cid.bairros.map((b) => ({ b, a: valores[A.id][b.id], v: valores[B.id][b.id] }));
+    const ma = mediana(pts.map((p) => p.a)), mb = mediana(pts.map((p) => p.v));
+    const ruimA = (p) => A.ruim === 'alto' ? p.a > ma : p.a < ma, ruimB = (p) => B.ruim === 'alto' ? p.v > mb : p.v < mb;
+    pts.forEach((p) => { p.g = ruimA(p) && ruimB(p) ? 'ambos' : ruimA(p) ? 'soA' : ruimB(p) ? 'soB' : 'nenhum'; });
+    const rho = spearman(pts.map((p) => p.a), pts.map((p) => p.v));
+    // distância normalizada para "por onde começar"
+    const sa = Math.max(...pts.map((p) => Math.abs(p.a - ma))) || 1, sb = Math.max(...pts.map((p) => Math.abs(p.v - mb))) || 1;
+    pts.forEach((p) => { p.dist = (A.ruim === 'alto' ? p.a - ma : ma - p.a) / sa + (B.ruim === 'alto' ? p.v - mb : mb - p.v) / sb; });
+    return { A, B, pts, ma, mb, rho };
+  }
+  const G = {
+    ambos: { nome: 'Piores nos dois', fundo: 'var(--q-ambos)', cor: 'var(--q-ambos-f)', hex: '#fbd3c4' },
+    soA: { nome: 'Só no A', fundo: 'var(--q-soA)', cor: 'var(--q-soA-f)', hex: '#e1dafd' },
+    soB: { nome: 'Só no B', fundo: 'var(--q-soB)', cor: 'var(--q-soB-f)', hex: '#d2e2ff' },
+    nenhum: { nome: 'Bem nos dois', fundo: 'var(--q-nenhum)', cor: 'var(--q-nenhum-f)', hex: '#d7f3ea' },
+  };
+
+  /* ---------- dispersão ---------- */
+  const disp = $('#disp');
+  const dica = V2.dica(disp);
+  let svgD, pontos = {}, quads = {}, eixos;
+  let W = 640, H = 440; const ML = 54, MR = 18, MT = 18, MB = 46;
+  function montarDisp() {
+    svgD = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': 'Dispersão dos bairros' });
+    disp.prepend(svgD);
+    ['ambos', 'soA', 'soB', 'nenhum'].forEach((k) => { const q = el('rect', { class: 'q-fundo', rx: 18, fill: G[k].hex, opacity: .55 }); svgD.appendChild(q); quads[k] = q; });
+    eixos = el('g'); svgD.appendChild(eixos);
+    const gp = el('g'); svgD.appendChild(gp);
+    cid.bairros.forEach((b) => {
+      const g = el('g', { class: 'ponto', tabindex: 0, role: 'button', 'data-b': b.id });
+      g.append(el('circle', { class: 'anel', r: 8 }), el('circle', { class: 'alvo', r: 16 }), el('circle', { class: 'p', r: 8 }));
+      g.addEventListener('pointerenter', () => focar(b.id, true)); g.addEventListener('pointerleave', () => focar(null, true));
+      g.addEventListener('focus', () => focar(b.id, true)); g.addEventListener('blur', () => focar(null, true));
+      g.addEventListener('click', () => selecionar(b.id)); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selecionar(b.id); } });
+      gp.appendChild(g); pontos[b.id] = g;
+    });
+  }
+  const escala = (l, a, b, inv) => { const mn = Math.min(...l), mx = Math.max(...l), pad = (mx - mn) * .08 || 1; return (v) => inv ? b - (v - mn + pad) / (mx - mn + pad * 2) * (b - a) : a + (v - mn + pad) / (mx - mn + pad * 2) * (b - a); };
+  let atual;
+  function desenharDisp() {
+    const caixaD = disp.getBoundingClientRect(); if (caixaD.width > 0) { W = Math.round(caixaD.width); H = Math.round(caixaD.height); svgD.setAttribute('viewBox', `0 0 ${W} ${H}`); }
+    const res = atual, la = res.pts.map((p) => p.a), lb = res.pts.map((p) => p.v);
+    const fx = escala(la, ML, W - MR), fy = escala(lb, MT, H - MB, true);
+    const mx = fx(res.ma), my = fy(res.mb);
+    // quadrantes: o lado "ruim" de cada eixo
+    const direitaRuimA = res.A.ruim === 'alto', cimaRuimB = res.B.ruim === 'alto';
+    const xs = { ruim: direitaRuimA ? [mx, W - MR] : [ML, mx], bom: direitaRuimA ? [ML, mx] : [mx, W - MR] };
+    const ys = { ruim: cimaRuimB ? [MT, my] : [my, H - MB], bom: cimaRuimB ? [my, H - MB] : [MT, my] };
+    const pos = { ambos: [xs.ruim, ys.ruim], soA: [xs.ruim, ys.bom], soB: [xs.bom, ys.ruim], nenhum: [xs.bom, ys.bom] };
+    Object.entries(pos).forEach(([k, [x, y]]) => { const q = quads[k]; q.setAttribute('x', x[0] + 3); q.setAttribute('y', y[0] + 3); q.setAttribute('width', Math.max(0, x[1] - x[0] - 6)); q.setAttribute('height', Math.max(0, y[1] - y[0] - 6)); q.setAttribute('opacity', !est.grupo || est.grupo === k ? .55 : .18); });
+    const tk = (l) => { const mn = Math.min(...l), mx2 = Math.max(...l); return [0, .25, .5, .75, 1].map((k) => mn + (mx2 - mn) * k); };
+    const f1 = (v) => fmt(v, v < 10 ? 1 : 0);
+    eixos.innerHTML = tk(la).map((v) => `<text class="eixo" x="${fx(v)}" y="${H - MB + 16}" text-anchor="middle">${f1(v)}</text>`).join('') + tk(lb).map((v) => `<text class="eixo" x="${ML - 8}" y="${fy(v) + 4}" text-anchor="end">${f1(v)}</text>`).join('')
+      + `<line x1="${mx}" x2="${mx}" y1="${MT}" y2="${H - MB}" stroke="#14161c" stroke-dasharray="4 4" opacity=".35"/><line x1="${ML}" x2="${W - MR}" y1="${my}" y2="${my}" stroke="#14161c" stroke-dasharray="4 4" opacity=".35"/>`
+      + `<text class="eixo-t" x="${(ML + W - MR) / 2}" y="${H - 8}" text-anchor="middle">→ ${esc(res.A.nome)} (${esc(res.A.unid)})</text>`
+      + `<text class="eixo-t" transform="translate(14 ${(MT + H - MB) / 2}) rotate(-90)" text-anchor="middle">→ ${esc(res.B.nome)} (${esc(res.B.unid)})</text>`
+      + Object.entries(pos).map(([k, [x, y]]) => `<text class="q-rot" x="${(x[0] + x[1]) / 2}" y="${y[0] + 22}" text-anchor="middle" fill="${k === 'ambos' ? '#9b2c1a' : k === 'nenhum' ? '#0d4a39' : '#3b3f4a'}" opacity=".8">${G[k].nome}</text>`).join('');
+    res.pts.forEach((p, i) => {
+      const g = pontos[p.b.id], x = fx(p.a), y = fy(p.v);
+      g.style.transitionDelay = V2.reduz ? '0ms' : (i * 18) + 'ms';
+      g.style.transform = `translate(${x}px, ${y}px)`;
+      g.querySelector('.p').setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue(`--q-${p.g}-f`).trim());
+      g.querySelector('.anel').setAttribute('stroke', getComputedStyle(document.documentElement).getPropertyValue(`--q-${p.g}-f`).trim());
+      g.classList.toggle('sel', est.sel === p.b.id);
+      g.style.opacity = !est.grupo || est.grupo === p.g ? 1 : .2;
+      p.x = x; p.y = y;
+      g.setAttribute('aria-label', `${p.b.nome}: ${res.A.curto} ${f1(p.a)}, ${res.B.curto} ${f1(p.v)}`);
+    });
+  }
+  function focar(id, deDisp) {
+    $$('.ponto').forEach((g) => g.classList.toggle('foco', g.dataset.b === id));
+    svgD.classList.toggle('esmaecido', !!id);
+    Object.entries(mapaP).forEach(([bid, p]) => { p.classList.toggle('foco', bid === id); p.classList.toggle('esm', !!id && bid !== id); });
+    if (id) {
+      const p = atual.pts.find((x) => x.b.id === id), rr = disp.getBoundingClientRect(), sx = rr.width / W, sy = rr.height / H;
+      dica.mostrar(`<b>${esc(p.b.nome)}</b><span class="mono">${esc(atual.A.curto)} ${fmt(p.a, 1)} · ${esc(atual.B.curto)} ${fmt(p.v, 1)}</span>`, p.x * sx, p.y * sy - 8);
+    } else dica.esconder();
+  }
+
+  /* ---------- mapa ---------- */
+  const mapaP = {};
+  cid.bairros.forEach((b) => { const p = el('path', { d: b.d, 'data-b': b.id }); p.addEventListener('pointerenter', () => focar(b.id)); p.addEventListener('pointerleave', () => focar(null)); p.addEventListener('click', () => selecionar(b.id)); $('#mapa').appendChild(p); mapaP[b.id] = p; });
+  const rotSel = el('text', { class: 'nome' }); $('#mapa').appendChild(rotSel);
+  function pintarMapa() {
+    atual.pts.forEach((p, i) => setTimeout(() => { mapaP[p.b.id].setAttribute('fill', G[p.g].hex); mapaP[p.b.id].style.opacity = !est.grupo || est.grupo === p.g ? 1 : .3; }, V2.reduz ? 0 : i * 22));
+    const s2 = est.sel && cid.porId(est.sel); rotSel.textContent = s2 ? s2.nome : ''; if (s2) { rotSel.setAttribute('x', s2.cx); rotSel.setAttribute('y', s2.cy + 3); }
+  }
+
+  /* ---------- grupos (legenda que filtra) ---------- */
+  function legenda() {
+    const n = (k) => atual.pts.filter((p) => p.g === k).length;
+    $('#grupos-leg').innerHTML = ['ambos', 'soA', 'soB', 'nenhum'].map((k) => `<button type="button" data-g="${k}" aria-pressed="${est.grupo === k}"><span class="n" style="background:${G[k].hex}">${n(k)}</span>${G[k].nome}</button>`).join('');
+  }
+  $('#grupos-leg').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; est.grupo = est.grupo === b.dataset.g ? null : b.dataset.g; desenharDisp(); pintarMapa(); legenda(); });
+
+  /* ---------- relação ---------- */
+  function relacao() {
+    const rho = atual.rho, a = Math.abs(rho);
+    const forca = a >= .7 ? 'forte' : a >= .4 ? 'moderada' : a >= .2 ? 'fraca' : 'quase nenhuma';
+    const sentido = rho > 0 ? 'sobem juntos' : 'um sobe, o outro desce';
+    $('#rel-frase').innerHTML = a < .2 ? `Os dois <span>não andam juntos</span>.` : `Relação <span>${forca}</span>: ${sentido}.`;
+    const segs = $('#segs'); if (!segs.children.length) segs.innerHTML = Array.from({ length: 21 }, (_, i) => `<i class="${i === 10 ? 'meio' : ''}"></i>`).join('');
+    const alvo = Math.round((rho + 1) / 2 * 20);
+    [...segs.children].forEach((sg, i) => { const on = rho >= 0 ? i >= 10 && i <= alvo : i <= 10 && i >= alvo; setTimeout(() => { sg.classList.toggle('on', on && i !== 10); sg.classList.toggle('ponta', i === alvo); sg.style.height = on ? (40 + Math.abs(i - 10) * 6) + '%' : ''; }, V2.reduz ? 0 : Math.abs(i - 10) * 40); });
+    const amb = atual.pts.filter((p) => p.g === 'ambos').sort((x, y) => y.dist - x.dist);
+    $('#maia-txt').innerHTML = a < .2
+      ? `Entre <b>${esc(atual.A.curto)}</b> e <b>${esc(atual.B.curto)}</b> não aparece um padrão pela cidade. Vale olhar outro par.`
+      : `Onde tem mais <b>${esc(atual.A.curto)}</b>, ${rho > 0 ? 'tem mais' : 'tem menos'} <b>${esc(atual.B.curto)}</b> (ρ = ${fmt(rho, 2)}). <b>${amb.length} bairros</b> estão piores nos dois, a começar por ${amb.slice(0, 2).map((p) => `<b>${esc(p.b.nome)}</b>`).join(' e ')}.`;
+    $('#acao-1').textContent = `Passar demanda aos ${amb.length} bairros`;
+  }
+
+  /* ---------- por onde começar e ficha ---------- */
+  function comecar() {
+    const top = atual.pts.slice().sort((x, y) => y.dist - x.dist).slice(0, 5);
+    const ma = Math.max(...atual.pts.map((p) => p.a)), mb = Math.max(...atual.pts.map((p) => p.v));
+    $('#comecar').innerHTML = top.map((p, i) => `<li><button type="button" data-b="${p.b.id}"><span class="pos" style="background:${G[p.g].hex}">${i + 1}</span><div><b>${esc(p.b.nome)}</b><div class="duas">
+      <span><i style="width:${p.a / ma * 120}px;background:var(--q-soA-f)"></i>${fmt(p.a, 1)}</span><span><i style="width:${p.v / mb * 120}px;background:var(--q-soB-f)"></i>${fmt(p.v, 1)}</span></div></div>${ic('direita', 's')}</button></li>`).join('');
+  }
+  $('#comecar').addEventListener('click', (e) => { const b = e.target.closest('[data-b]'); if (b) selecionar(b.dataset.b); });
+  $('#comecar').addEventListener('pointerover', (e) => { const b = e.target.closest('[data-b]'); focar(b ? b.dataset.b : null); });
+  $('#comecar').addEventListener('pointerleave', () => focar(null));
+  function selecionar(id) {
+    est.sel = est.sel === id ? null : id;
+    desenharDisp(); pintarMapa();
+    const f = $('#ficha'), box = $('#comecar-box');
+    if (!est.sel) { f.classList.remove('vis'); box.hidden = false; return; }
+    const p = atual.pts.find((x) => x.b.id === id);
+    box.hidden = true; f.classList.add('vis');
+    f.innerHTML = `<div class="cartao-topo"><h2>${esc(p.b.nome)}</h2><span class="tend ${p.g === 'nenhum' ? '' : p.g === 'ambos' ? 'ruim' : 'neutro'}">${G[p.g].nome}</span><div class="dir"><button class="btn-circ p" type="button" id="fechar-f" aria-label="Fechar a ficha">${ic('x', 's')}</button></div></div>
+      <div class="ficha-num"><div style="background:var(--lavanda)"><span class="num" data-n="a">0</span><small>${esc(atual.A.curto)} · mediana ${fmt(atual.ma, 1)}</small></div><div style="background:var(--ceu)"><span class="num" data-n="b">0</span><small>${esc(atual.B.curto)} · mediana ${fmt(atual.mb, 1)}</small></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-tinta p" type="button" style="padding-right:6px">Destacar no mapa<span class="seta" style="width:28px;height:28px">${ic('seta', 'xs')}</span></button><button class="btn btn-leve p" type="button">Relatório do bairro</button></div>`;
+    V2.contar($('[data-n="a"]', f), p.a, { dec: 1, ms: 600 }); V2.contar($('[data-n="b"]', f), p.v, { dec: 1, ms: 600 });
+    $('#fechar-f').onclick = () => selecionar(id);
+  }
+
+  /* ---------- evolução ---------- */
+  function evolucao() {
+    const svg = $('#evo-svg'), rr = $('#evo').getBoundingClientRect(), Wv = Math.max(300, rr.width), Hv = Math.max(180, rr.height);
+    svg.setAttribute('viewBox', `0 0 ${Wv} ${Hv}`);
+    const M = ['dez', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov'];
+    const serie = (d, ph) => M.map((_, i) => 100 + Math.sin(i * .55 + ph) * 22 * (d.ruim === 'alto' ? 1 : -.6) + (i > 8 ? 12 : 0));
+    const sa = serie(atual.A, 0), sb = serie(atual.B, atual.rho > 0 ? .35 : 2.6);
+    const mn = Math.min(...sa, ...sb) - 8, mx = Math.max(...sa, ...sb) + 8;
+    const x = (i) => 40 + i / 11 * (Wv - 56), y = (v) => Hv - 24 - (v - mn) / (mx - mn) * (Hv - 40);
+    const lin = (S) => 'M' + S.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L');
+    svg.innerHTML = [mn + 8, 100, mx - 8].map((v) => `<line x1="40" x2="${Wv - 16}" y1="${y(v)}" y2="${y(v)}" stroke="#e7e8ee"/><text x="34" y="${y(v) + 4}" text-anchor="end" font-family="JetBrains Mono" font-size="10" fill="#a3a7b3">${Math.round(v)}</text>`).join('')
+      + M.map((m, i) => `<text x="${x(i)}" y="${Hv - 4}" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#a3a7b3">${m}</text>`).join('')
+      + `<path class="l" d="${lin(sa)}" fill="none" stroke="#7050f5" stroke-width="3" stroke-linecap="round"/><path class="l" d="${lin(sb)}" fill="none" stroke="#4a68e8" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 0"/>`
+      + sa.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="#fff" stroke="#7050f5" stroke-width="2"/>`).join('') + sb.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="#fff" stroke="#4a68e8" stroke-width="2"/>`).join('');
+    if (!V2.reduz) $$('.l', svg).forEach((p) => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.getBoundingClientRect(); p.style.transition = 'stroke-dashoffset 1.4s cubic-bezier(.16,1,.3,1)'; p.style.strokeDashoffset = 0; });
+    $('#evo-leg').innerHTML = `<span style="color:#7050f5">●</span> ${esc(atual.A.curto)} &nbsp; <span style="color:#4a68e8">●</span> ${esc(atual.B.curto)}`;
+  }
+
+  /* ---------- escolha dos indicadores ---------- */
+  function cabecalhos() {
+    ['a', 'b'].forEach((q) => { const d = porId(est[q]); $('#nome-' + q).textContent = d.nome; $('#unid-' + q).textContent = `${d.unid} · ${d.g}`; $('#ic-' + q).innerHTML = ic(d.ic); });
+  }
+  function listar(q, filtro = '') {
+    const box = $('#lista-' + q), outro = est[q === 'a' ? 'b' : 'a'];
+    let g0 = '';
+    const norm = (t) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+    const itens = IND.filter((d) => d.id !== outro && (!filtro || norm(d.nome).includes(norm(filtro))));
+    box.querySelector('.itens').innerHTML = itens.map((d) => { const cab = d.g !== g0 ? `<div class="g">${d.g}</div>` : ''; g0 = d.g; return `${cab}<button type="button" role="option" data-ind="${d.id}" aria-selected="${est[q] === d.id}"><span class="q">${ic(d.ic, 'xs')}</span>${esc(d.nome)}<small>${esc(d.unid)}</small></button>`; }).join('') || '<div class="g">Nenhum indicador com esse nome.</div>';
+  }
+  ['a', 'b'].forEach((q) => {
+    const box = $('#lista-' + q), bt = $('#slot-' + q);
+    box.innerHTML = `<label class="busca"><svg class="ic s" aria-hidden="true"><use href="#i-busca"/></svg><input type="search" placeholder="Buscar indicador" aria-label="Buscar indicador"></label><div class="itens"></div>`;
+    $('input', box).addEventListener('input', (e) => listar(q, e.target.value));
+    bt.addEventListener('click', (e) => { e.stopPropagation(); const ab = !box.classList.contains('aberto'); fechar(); if (ab) { listar(q); box.classList.add('aberto'); bt.setAttribute('aria-expanded', 'true'); setTimeout(() => $('input', box).focus(), 50); } });
+    box.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-ind]'); if (!b) return; est[q] = b.dataset.ind; fechar(); est.sel = null; tudo(); });
+  });
+  const fechar = () => { $$('.lista-ind').forEach((b) => b.classList.remove('aberto')); $$('.slot-btn').forEach((b) => b.setAttribute('aria-expanded', 'false')); };
+  document.addEventListener('click', fechar); addEventListener('keydown', (e) => { if (e.key === 'Escape') fechar(); });
+  $('#vezes').addEventListener('click', (e) => { e.currentTarget.classList.toggle('gira'); [est.a, est.b] = [est.b, est.a]; tudo(); });
+  $$('.sugestoes [data-par]').forEach((c) => c.addEventListener('click', () => { [est.a, est.b] = c.dataset.par.split(','); est.sel = null; est.grupo = null; tudo(); }));
+
+  function tudo() {
+    atual = calcular();
+    cabecalhos(); desenharDisp(); pintarMapa(); legenda(); relacao(); comecar(); evolucao();
+    if (est.sel) selecionar(est.sel); else { $('#ficha').classList.remove('vis'); $('#comecar-box').hidden = false; }
+  }
+  montarDisp();
+  // primeiro quadro: pontos nascem no centro e se espalham
+  cid.bairros.forEach((b) => { pontos[b.id].style.transform = `translate(${W / 2}px, ${H / 2}px)`; });
+  requestAnimationFrame(() => setTimeout(tudo, V2.reduz ? 0 : 450));
+  new ResizeObserver(() => atual && evolucao()).observe($('#evo'));
+  new ResizeObserver(() => atual && desenharDisp()).observe(disp);
+})();
+</script>
+</body>
+</html>

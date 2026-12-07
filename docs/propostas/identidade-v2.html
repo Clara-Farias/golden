@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="pt-BR" data-clima="tranquila">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas v2 · identidade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   Atlas v2 · tokens
+   ===================================================================== */
+@property --palco-a { syntax: '<color>'; inherits: true; initial-value: #d8f1e9; }
+@property --palco-b { syntax: '<color>'; inherits: true; initial-value: #dfe7fb; }
+@property --clima { syntax: '<color>'; inherits: true; initial-value: #2fbf94; }
+@property --clima-suave { syntax: '<color>'; inherits: true; initial-value: #d7f3ea; }
+
+:root {
+  /* base */
+  --tinta: #14161c;          /* texto e botão principal */
+  --tinta-2: #3b3f4a;
+  --suave: #6b7080;
+  --apagado: #a3a7b3;
+  --linha: #e7e8ee;
+  --tela: #f4f5f9;           /* fundo dentro da moldura */
+  --cartao: #ffffff;
+  --moldura: #fbfbfd;
+
+  /* placas pastel (cartões de número) */
+  --pessego: #fde8d6;
+  --ceu: #dbe7ff;
+  --lavanda: #e6e2fb;
+  --menta: #d7f3ea;
+  --lima: #e8f8bd;
+  --nevoa: #eceef3;
+
+  /* clima da cidade */
+  --c-tranquila: #2fbf94; --c-tranquila-s: #d7f3ea;
+  --c-normal:    #5b7cfa; --c-normal-s:    #dde5ff;
+  --c-tensa:     #f2643f; --c-tensa-s:     #fde2d8;
+  /* a cor do clima como texto (manchete, links): passa de 4,5:1 no branco */
+  --c-tranquila-t: #167a5c; --c-normal-t: #4a68e8; --c-tensa-t: #c94a28;
+
+  /* Maia */
+  --maia: #7050f5;
+  --maia-s: #ebe6ff;
+
+  /* gravidade (só estado, nunca enfeite) */
+  --g-alta: #e5484d;
+  --g-media: #f5923e;
+  --g-baixa: #f2c94c;
+  --g-ok: #2fbf94;
+
+  /* marca */
+  --chama: #f36f21;
+
+  /* forma */
+  --r-s: 12px; --r-m: 20px; --r-l: 28px; --r-xl: 36px;
+  --sombra-1: 0 1px 2px rgba(20,22,28,.04), 0 2px 8px rgba(20,22,28,.04);
+  --sombra-2: 0 2px 4px rgba(20,22,28,.04), 0 12px 32px -8px rgba(20,22,28,.12);
+  --sombra-palco: 0 40px 80px -24px rgba(20,22,28,.22), 0 12px 24px -12px rgba(20,22,28,.10);
+
+  /* tipo */
+  --f-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+
+  /* movimento */
+  --e-sai: cubic-bezier(.16,1,.3,1);
+  --e-mola: cubic-bezier(.34,1.56,.64,1);
+  --t-micro: 160ms; --t-media: 320ms; --t-longa: 700ms; --t-clima: 1200ms;
+  --respira: 7s;    /* muda com o clima */
+  --deriva: 28s;
+
+  --palco-a: #d8f1e9; --palco-b: #dfe7fb;
+  --clima: var(--c-tranquila); --clima-suave: var(--c-tranquila-s);
+  transition: --palco-a var(--t-clima) ease, --palco-b var(--t-clima) ease, --clima var(--t-clima) ease, --clima-suave var(--t-clima) ease;
+}
+:root[data-clima="tranquila"] { --clima-texto: var(--c-tranquila-t); --palco-a: #d6f1e8; --palco-b: #e0e8fb; --clima: var(--c-tranquila); --clima-suave: var(--c-tranquila-s); --respira: 8s; --deriva: 32s; }
+:root[data-clima="normal"]    { --clima-texto: var(--c-normal-t); --palco-a: #e2e5f7; --palco-b: #dbe8f6; --clima: var(--c-normal);    --clima-suave: var(--c-normal-s);    --respira: 5.5s; --deriva: 22s; }
+:root[data-clima="tensa"]     { --clima-texto: var(--c-tensa-t); --palco-a: #fde1d5; --palco-b: #f4dbe6; --clima: var(--c-tensa);     --clima-suave: var(--c-tensa-s);     --respira: 3.2s; --deriva: 12s; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--f-ui);
+  color: var(--tinta);
+  background: #eef0f4;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'ss01';
+}
+.num { font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.mono { font-family: var(--f-mono); font-size: 11px; letter-spacing: 0; color: var(--suave); }
+button { font: inherit; color: inherit; }
+svg { display: block; }
+.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic.s { width: 16px; height: 16px; }
+
+/* =====================================================================
+   Palco (o fundo que reage ao clima)
+   ===================================================================== */
+.palco {
+  position: relative;
+  min-height: 100vh;
+  padding: 28px 32px 72px;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 70% at 12% 10%, var(--palco-a) 0%, transparent 70%),
+    radial-gradient(55% 60% at 92% 85%, var(--palco-b) 0%, transparent 70%),
+    linear-gradient(180deg, #f3f4f8, #eceef4);
+}
+.palco-bolhas { position: absolute; inset: -10%; pointer-events: none; }
+.palco-bolhas span {
+  position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55;
+  background: var(--clima-suave);
+  animation: deriva var(--deriva) ease-in-out infinite alternate;
+}
+.palco-bolhas span:nth-child(1) { width: 520px; height: 520px; left: 4%; top: 30%; }
+.palco-bolhas span:nth-child(2) { width: 420px; height: 420px; right: 6%; top: 2%; animation-delay: -8s; background: var(--palco-b); }
+.palco-bolhas span:nth-child(3) { width: 360px; height: 360px; left: 46%; bottom: -4%; animation-delay: -15s; }
+@keyframes deriva {
+  0% { transform: translate3d(0,0,0) scale(1); }
+  50% { transform: translate3d(60px,-40px,0) scale(1.08); }
+  100% { transform: translate3d(-40px,30px,0) scale(.96); }
+}
+.palco-curvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.palco-curvas path { fill: none; stroke: #fff; stroke-width: 1.2; opacity: .75; stroke-dasharray: 2400; stroke-dashoffset: 2400; animation: desenha 3.2s var(--e-sai) forwards; }
+.palco-curvas path:nth-child(2) { animation-delay: .25s; }
+.palco-curvas path:nth-child(3) { animation-delay: .5s; }
+.palco-curvas path:nth-child(4) { animation-delay: .75s; }
+@keyframes desenha { to { stroke-dashoffset: 0; } }
+
+/* barra de demonstração (fora do produto) */
+.demo {
+  position: relative; z-index: 2;
+  max-width: 1360px; margin: 0 auto 20px;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.demo-titulo { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.demo-titulo b { font-size: 15px; font-weight: 700; }
+.demo-titulo span { font-size: 13px; color: var(--suave); }
+.demo-rotulo { font-size: 12px; color: var(--suave); font-weight: 500; }
+
+/* controle segmentado com indicador que desliza */
+.seg {
+  position: relative; display: inline-flex; padding: 4px; gap: 2px;
+  background: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.9);
+  border-radius: 999px; box-shadow: var(--sombra-1);
+  backdrop-filter: blur(12px);
+}
+.seg button {
+  position: relative; z-index: 1; border: 0; background: none; cursor: pointer;
+  padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--suave);
+  display: inline-flex; align-items: center; gap: 8px;
+  transition: color var(--t-media) var(--e-sai);
+}
+.seg button[aria-pressed="true"] { color: #fff; }
+.seg button .ponto { width: 8px; height: 8px; border-radius: 50%; }
+.seg-ind {
+  position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px;
+  border-radius: 999px; background: var(--tinta);
+  transition: transform var(--t-longa) var(--e-mola), width var(--t-longa) var(--e-mola);
+}
+
+/* =====================================================================
+   Moldura do produto
+   ===================================================================== */
+.moldura {
+  position: relative; z-index: 1;
+  max-width: 1360px; margin: 0 auto;
+  display: grid; grid-template-columns: 88px 1fr;
+  background: var(--moldura);
+  border-radius: var(--r-xl);
+  box-shadow: var(--sombra-palco);
+  border: 1px solid rgba(255,255,255,.8);
+  overflow: hidden;
+  animation: sobe 1s var(--e-sai) both;
+}
+@keyframes sobe { from { opacity: 0; transform: translateY(28px) scale(.985); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* trilho */
+.trilho {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 22px 0;
+}
+.logo { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 18px; }
+.trilho-pilula {
+  display: flex; flex-direction: column; gap: 8px; padding: 8px;
+  background: var(--tinta); border-radius: 999px;
+}
+.trilho-pilula a {
+  position: relative; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; color: #9ba0ad; text-decoration: none;
+  transition: background var(--t-micro), color var(--t-micro), transform var(--t-micro) var(--e-mola);
+}
+.trilho-pilula a:hover { color: #fff; transform: scale(1.08); }
+.trilho-pilula a[aria-current] { background: #fff; color: var(--tinta); }
+.trilho-pilula .selo { position: absolute; top: 6px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--clima); box-shadow: 0 0 0 2px var(--tinta); }
+.trilho-fim { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.btn-circ {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linha); background: #fff;
+  display: grid; place-items: center; cursor: pointer; color: var(--tinta);
+  transition: transform var(--t-micro) var(--e-mola), box-shadow var(--t-micro);
+}
+.btn-circ:hover { transform: translateY(-2px); box-shadow: var(--sombra-2); }
+.btn-circ:active { transform: scale(.94); }
+
+/* área principal */
+.principal { padding: 22px 28px 28px 8px; min-width: 0; }
+.topo { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+.busca {
+  flex: 1; max-width: 460px; display: flex; align-items: center; gap: 10px;
+  height: 48px; padding: 0 8px 0 18px; border-radius: 999px; background: #fff; border: 1px solid var(--linha);
+  color: var(--suave); font-size: 14px; cursor: text;
+  transition: box-shadow var(--t-media), border-color var(--t-media);
+}
+.busca:hover { border-color: #d7d9e2; box-shadow: var(--sombra-1); }
+.busca .maia-mini { color: var(--maia); }
+.busca kbd { margin-left: auto; font-family: var(--f-mono); font-size: 11px; padding: 6px 10px; border-radius: 999px; background: var(--tela); color: var(--suave); }
+.topo-dir { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.pilula {
+  display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 999px;
+  background: #fff; border: 1px solid var(--linha); font-size: 14px; font-weight: 500; white-space: nowrap;
+}
+.pessoa { display: flex; align-items: center; gap: 10px; height: 48px; padding: 4px 16px 4px 4px; border-radius: 999px; background: #fff; border: 1px solid var(--linha); }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #f7c9a9, #e7a37c); display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #5b2f17; }
+.pessoa b { display: block; font-size: 14px; font-weight: 600; line-height: 1.1; }
+.pessoa span { font-size: 12px; color: var(--suave); }
+.sino { position: relative; }
+.sino::after { content: ''; position: absolute; top: 11px; right: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--clima); box-shadow: 0 0 0 2px #fff; }
+
+/* grade */
+.grade { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 20px; }
+.c-8 { grid-column: span 8; } .c-4 { grid-column: span 4; } .c-5 { grid-column: span 5; } .c-7 { grid-column: span 7; }
+.cartao {
+  background: var(--cartao); border-radius: var(--r-l); padding: 24px;
+  border: 1px solid #eff0f4; box-shadow: var(--sombra-1);
+  min-width: 0;
+}
+.cartao-topo { display: flex; align-items: center; gap: 6px 10px; margin-bottom: 18px; flex-wrap: wrap; }
+.cartao-topo h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.cartao-topo .sub { font-size: 13px; color: var(--suave); }
+.cartao-topo .dir { margin-left: auto; display: flex; gap: 8px; }
+
+/* entrada em cascata */
+.entra { opacity: 0; transform: translateY(16px); filter: blur(4px); }
+.entrou .entra { animation: entra .8s var(--e-sai) forwards; animation-delay: calc(var(--i, 0) * 70ms + 350ms); }
+@keyframes entra { to { opacity: 1; transform: none; filter: none; } }
+
+/* ---------- saudação ---------- */
+.saudacao { padding: 8px 8px 0; display: flex; flex-direction: column; justify-content: center; }
+.saudacao .ola { font-size: 15px; color: var(--suave); font-weight: 500; display: flex; align-items: center; gap: 10px; }
+.saudacao h1 { font-size: clamp(36px, 4.2vw, 58px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 600; margin: 10px 0 14px; }
+.saudacao h1 .palavra { display: inline-block; white-space: nowrap; }
+.saudacao h1 .clima-palavra { color: var(--clima-texto); position: relative; transition: color var(--t-clima); }
+.saudacao h1 .letra { display: inline-block; opacity: 0; transform: translateY(.45em); filter: blur(6px); animation: letra .7s var(--e-sai) forwards; }
+@keyframes letra { to { opacity: 1; transform: none; filter: none; } }
+.saudacao p { margin: 0 0 22px; font-size: 17px; line-height: 1.5; color: var(--tinta-2); max-width: 560px; }
+.saudacao p b { color: var(--tinta); font-weight: 600; }
+.acoes { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px 0 22px;
+  border-radius: 999px; border: 0; cursor: pointer; font-size: 14px; font-weight: 600;
+  transition: transform var(--t-micro) var(--e-mola), box-shadow var(--t-media), background var(--t-media);
+  will-change: transform;
+}
+.btn:active { transform: scale(.96) !important; }
+.btn-tinta { background: var(--tinta); color: #fff; box-shadow: 0 8px 20px -8px rgba(20,22,28,.5); }
+.btn-tinta .seta { width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--tinta); display: grid; place-items: center; transition: transform var(--t-media) var(--e-mola); }
+.btn-tinta:hover .seta { transform: rotate(-45deg); }
+.btn-leve { background: #fff; border: 1px solid var(--linha); padding: 0 22px; }
+.btn-leve:hover { box-shadow: var(--sombra-2); }
+.ponto-vivo { width: 8px; height: 8px; border-radius: 50%; background: var(--clima); position: relative; transition: background var(--t-clima); }
+.ponto-vivo::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--clima); opacity: 0; animation: anel var(--respira) ease-out infinite; }
+@keyframes anel { 0% { transform: scale(.6); opacity: .7; } 60%, 100% { transform: scale(1.8); opacity: 0; } }
+
+/* ---------- pulso da cidade (medidor em segmentos) ---------- */
+.pulso { position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.pulso::before {
+  content: ''; position: absolute; width: 280px; height: 280px; left: 50%; top: 44%; translate: -50% -50%;
+  border-radius: 50%; background: radial-gradient(circle, var(--clima-suave) 0%, transparent 70%);
+  animation: respira var(--respira) ease-in-out infinite; pointer-events: none;
+}
+@keyframes respira { 0%,100% { transform: scale(.85); opacity: .6; } 50% { transform: scale(1.12); opacity: 1; } }
+.medidor { position: relative; width: 100%; max-width: 320px; margin: 0 auto; }
+.medidor svg { width: 100%; height: auto; overflow: visible; }
+.medidor rect { transition: fill .5s var(--e-sai), transform .5s var(--e-mola); transform-box: fill-box; transform-origin: center; }
+.medidor-meio { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; }
+.medidor-meio .num { font-size: 56px; font-weight: 500; line-height: 1; }
+.medidor-meio .rot { font-size: 13px; color: var(--suave); margin-top: 6px; }
+.medidor-etiqueta {
+  position: absolute; padding: 6px 12px; border-radius: 999px; background: #fff; box-shadow: var(--sombra-2);
+  font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  transition: left .9s var(--e-mola), top .9s var(--e-mola);
+}
+.medidor-etiqueta i { width: 8px; height: 8px; border-radius: 50%; background: var(--clima); }
+.pulso-rodape { display: flex; justify-content: space-between; margin-top: 14px; font-size: 12px; color: var(--suave); position: relative; }
+.pulso-rodape b { color: var(--tinta); font-weight: 600; }
+
+/* ---------- placas de número (com o botão no recorte) ---------- */
+.placas { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+.placa {
+  position: relative; border-radius: var(--r-l); padding: 18px 18px 18px; min-height: 172px;
+  display: flex; flex-direction: column; cursor: pointer;
+  transition: transform var(--t-media) var(--e-sai), box-shadow var(--t-media), background-color var(--t-clima);
+  transform-style: preserve-3d;
+}
+.placa:hover { box-shadow: 0 18px 40px -18px rgba(20,22,28,.28); }
+.placa h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.placa .det { font-size: 12px; color: rgba(20,22,28,.6); margin-top: 3px; }
+.placa .valor { margin-top: auto; font-size: 38px; font-weight: 500; line-height: 1; padding-right: 54px; }
+.placa .valor small { font-size: 15px; font-weight: 500; color: rgba(20,22,28,.55); margin-left: 2px; letter-spacing: 0; }
+.placa .comp { font-size: 12px; font-weight: 600; margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,.65); align-self: flex-start; }
+.placa .ir {
+  position: absolute; right: -2px; bottom: -2px; width: 52px; height: 52px; border-radius: 50%;
+  background: var(--tinta); color: #fff; display: grid; place-items: center;
+  box-shadow: 0 0 0 8px var(--cartao);
+  transition: transform var(--t-media) var(--e-mola);
+}
+.placa:hover .ir { transform: rotate(-45deg) scale(1.06); }
+.placa.destaque { outline: 2px solid var(--clima); outline-offset: 3px; }
+
+/* ---------- Maia ---------- */
+.maia { display: flex; flex-direction: column; background: linear-gradient(180deg, #fff, #faf9ff); }
+.maia-cab { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.maia-orbe { position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--maia); display: grid; place-items: center; color: #fff; }
+.maia-orbe::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid var(--maia); opacity: .35; animation: respira 4s ease-in-out infinite; }
+.maia-cab b { display: block; font-size: 16px; font-weight: 600; }
+.maia-cab div span { font-size: 12px; color: var(--suave); }
+.balao {
+  background: var(--tela); border-radius: 20px 20px 20px 6px; padding: 14px 16px; font-size: 14px; line-height: 1.5;
+  margin-bottom: 14px; position: relative;
+}
+.balao .hora { font-family: var(--f-mono); font-size: 10px; color: var(--apagado); margin-left: 6px; }
+.digitando { display: inline-flex; gap: 4px; padding: 4px 0; }
+.digitando i { width: 6px; height: 6px; border-radius: 50%; background: var(--apagado); animation: pula 1s ease-in-out infinite; }
+.digitando i:nth-child(2) { animation-delay: .15s; } .digitando i:nth-child(3) { animation-delay: .3s; }
+@keyframes pula { 0%,100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-4px); opacity: 1; } }
+.sinais { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.sinal {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start;
+  padding: 14px; border-radius: 18px; border: 1px solid var(--linha); background: #fff; cursor: pointer;
+  transition: transform var(--t-media) var(--e-sai), box-shadow var(--t-media), border-color var(--t-media);
+  opacity: 0; transform: translateX(12px);
+}
+.sinal.vis { opacity: 1; transform: none; }
+.sinal:hover { box-shadow: var(--sombra-2); border-color: transparent; transform: translateY(-2px); }
+.sinal .q { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--maia-s); color: var(--maia); }
+.sinal b { font-size: 14px; font-weight: 600; display: block; line-height: 1.3; }
+.sinal p { margin: 4px 0 0; font-size: 12.5px; color: var(--suave); line-height: 1.45; }
+.quando { font-family: var(--f-mono); font-size: 11px; font-weight: 500; padding: 5px 9px; border-radius: 999px; background: var(--tinta); color: #fff; white-space: nowrap; }
+.sinal .agir { grid-column: 2 / 4; display: flex; gap: 8px; align-items: center; margin-top: 2px; }
+.mini-btn { height: 32px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--maia); color: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform var(--t-micro) var(--e-mola); }
+.mini-btn:hover { transform: translateY(-1px); }
+.mini-btn.leve { background: var(--tela); color: var(--tinta); }
+.confianca { font-size: 11.5px; color: var(--suave); margin-left: auto; display: flex; align-items: center; gap: 5px; }
+.confianca i { display: inline-flex; gap: 2px; }
+.confianca i s { width: 4px; height: 10px; border-radius: 2px; background: var(--linha); text-decoration: none; }
+.confianca i s.on { background: var(--maia); }
+.campo-maia {
+  margin-top: 16px; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 6px 0 18px;
+  border-radius: 999px; border: 1px solid var(--linha); background: #fff; font-size: 14px; color: var(--apagado);
+}
+.campo-maia .btn-circ { width: 40px; height: 40px; border: 0; background: var(--tela); }
+.campo-maia .btn-circ.env { background: var(--tinta); color: #fff; }
+.campo-maia .btn-circ:first-of-type { margin-left: auto; }
+
+/* ---------- Ver antes (mapa + curva + régua) ---------- */
+.antes { padding: 24px 24px 20px; }
+.antes-corpo { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.mapa-caixa { position: relative; border-radius: var(--r-m); background: var(--tela); overflow: hidden; min-height: 320px; }
+.mapa-caixa svg { width: 100%; height: 100%; }
+.bairro { stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; cursor: pointer; transition: fill .6s var(--e-sai), transform .3s var(--e-sai), filter .3s; transform-box: fill-box; transform-origin: center; }
+.bairro:hover { filter: brightness(.96); }
+.bairro.aparece { animation: aparece .7s var(--e-mola) both; }
+@keyframes aparece { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+.foco-anel { fill: none; stroke: var(--g-alta); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: foco 2.4s ease-out infinite; }
+.foco-anel.b { animation-delay: .8s; } .foco-anel.c { animation-delay: 1.6s; }
+@keyframes foco { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+.foco-miolo { transition: r .6s var(--e-mola), opacity .4s; }
+.mapa-legenda { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+.mapa-legenda span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.85); backdrop-filter: blur(8px); font-size: 11.5px; font-weight: 500; }
+.mapa-legenda i { width: 10px; height: 10px; border-radius: 3px; }
+.mapa-legenda i.hach { background: repeating-linear-gradient(45deg, var(--g-media) 0 2px, transparent 2px 4px); border: 1px solid var(--g-media); }
+.mapa-dica {
+  position: absolute; pointer-events: none; padding: 8px 12px; border-radius: 12px; background: var(--tinta); color: #fff;
+  font-size: 12px; line-height: 1.35; box-shadow: var(--sombra-2); opacity: 0; transform: translate(-50%, calc(-100% - 10px)) scale(.96);
+  transition: opacity var(--t-micro), transform var(--t-micro) var(--e-sai); white-space: nowrap;
+}
+.mapa-dica.vis { opacity: 1; transform: translate(-50%, calc(-100% - 14px)); }
+.mapa-dica b { display: block; font-weight: 600; }
+.mapa-tempo { position: absolute; right: 12px; top: 12px; padding: 8px 12px; border-radius: 999px; background: #fff; box-shadow: var(--sombra-1); font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.mapa-tempo .mono { color: var(--tinta); }
+
+.curva-caixa { display: flex; flex-direction: column; }
+.curva-num { display: flex; gap: 22px; margin-bottom: 8px; flex-wrap: wrap; }
+.curva-num div { min-width: 0; }
+.curva-num .num { font-size: 30px; font-weight: 500; line-height: 1.1; }
+.curva-num .rot { font-size: 12px; color: var(--suave); }
+.curva { position: relative; flex: 1; min-height: 200px; }
+.curva svg { width: 100%; height: 100%; overflow: visible; }
+.barra { transition: height .6s var(--e-sai), y .6s var(--e-sai), fill .5s, opacity .3s; }
+.barra-dica { position: absolute; top: 0; transform: translate(-50%, -6px); padding: 5px 10px; border-radius: 999px; background: var(--tinta); color: #fff; font-family: var(--f-mono); font-size: 11px; white-space: nowrap; pointer-events: none; transition: left .35s var(--e-sai), opacity .2s; }
+.leg-curva { display: flex; gap: 14px; font-size: 11.5px; color: var(--suave); margin-top: 6px; flex-wrap: wrap; }
+.leg-curva span { display: inline-flex; align-items: center; gap: 6px; }
+.leg-curva i { width: 12px; height: 12px; border-radius: 4px; }
+
+/* régua do tempo */
+.regua { margin-top: 18px; display: flex; align-items: center; gap: 14px; }
+.tocar { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--tinta); color: #fff; display: grid; place-items: center; cursor: pointer; flex: none; transition: transform var(--t-micro) var(--e-mola); }
+.tocar:hover { transform: scale(1.06); } .tocar:active { transform: scale(.94); }
+.regua-trilho { position: relative; flex: 1; height: 48px; }
+.regua-fundo { position: absolute; left: 0; right: 0; top: 50%; height: 10px; translate: 0 -50%; border-radius: 999px;
+  background: repeating-linear-gradient(90deg, var(--linha) 0 2px, transparent 2px 10px); }
+.regua-feito { position: absolute; left: 0; top: 50%; height: 10px; translate: 0 -50%; border-radius: 999px; background: var(--tinta); width: 0; }
+.regua-prev { position: absolute; top: 50%; height: 10px; translate: 0 -50%; border-radius: 999px; background: repeating-linear-gradient(45deg, var(--clima) 0 3px, transparent 3px 6px); opacity: .7; transition: background var(--t-clima); }
+.regua input { position: absolute; inset: 0; width: 100%; margin: 0; opacity: 0; cursor: grab; }
+.regua input:active { cursor: grabbing; }
+.regua-polegar { position: absolute; top: 50%; translate: -50% -50%; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 7px solid var(--tinta); box-shadow: 0 4px 12px rgba(20,22,28,.25); pointer-events: none; transition: transform var(--t-micro) var(--e-mola); }
+.regua input:focus-visible ~ .regua-polegar { outline: 3px solid var(--clima); outline-offset: 3px; }
+.regua-marcas { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: 10.5px; color: var(--apagado); margin-top: 2px; padding-left: 62px; }
+
+/* ---------- fileira de baixo ---------- */
+.escuro { background: #16181d; color: #fff; border-color: #16181d; }
+.escuro .cartao-topo .sub { color: #8b90a0; }
+.semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; align-items: end; height: 150px; margin-top: 8px; }
+.dia { display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }
+.dia .pilha { display: flex; flex-direction: column-reverse; gap: 3px; width: 100%; max-width: 26px; }
+.dia .pilha i { height: 6px; border-radius: 3px; background: #2c3038; transition: background .4s; }
+.dia .pilha i.on { background: var(--clima); }
+.dia .pilha i.prev { background: repeating-linear-gradient(45deg, var(--clima) 0 2px, transparent 2px 4px); }
+.dia span { font-family: var(--f-mono); font-size: 10.5px; color: #8b90a0; }
+.escuro .grande { font-size: 44px; font-weight: 500; line-height: 1; }
+.escuro .grande small { font-size: 14px; color: #8b90a0; font-weight: 500; letter-spacing: 0; margin-left: 6px; }
+.chip-tend { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: color-mix(in srgb, var(--clima) 22%, transparent); color: var(--clima); }
+
+.lista-boa { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lista-boa li { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; transition: background var(--t-micro); }
+.lista-boa li:hover { background: var(--tela); }
+.lista-boa .q { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+.lista-boa b { font-size: 14px; font-weight: 600; display: block; }
+.lista-boa span { font-size: 12.5px; color: var(--suave); }
+.lista-boa .fim { margin-left: auto; font-family: var(--f-mono); font-size: 11px; color: var(--apagado); white-space: nowrap; }
+
+.decisoes .dec { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--linha); }
+.decisoes .dec:first-of-type { border-top: 0; }
+.dec .bol { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.dec b { font-size: 14px; font-weight: 600; display: block; }
+.dec span { font-size: 12.5px; color: var(--suave); }
+.dec .btn-circ { margin-left: auto; width: 38px; height: 38px; }
+
+/* =====================================================================
+   Pranchas do sistema
+   ===================================================================== */
+.sistema { max-width: 1360px; margin: 64px auto 0; position: relative; z-index: 1; }
+.sistema > header { margin-bottom: 28px; }
+.sistema h2 { font-size: clamp(30px, 3.2vw, 44px); letter-spacing: -0.04em; font-weight: 600; margin: 8px 0 10px; line-height: 1.05; }
+.sistema > header p { font-size: 17px; color: var(--tinta-2); max-width: 720px; margin: 0; line-height: 1.55; }
+.etiqueta { display: inline-flex; align-items: center; gap: 8px; font-family: var(--f-mono); font-size: 11px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.75); }
+.pranchas { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 20px; }
+.prancha { background: rgba(255,255,255,.88); backdrop-filter: blur(16px); border: 1px solid #fff; border-radius: var(--r-xl); padding: 28px; box-shadow: var(--sombra-1); min-width: 0; }
+.prancha h3 { font-size: 22px; letter-spacing: -0.02em; font-weight: 600; margin: 6px 0 8px; }
+.prancha > p { color: var(--tinta-2); font-size: 14.5px; line-height: 1.55; margin: 0 0 18px; }
+.p-6 { grid-column: span 6; } .p-12 { grid-column: span 12; } .p-4 { grid-column: span 4; } .p-8 { grid-column: span 8; }
+
+.ideias { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.ideia { border-radius: var(--r-l); padding: 22px; min-height: 200px; display: flex; flex-direction: column; }
+.ideia .n { font-family: var(--f-mono); font-size: 11px; opacity: .6; }
+.ideia h4 { font-size: 22px; letter-spacing: -0.03em; font-weight: 600; margin: auto 0 8px; line-height: 1.15; }
+.ideia p { font-size: 14px; line-height: 1.5; margin: 0; opacity: .8; }
+
+.amostras { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
+.amostra { border-radius: 18px; overflow: hidden; border: 1px solid var(--linha); background: #fff; }
+.amostra .cor { height: 72px; }
+.amostra div:last-child { padding: 10px 12px; }
+.amostra b { font-size: 13px; font-weight: 600; display: block; }
+.amostra span { font-family: var(--f-mono); font-size: 10.5px; color: var(--suave); }
+.grupo-amostra { font-size: 12px; font-weight: 600; color: var(--suave); margin: 18px 0 10px; }
+.grupo-amostra:first-of-type { margin-top: 0; }
+
+.climas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.clima-c { border-radius: var(--r-l); padding: 20px; min-height: 190px; display: flex; flex-direction: column; gap: 6px; position: relative; overflow: hidden; }
+.clima-c b { font-size: 20px; letter-spacing: -0.02em; font-weight: 600; }
+.clima-c .mono { color: inherit; opacity: .7; }
+.clima-c ul { margin: auto 0 0; padding-left: 16px; font-size: 13px; line-height: 1.6; }
+
+.tipo-linha { display: flex; align-items: baseline; gap: 18px; padding: 14px 0; border-top: 1px solid var(--linha); }
+.tipo-linha:first-of-type { border-top: 0; }
+.tipo-linha .mono { width: 140px; flex: none; }
+
+.formas { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.forma { width: 92px; height: 92px; background: var(--tela); display: grid; place-items: center; font-family: var(--f-mono); font-size: 11px; color: var(--suave); }
+
+.gramatica { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.gram { border-radius: 20px; background: var(--tela); padding: 16px; }
+.gram svg { width: 100%; height: 70px; margin-bottom: 10px; }
+.gram b { font-size: 14px; font-weight: 600; display: block; }
+.gram span { font-size: 12.5px; color: var(--suave); line-height: 1.45; display: block; margin-top: 3px; }
+
+.tabela { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tabela th { text-align: left; font-size: 12px; font-weight: 600; color: var(--suave); padding: 10px 12px; border-bottom: 1px solid var(--linha); }
+.tabela td { padding: 12px; border-bottom: 1px solid var(--linha); vertical-align: top; line-height: 1.45; }
+.tabela tr:last-child td { border-bottom: 0; }
+.tabela td:first-child { font-weight: 600; white-space: nowrap; }
+
+.componentes { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+
+.pe { max-width: 1360px; margin: 40px auto 0; font-size: 12.5px; color: var(--suave); position: relative; z-index: 1; }
+
+/* =====================================================================
+   Tamanhos menores
+   ===================================================================== */
+@media (max-width: 1180px) {
+  .c-8, .c-4, .c-5, .c-7 { grid-column: span 12; }
+  .antes-corpo { grid-template-columns: 1fr; }
+  .p-6, .p-4, .p-8 { grid-column: span 12; }
+  .gramatica { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 760px) {
+  .palco { padding: 16px 12px 48px; }
+  .moldura { grid-template-columns: 1fr; border-radius: 28px; }
+  .trilho { position: sticky; bottom: 0; order: 2; flex-direction: row; padding: 10px; justify-content: center; z-index: 3; }
+  .logo, .trilho-fim { display: none; }
+  .trilho-pilula { flex-direction: row; }
+  .principal { padding: 16px; }
+  .topo { flex-wrap: wrap; }
+  .busca { max-width: none; order: 3; flex-basis: 100%; }
+  .topo-dir .pilula, .pessoa div { display: none; }
+  .pessoa { padding: 4px; }
+  .placas { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .ideias, .climas { grid-template-columns: 1fr; }
+  .gramatica { grid-template-columns: 1fr; }
+  .tipo-linha { flex-direction: column; gap: 4px; }
+  .seg button { padding: 8px 12px; }
+  .demo-titulo span { display: none; }
+  .regua-marcas { padding-left: 62px; }
+  .tabela { font-size: 12.5px; }
+  .tabela td:first-child { white-space: normal; }
+  .prancha { padding: 20px; }
+  .antes .cartao-topo .dir { margin-left: 0; }
+  .cartao { padding: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .entra, .sinal { opacity: 1; transform: none; filter: none; }
+  .palco-bolhas span, .pulso::before { animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-casa" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></symbol>
+    <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></symbol>
+    <symbol id="i-predio" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 20V8l6-4 6 4v12"/><path d="M10 20v-4h4v4"/><path d="M9 11h.01M15 11h.01"/></symbol>
+    <symbol id="i-alvo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/></symbol>
+    <symbol id="i-moeda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5"/><path d="M12 6v2M12 16v2"/></symbol>
+    <symbol id="i-relatorio" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 17v-3M13 17v-5M16 17v-2"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+    <symbol id="i-seta" viewBox="0 0 24 24"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+    <symbol id="i-chuva" viewBox="0 0 24 24"><path d="M7 15a4 4 0 01-.5-8 5.5 5.5 0 0110.6 1A3.5 3.5 0 0117 15"/><path d="M9 18l-1 2M13 18l-1 2M17 18l-1 2"/></symbol>
+    <symbol id="i-encosta" viewBox="0 0 24 24"><path d="M3 20l6-9 4 5 3-3 5 7z"/><path d="M15 6l1.5 2M18 4l1 2"/></symbol>
+    <symbol id="i-festa" viewBox="0 0 24 24"><path d="M4 20l5-14 9 9z"/><path d="M14 4l1 2M19 8l2-1M17 3l-1 3"/></symbol>
+    <symbol id="i-remedio" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="7" rx="3.5" transform="rotate(-45 12 12.5)"/><path d="M9.5 9.5l5 5"/></symbol>
+    <symbol id="i-leito" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5"/><circle cx="7" cy="11" r="2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-caminhao" viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+    <symbol id="i-estrela" viewBox="0 0 24 24"><path d="M12 4l2.3 4.8 5.2.7-3.8 3.6.9 5.2L12 15.8l-4.6 2.5.9-5.2-3.8-3.6 5.2-.7z"/></symbol>
+    <symbol id="i-pa" viewBox="0 0 24 24"><path d="M4 20l7-7M14 4l6 6-5 5-6-6z"/></symbol>
+    <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+    <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+    <symbol id="i-funcoes" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="2"/><rect x="14" y="4" width="6" height="6" rx="2"/><rect x="4" y="14" width="6" height="6" rx="2"/><rect x="14" y="14" width="6" height="6" rx="2"/></symbol>
+    <!-- Maia: as Plêiades, sete pontos -->
+    <symbol id="i-maia" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="12" cy="5.5" r="2.1"/><circle cx="17.6" cy="9" r="1.6"/><circle cx="6.6" cy="9.6" r="1.7"/><circle cx="12.6" cy="12.4" r="1.3"/><circle cx="16.8" cy="15.6" r="1.9"/><circle cx="8" cy="16.2" r="1.4"/><circle cx="12.4" cy="19" r="1.1"/></g></symbol>
+    <pattern id="hachura" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="transparent"/><rect width="2.4" height="6" fill="currentColor"/></pattern>
+  </defs>
+</svg>
+
+<main class="palco" id="palco">
+  <div class="palco-bolhas" aria-hidden="true"><span></span><span></span><span></span></div>
+  <svg class="palco-curvas" viewBox="0 0 1440 1000" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-40 760 C220 640 360 820 620 700 S1040 520 1480 640"/>
+    <path d="M-40 820 C240 700 400 880 660 760 S1080 590 1480 700"/>
+    <path d="M-40 180 C200 260 420 80 700 170 S1160 300 1480 120"/>
+    <path d="M-40 120 C220 200 460 20 740 110 S1180 240 1480 60"/>
+  </svg>
+
+  <!-- Barra da demonstração (não faz parte do produto) -->
+  <div class="demo">
+    <div class="demo-titulo">
+      <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><path fill="#0f4c5c" fill-rule="evenodd" d="M27.467 56.736C26.741 58.695 24.872 59.996 22.783 59.996C17.849 60 7.999 60 7.999 60C5.805 60 3.999 58.194 3.999 56C3.999 55.631 4.05 55.265 4.15 54.91L17.15 8.91C17.636 7.193 19.215 5.999 21 6L43 6C44.785 5.999 46.364 7.193 46.85 8.91L59.85 54.91C59.95 55.265 60.001 55.631 60.001 56C60.001 58.194 58.195 60 56.001 60C56.001 60 46.151 60 41.217 60C39.126 60 37.255 58.699 36.528 56.738C35.6 54.257 35.6 51.514 35.6 48L35.6 36.1C35.6 34.125 33.975 32.5 32 32.5C30.025 32.5 28.4 34.125 28.4 36.1L28.4 48C28.4 51.514 28.4 54.257 27.467 56.736ZM26.4 22C26.4 25.072 28.928 27.6 32 27.6C35.072 27.6 37.6 25.072 37.6 22C37.6 18.928 35.072 16.4 32 16.4C28.928 16.4 26.4 18.928 26.4 22Z"/></svg>
+      <div><b>Atlas · identidade v2</b><br><span>Proposta de 1º/12/2026 · protótipo interativo</span></div>
+    </div>
+    <span class="demo-rotulo">Simular o momento da cidade</span>
+    <div class="seg" id="seg-clima" role="group" aria-label="Momento da cidade">
+      <span class="seg-ind" aria-hidden="true"></span>
+      <button type="button" data-clima="tranquila" aria-pressed="true"><i class="ponto" style="background:var(--c-tranquila)"></i>Tranquila</button>
+      <button type="button" data-clima="normal" aria-pressed="false"><i class="ponto" style="background:var(--c-normal)"></i>Normal</button>
+      <button type="button" data-clima="tensa" aria-pressed="false"><i class="ponto" style="background:var(--c-tensa)"></i>Tensa</button>
+    </div>
+  </div>
+
+  <!-- ===================== Produto ===================== -->
+  <div class="moldura" id="moldura">
+    <nav class="trilho" aria-label="Navegação">
+      <div class="logo" aria-label="Golden Atlas">
+        <svg width="40" height="40" viewBox="0 0 64 64"><path fill="#0f4c5c" fill-rule="evenodd" d="M27.467 56.736C26.741 58.695 24.872 59.996 22.783 59.996C17.849 60 7.999 60 7.999 60C5.805 60 3.999 58.194 3.999 56C3.999 55.631 4.05 55.265 4.15 54.91L17.15 8.91C17.636 7.193 19.215 5.999 21 6L43 6C44.785 5.999 46.364 7.193 46.85 8.91L59.85 54.91C59.95 55.265 60.001 55.631 60.001 56C60.001 58.194 58.195 60 56.001 60C56.001 60 46.151 60 41.217 60C39.126 60 37.255 58.699 36.528 56.738C35.6 54.257 35.6 51.514 35.6 48L35.6 36.1C35.6 34.125 33.975 32.5 32 32.5C30.025 32.5 28.4 34.125 28.4 36.1L28.4 48C28.4 51.514 28.4 54.257 27.467 56.736ZM26.4 22C26.4 25.072 28.928 27.6 32 27.6C35.072 27.6 37.6 25.072 37.6 22C37.6 18.928 35.072 16.4 32 16.4C28.928 16.4 26.4 18.928 26.4 22Z"/></svg>
+      </div>
+      <div class="trilho-pilula">
+        <a href="#" aria-current="page" aria-label="Início"><svg class="ic"><use href="#i-casa"/></svg></a>
+        <a href="#" aria-label="Alertas"><svg class="ic"><use href="#i-sino"/></svg><i class="selo"></i></a>
+        <a href="#" aria-label="Secretarias"><svg class="ic"><use href="#i-predio"/></svg></a>
+        <a href="#" aria-label="Plano de governo"><svg class="ic"><use href="#i-alvo"/></svg></a>
+        <a href="#" aria-label="Finanças"><svg class="ic"><use href="#i-moeda"/></svg></a>
+        <a href="#" aria-label="Relatórios"><svg class="ic"><use href="#i-relatorio"/></svg></a>
+      </div>
+      <div class="trilho-fim">
+        <button class="btn-circ" type="button" aria-label="Todas as funções"><svg class="ic"><use href="#i-funcoes"/></svg></button>
+      </div>
+    </nav>
+
+    <section class="principal" aria-label="Início">
+      <header class="topo">
+        <div class="busca" role="button" tabindex="0" aria-label="Perguntar à Maia ou buscar">
+          <svg class="ic maia-mini"><use href="#i-maia"/></svg>
+          Pergunte à Maia ou busque uma função
+          <kbd>Ctrl K</kbd>
+        </div>
+        <div class="topo-dir">
+          <span class="pilula"><svg class="ic s"><use href="#i-calendario"/></svg>Ter, 1 de dezembro</span>
+          <button class="btn-circ sino" type="button" aria-label="Avisos"><svg class="ic"><use href="#i-sino"/></svg></button>
+          <div class="pessoa"><span class="avatar">HP</span><div><b>Helena Prado</b><span>Prefeita</span></div></div>
+        </div>
+      </header>
+
+      <div class="grade" id="grade">
+        <!-- saudação -->
+        <div class="saudacao c-7 entra" style="--i:0">
+          <div class="ola"><span class="ponto-vivo"></span><span id="ola">Bom dia, Helena · 9h41</span></div>
+          <h1 id="manchete" aria-live="polite"></h1>
+          <p id="sub"></p>
+          <div class="acoes">
+            <button class="btn btn-tinta magnetico" type="button" id="btn-principal"><span id="btn-principal-txt">Ouvir o dia em 20 s</span><span class="seta"><svg class="ic s"><use href="#i-seta"/></svg></span></button>
+            <button class="btn btn-leve magnetico" type="button" id="btn-secundario">Ver o que vem por aí</button>
+          </div>
+        </div>
+
+        <!-- pulso -->
+        <div class="cartao pulso c-5 entra" style="--i:1">
+          <div class="cartao-topo">
+            <h3>Pulso da cidade</h3>
+            <span class="sub" id="pulso-sub">comparado a uma terça comum</span>
+          </div>
+          <div class="medidor">
+            <svg id="medidor" viewBox="0 0 320 172" aria-hidden="true"></svg>
+            <div class="medidor-meio"><div class="num" id="pulso-num">0</div><div class="rot" id="pulso-rot">de 100</div></div>
+            <div class="medidor-etiqueta" id="pulso-etq"><i></i><span id="pulso-etq-txt">Tranquila</span></div>
+          </div>
+          <div class="pulso-rodape"><span>0 · calma total</span><span>Normal <b id="pulso-normal">52</b></span><span>100 · crise</span></div>
+        </div>
+
+        <!-- placas -->
+        <div class="c-8 entra" style="--i:2">
+          <div class="placas" id="placas"></div>
+        </div>
+
+        <!-- Maia -->
+        <aside class="cartao maia c-4 entra" style="--i:3; grid-row: span 2;" aria-label="Maia">
+          <div class="maia-cab">
+            <span class="maia-orbe"><svg class="ic"><use href="#i-maia"/></svg></span>
+            <div><b>Maia vê chegando</b><span id="maia-sub">pela previsão, estoque, agenda e histórico</span></div>
+          </div>
+          <div class="balao" id="maia-balao"><span class="digitando"><i></i><i></i><i></i></span></div>
+          <div class="sinais" id="sinais"></div>
+          <div class="campo-maia">Pergunte o que vem pela frente
+            <button class="btn-circ" type="button" aria-label="Falar com a Maia"><svg class="ic s"><use href="#i-mic"/></svg></button>
+            <button class="btn-circ env" type="button" aria-label="Enviar"><svg class="ic s"><use href="#i-seta"/></svg></button>
+          </div>
+        </aside>
+
+        <!-- Ver antes -->
+        <div class="cartao antes c-8 entra" style="--i:4" id="ver-antes">
+          <div class="cartao-topo">
+            <h3>As próximas 48 horas</h3>
+            <span class="sub">arraste para ver a cidade daqui a pouco</span>
+            <div class="dir"><span class="pilula" style="height:36px;padding:0 14px;font-size:12px"><span class="ponto-vivo"></span>Previsão atualizada há 4 min</span></div>
+          </div>
+          <div class="antes-corpo">
+            <div class="mapa-caixa" id="mapa-caixa">
+              <svg id="mapa" viewBox="0 0 420 320" role="img" aria-label="Mapa dos bairros com a previsão"></svg>
+              <div class="mapa-tempo"><svg class="ic s"><use href="#i-relogio"/></svg><span class="mono" id="mapa-hora">Agora · 9h41</span></div>
+              <div class="mapa-legenda">
+                <span><i id="leg-calma" style="border:1px solid rgba(20,22,28,.15)"></i>tranquilo</span>
+                <span><i style="background:#fcd9bf"></i>pede atenção</span>
+                <span><i class="hach"></i>previsto</span>
+              </div>
+              <div class="mapa-dica" id="mapa-dica"></div>
+            </div>
+            <div class="curva-caixa">
+              <div class="curva-num">
+                <div><div class="num" id="cv-agora">0</div><div class="rot">abertas agora</div></div>
+                <div><div class="num" id="cv-prev">0</div><div class="rot" id="cv-prev-rot">previstas em +6 h</div></div>
+                <div><div class="num" id="cv-normal">0</div><div class="rot">numa terça comum</div></div>
+              </div>
+              <div class="curva" id="curva"><svg id="curva-svg" preserveAspectRatio="none" aria-hidden="true"></svg><div class="barra-dica" id="barra-dica"></div></div>
+              <div class="leg-curva">
+                <span><i style="background:var(--tinta)"></i>aconteceu</span>
+                <span><i style="background:repeating-linear-gradient(45deg,var(--clima) 0 2px,transparent 2px 4px);border:1px solid var(--clima)"></i>previsto</span>
+                <span><i style="border:1.5px dashed var(--apagado)"></i>o comum para a hora</span>
+              </div>
+            </div>
+          </div>
+          <div class="regua">
+            <button class="tocar" type="button" id="tocar" aria-label="Passar as próximas 48 horas"><svg class="ic"><use href="#i-play"/></svg></button>
+            <div class="regua-trilho">
+              <div class="regua-fundo"></div>
+              <div class="regua-prev" id="regua-prev"></div>
+              <div class="regua-feito" id="regua-feito"></div>
+              <input type="range" min="0" max="48" step="1" value="0" id="regua" aria-label="Horas à frente">
+              <div class="regua-polegar" id="regua-polegar"></div>
+            </div>
+          </div>
+          <div class="regua-marcas"><span>agora</span><span>+12 h</span><span>+24 h</span><span>+36 h</span><span>+48 h</span></div>
+        </div>
+
+        <!-- fileira de baixo -->
+        <div class="cartao escuro c-4 entra" style="--i:5">
+          <div class="cartao-topo"><h3>Esta semana</h3><span class="sub">ocorrências por dia</span><div class="dir"><span class="chip-tend" id="semana-tend">−18%</span></div></div>
+          <div class="grande num" id="semana-num">212<small>abertas na semana</small></div>
+          <div class="semana" id="semana"></div>
+        </div>
+        <div class="cartao c-4 entra" style="--i:6">
+          <div class="cartao-topo"><h3 id="boa-titulo">O que deu certo</h3><span class="sub" id="boa-sub">desde ontem</span></div>
+          <ul class="lista-boa" id="boa"></ul>
+        </div>
+        <div class="cartao decisoes c-4 entra" style="--i:7">
+          <div class="cartao-topo"><h3>Esperam você</h3><span class="sub" id="dec-sub">2 decisões</span></div>
+          <div id="decisoes"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== O sistema ===================== -->
+  <section class="sistema" aria-labelledby="sis-t">
+    <header class="entra" style="--i:0">
+      <span class="etiqueta">O SISTEMA · ATLAS v2</span>
+      <h2 id="sis-t">Uma cidade que se sente, não só se lê.</h2>
+      <p>O painel deixa de ser uma parede de números. Ele abre no clima da cidade, mostra o que vem pela frente e se mexe no ritmo do dia: calmo quando a cidade está calma, firme quando ela pede atenção.</p>
+    </header>
+
+    <div class="pranchas">
+      <article class="prancha p-12">
+        <span class="etiqueta">01 · CONCEITO</span>
+        <h3>Três ideias que mandam em tudo</h3>
+        <div class="ideias">
+          <div class="ideia" style="background:var(--menta)"><span class="n">CLIMA</span><h4>A cidade tem humor, e o painel também.</h4><p>O Pulso compara o agora com o comum para o dia e a hora. Tranquila, normal ou tensa muda a cor do palco, o ritmo do movimento, a ordem dos blocos e a primeira frase. Dia bom aparece como dia bom.</p></div>
+          <div class="ideia" style="background:var(--lavanda)"><span class="n">VER ANTES</span><h4>O que vem pela frente vale mais que o que já foi.</h4><p>Toda curva tem passado e futuro. O que aconteceu é sólido, o previsto é hachurado, a régua do tempo leva o mapa até 48 h à frente. A Maia mostra o que vê chegando antes de virar alerta.</p></div>
+          <div class="ideia" style="background:var(--pessego)"><span class="n">MOVIMENTO</span><h4>Tudo responde à mão e ao momento.</h4><p>O painel entra se montando, os números contam, o mapa sobe bairro a bairro, as placas giram a seta, a régua arrasta o tempo. O ritmo de tudo vem do clima: lento e largo no tranquilo, curto e firme no tenso.</p></div>
+        </div>
+      </article>
+
+      <article class="prancha p-8">
+        <span class="etiqueta">02 · COR</span>
+        <h3>Palco claro, tinta escura, uma cor de clima</h3>
+        <p>A tela é clara e quase sem cor. A cor que manda é a do clima da cidade, que tinge o palco, o pulso e a previsão. Placas pastel dão ritmo aos números. A tinta faz os botões principais. Gravidade só como estado, nunca como enfeite.</p>
+        <div class="grupo-amostra">Base</div>
+        <div class="amostras" id="am-base"></div>
+        <div class="grupo-amostra">Placas pastel</div>
+        <div class="amostras" id="am-placas"></div>
+        <div class="grupo-amostra">Clima, Maia e gravidade</div>
+        <div class="amostras" id="am-sem"></div>
+      </article>
+
+      <article class="prancha p-4">
+        <span class="etiqueta">03 · CLIMA</span>
+        <h3>Três estados da cidade</h3>
+        <p>Calculado, não escolhido: o Pulso de 0 a 100 contra o comum da hora.</p>
+        <div class="climas" style="grid-template-columns:1fr">
+          <div class="clima-c" style="background:var(--c-tranquila-s);color:#0d4a39"><span class="mono">PULSO ABAIXO DE 40</span><b>Tranquila</b><ul><li>Palco menta e céu, respiração de 8 s</li><li>Abre pelo que deu certo</li><li>A Maia sugere adiantar o que vem</li></ul></div>
+          <div class="clima-c" style="background:var(--c-normal-s);color:#1f2f78"><span class="mono">40 A 65</span><b>Normal</b><ul><li>Palco lavanda, ritmo médio</li><li>Abre pelas decisões</li></ul></div>
+          <div class="clima-c" style="background:var(--c-tensa-s);color:#7a2810"><span class="mono">ACIMA DE 65</span><b>Tensa</b><ul><li>Palco pêssego, respiração de 3 s</li><li>Abre pelo que é urgente e pelo que vai piorar</li><li>Some o que pode esperar</li></ul></div>
+        </div>
+      </article>
+
+      <article class="prancha p-6">
+        <span class="etiqueta">04 · TIPOGRAFIA</span>
+        <h3>Plus Jakarta Sans + JetBrains Mono</h3>
+        <p>Uma grotesca arredondada e amigável para tudo, com números grandes em peso médio (nunca negrito), e uma mono pequena para hora, fonte e previsão.</p>
+        <div class="tipo-linha"><span class="mono">MANCHETE · 58/600</span><span style="font-size:44px;font-weight:600;letter-spacing:-0.045em;line-height:1">Cidade tranquila.</span></div>
+        <div class="tipo-linha"><span class="mono">NÚMERO · 56/500</span><span class="num" style="font-size:52px;font-weight:500;line-height:1">38</span></div>
+        <div class="tipo-linha"><span class="mono">TÍTULO · 17/600</span><span style="font-size:17px;font-weight:600">As próximas 48 horas</span></div>
+        <div class="tipo-linha"><span class="mono">TEXTO · 14/400</span><span style="font-size:14px;color:var(--tinta-2)">Bueiros entupidos em 3 ruas. Limpar antes reduz o alagamento.</span></div>
+        <div class="tipo-linha"><span class="mono">NOTA · MONO 11</span><span class="mono" style="color:var(--tinta)">em 6 h · confiança alta · INMET 09h37</span></div>
+      </article>
+
+      <article class="prancha p-6">
+        <span class="etiqueta">05 · FORMA</span>
+        <h3>Tudo arredondado, tudo pílula</h3>
+        <p>Cantos generosos (12, 20, 28, 36), botões e filtros sempre em pílula, ícone sozinho sempre num círculo. A placa de número tem o botão encaixado no canto, num recorte.</p>
+        <div class="formas">
+          <div class="forma" style="border-radius:12px">12</div>
+          <div class="forma" style="border-radius:20px">20</div>
+          <div class="forma" style="border-radius:28px">28</div>
+          <div class="forma" style="border-radius:36px">36</div>
+          <div class="forma" style="border-radius:999px;width:140px">pílula</div>
+        </div>
+        <div class="grupo-amostra" style="margin-top:22px">Componentes</div>
+        <div class="componentes">
+          <button class="btn btn-tinta" type="button">Abrir o preventivo<span class="seta"><svg class="ic s"><use href="#i-seta"/></svg></span></button>
+          <button class="btn btn-leve" type="button">Ver no mapa</button>
+          <button class="btn-circ" type="button" aria-label="Avisos"><svg class="ic"><use href="#i-sino"/></svg></button>
+          <span class="quando">em 6 h</span>
+          <span class="chip-tend" style="--clima:var(--c-tranquila)">−18%</span>
+          <button class="mini-btn" type="button">Passar demanda</button>
+        </div>
+      </article>
+
+      <article class="prancha p-12">
+        <span class="etiqueta">06 · PREVISÃO</span>
+        <h3>A gramática do "ainda não aconteceu"</h3>
+        <p>Previsão tem cara própria em qualquer gráfico, mapa ou cartão, para ninguém confundir o que é com o que pode ser.</p>
+        <div class="gramatica">
+          <div class="gram"><svg viewBox="0 0 120 70"><rect x="10" y="20" width="16" height="50" rx="5" fill="#14161c"/><rect x="34" y="34" width="16" height="36" rx="5" fill="#14161c"/><rect x="58" y="12" width="16" height="58" rx="5" fill="#14161c"/></svg><b>Sólido = aconteceu</b><span>Barra, área ou pino cheio, na tinta.</span></div>
+          <div class="gram" style="color:var(--c-normal)"><svg viewBox="0 0 120 70"><rect x="10" y="26" width="16" height="44" rx="5" fill="url(#hachura)" stroke="currentColor" stroke-width="1.2"/><rect x="34" y="10" width="16" height="60" rx="5" fill="url(#hachura)" stroke="currentColor" stroke-width="1.2"/><rect x="58" y="30" width="16" height="40" rx="5" fill="url(#hachura)" stroke="currentColor" stroke-width="1.2"/></svg><b style="color:var(--tinta)">Hachura = previsto</b><span>A 45°, na cor do clima, com contorno fino.</span></div>
+          <div class="gram"><svg viewBox="0 0 120 70"><path d="M0 50 C30 46 50 30 70 32 S100 20 120 14 L120 40 C100 44 80 52 70 50 S30 58 0 58z" fill="var(--maia-s)"/><path d="M0 54 C30 52 50 40 70 41 S100 30 120 27" fill="none" stroke="var(--maia)" stroke-width="2" stroke-dasharray="5 4"/></svg><b>Faixa = incerteza</b><span>Quanto mais longe, mais larga. A Maia diz a confiança em palavras.</span></div>
+          <div class="gram"><svg viewBox="0 0 120 70"><line x1="60" y1="8" x2="60" y2="70" stroke="#14161c" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="38" y="2" width="44" height="20" rx="10" fill="#14161c"/><text x="60" y="15.5" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#fff">agora</text></svg><b>"Agora" sempre à vista</b><span>Uma linha só separa passado e futuro, com a pílula da hora.</span></div>
+        </div>
+      </article>
+
+      <article class="prancha p-12">
+        <span class="etiqueta">07 · MOVIMENTO</span>
+        <h3>Muito movimento, com ritmo de cidade</h3>
+        <p>O painel é para ser sentido. O tempo de cada coisa sai do clima, e "reduzir movimento" desliga tudo o que não é informação.</p>
+        <table class="tabela">
+          <thead><tr><th>Momento</th><th>O que se mexe</th><th>Tranquila</th><th>Tensa</th></tr></thead>
+          <tbody>
+            <tr><td>Abertura</td><td>As curvas do palco se desenham, a moldura sobe saindo do desfoque, os blocos entram em cascata, a manchete letra a letra</td><td>1,2 s, largo</td><td>0,7 s, direto</td></tr>
+            <tr><td>Ambiente</td><td>Bolhas de cor derivam no palco, o Pulso respira, o "ao vivo" emite anéis</td><td>32 s / 8 s</td><td>12 s / 3 s</td></tr>
+            <tr><td>Números</td><td>Contam do zero na entrada; depois rolam só os algarismos que mudam</td><td>900 ms</td><td>500 ms</td></tr>
+            <tr><td>Mapa</td><td>Bairros sobem um a um com mola; previsão chega como hachura; foco emite três anéis</td><td colspan="2">igual nos dois, o foco só aparece onde há previsão forte</td></tr>
+            <tr><td>Mão</td><td>Placa inclina e sobe, a seta gira 45°, botões encolhem ao toque e seguem o ponteiro de leve, a régua arrasta o tempo</td><td colspan="2">160 ms, mola curta</td></tr>
+            <tr><td>Troca de clima</td><td>Palco, pulso, placas e manchete mudam juntos numa onda de 1,2 s</td><td colspan="2">só quando o Pulso cruza uma faixa, nunca piscando</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article class="prancha p-12">
+        <span class="etiqueta">08 · O QUE FICA E O QUE MUDA</span>
+        <h3>Ponte com a marca de hoje</h3>
+        <table class="tabela">
+          <thead><tr><th>Item</th><th>Hoje</th><th>v2</th></tr></thead>
+          <tbody>
+            <tr><td>Logotipo</td><td>Símbolo em Titã, GOLDEN em Chama, ATLAS</td><td>Fica igual, em todas as versões do kit</td></tr>
+            <tr><td>Cor principal</td><td>Titã (petróleo) e Egeu (teal)</td><td>Titã fica no logotipo; na interface, tinta quase preta nos botões e no trilho e a cor do clima como destaque</td></tr>
+            <tr><td>Chama (laranja)</td><td>Um destaque por tela</td><td>Só no GOLDEN do logotipo e na assinatura Golden Cloud</td></tr>
+            <tr><td>Fundo</td><td>Névoa liso</td><td>Palco com gradiente de clima, bolhas e curvas de nível finas (o grafismo da marca vira o fundo)</td></tr>
+            <tr><td>Fontes</td><td>Sora + Inter</td><td>Plus Jakarta Sans + JetBrains Mono</td></tr>
+            <tr><td>Maia</td><td>Roxo #6d28d9, estrela de quatro pontas</td><td>Violeta #7050f5, ícone das Plêiades (sete pontos)</td></tr>
+            <tr><td>Gravidade</td><td>Vermelho, laranja, amarelo</td><td>Mesma ordem e leitura, tons afinados; sempre com palavra ou forma</td></tr>
+            <tr><td>Cartões</td><td>Brancos iguais com ícone em placa</td><td>Placas pastel de número com o botão no recorte; cartão branco para lista, escuro para o contraste da semana</td></tr>
+            <tr><td>Movimento</td><td>Sóbrio no trabalho, efeitos na vitrine</td><td>Movimento em todo o Início, no ritmo do clima; telas de trabalho seguem rápidas</td></tr>
+          </tbody>
+        </table>
+      </article>
+    </div>
+  </section>
+
+  <p class="pe">Protótipo de proposta. Dados fictícios de Vila Dourada. Cores, tipos e movimentos são a proposta; números e textos são exemplos.</p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s, el = document) => el.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+  const el = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+
+  /* ------------------------------------------------------------------
+     Os três momentos da cidade
+     ------------------------------------------------------------------ */
+  const CLIMAS = {
+    tranquila: {
+      nome: 'Tranquila', pulso: 31, normal: 52, ritmo: 900,
+      manchete: ['A cidade está', '@tranquila.'],
+      sub: '<b>38 ocorrências abertas</b>, 27% abaixo de uma terça comum. Nada vence nas próximas 6 horas e a coleta está em dia há 9 dias.',
+      btn: 'Ouvir o dia em 20 s', btn2: 'Ver o que vem por aí',
+      placas: [
+        { t: 'Abertas agora', d: 'em toda a cidade', v: 38, comp: '↓ 14 do comum', cor: 'menta' },
+        { t: 'Resolvidas hoje', d: 'desde 0h', v: 61, comp: '↑ 9 de ontem', cor: 'ceu' },
+        { t: 'No prazo', d: 'últimos 30 dias', v: 91, suf: '%', comp: 'meta 85%', cor: 'lavanda' },
+        { t: 'Satisfação', d: 'avaliações do portal', v: 4.6, dec: 1, comp: '↑ 0,2 no mês', cor: 'lima' }
+      ],
+      maia: 'Dia calmo por aqui. Bom momento para adiantar o que vem: vejo <b>3 coisas</b> para esta semana.',
+      sinais: [
+        { ic: 'i-chuva', t: 'Chuva forte amanhã à tarde', p: '48 mm em Porto Dourado. Limpar os bueiros hoje evita o alagamento de sempre.', q: 'amanhã', conf: 3, a: 'Passar à Limpeza Urbana' },
+        { ic: 'i-remedio', t: 'Dipirona acaba antes do pedido', p: 'O estoque da UBS Centro dura 5 dias; o pedido chega em 8.', q: 'em 5 dias', conf: 2, a: 'Antecipar o pedido' },
+        { ic: 'i-festa', t: 'Festa de São José no sábado', p: 'A frente de trânsito ainda não tem equipe.', q: 'sábado', conf: 3, a: 'Ver o plano' }
+      ],
+      boaTitulo: 'O que deu certo', boaSub: 'desde ontem',
+      boa: [
+        { ic: 'i-caminhao', cor: 'menta', t: 'Coleta 100% em dia', s: '9 dias seguidos, todas as rotas', f: 'há 9 d' },
+        { ic: 'i-check', cor: 'ceu', t: 'Recape da Av. Dourada entregue', s: '3 dias antes da data', f: 'ontem' },
+        { ic: 'i-estrela', cor: 'lima', t: 'Satisfação subiu para 4,6', s: '212 avaliações no portal', f: 'hoje' }
+      ],
+      decisoes: [
+        { cor: 'var(--c-normal)', t: 'Remanejamento da Saúde', s: 'parecer pronto · R$ 1,2 mi' },
+        { cor: 'var(--apagado)', t: 'Inauguração da UBS Sul', s: 'marcar a data' }
+      ],
+      semana: [30, 34, 28, 26, 31, 0, 0], prevSemana: [0, 0, 0, 0, 0, 24, 22], semanaTend: '−18%', semanaNum: 149,
+      base: 0.55, focos: [{ b: 'porto', pico: 30, forca: 0.75 }, { b: 'centro', pico: 106, forca: 0.5 }]
+    },
+    normal: {
+      nome: 'Normal', pulso: 54, normal: 52, ritmo: 700,
+      manchete: ['Um dia', '@comum', 'na cidade.'],
+      sub: '<b>52 abertas</b>, como numa terça qualquer. <b>2 decisões</b> esperam você e uma chuva chega no fim da tarde.',
+      btn: 'Ver as 2 decisões', btn2: 'Ver o que vem por aí',
+      placas: [
+        { t: 'Abertas agora', d: 'em toda a cidade', v: 52, comp: 'igual ao comum', cor: 'ceu' },
+        { t: 'Esperam você', d: 'decisões', v: 2, comp: '1 vence hoje', cor: 'lavanda' },
+        { t: 'No prazo', d: 'últimos 30 dias', v: 86, suf: '%', comp: 'meta 85%', cor: 'menta' },
+        { t: 'Resolvidas hoje', d: 'desde 0h', v: 44, comp: '↓ 3 de ontem', cor: 'nevoa' }
+      ],
+      maia: 'Dia dentro do esperado. A chuva das 18 h é o que pode mudar o quadro: <b>2 coisas</b> para olhar antes.',
+      sinais: [
+        { ic: 'i-chuva', t: 'Chuva no fim da tarde', p: '32 mm previstos. 3 bueiros de Porto Dourado estão entupidos.', q: 'em 8 h', conf: 3, a: 'Passar à Limpeza Urbana' },
+        { ic: 'i-relogio', t: '4 ocorrências vencem às 14 h', p: 'Iluminação com 2 equipes para 4 chamados.', q: 'em 4 h', conf: 3, a: 'Ver as equipes' },
+        { ic: 'i-festa', t: 'Festa de São José no sábado', p: 'A frente de trânsito ainda não tem equipe.', q: 'sábado', conf: 2, a: 'Ver o plano' }
+      ],
+      boaTitulo: 'Andando bem', boaSub: 'hoje',
+      boa: [
+        { ic: 'i-caminhao', cor: 'menta', t: 'Coleta em dia', s: '27 de 28 rotas', f: 'agora' },
+        { ic: 'i-check', cor: 'ceu', t: '44 resolvidas desde 0h', s: '86% no prazo', f: 'hoje' },
+        { ic: 'i-estrela', cor: 'lima', t: 'Satisfação 4,4', s: 'estável no mês', f: 'mês' }
+      ],
+      decisoes: [
+        { cor: 'var(--g-media)', t: 'Prorrogação da Iluminação', s: 'vence hoje às 18 h' },
+        { cor: 'var(--c-normal)', t: 'Remanejamento da Saúde', s: 'parecer pronto · R$ 1,2 mi' }
+      ],
+      semana: [44, 50, 47, 52, 49, 0, 0], prevSemana: [0, 0, 0, 0, 0, 46, 40], semanaTend: '+2%', semanaNum: 242,
+      base: 1, focos: [{ b: 'porto', pico: 8, forca: 1.1 }, { b: 'morro', pico: 14, forca: 0.7 }, { b: 'centro', pico: 106, forca: 0.5 }]
+    },
+    tensa: {
+      nome: 'Tensa', pulso: 81, normal: 52, ritmo: 500,
+      manchete: ['A cidade', '@pede atenção.'],
+      sub: '<b>8 de urgência alta</b>, 6 fora do prazo. A chuva das 15 h pode <b>dobrar os alagamentos</b> em Porto Dourado e no Morro da Vila Nova.',
+      btn: 'Começar a Ronda', btn2: 'Abrir o gabinete',
+      placas: [
+        { t: 'Urgência alta', d: 'abertas agora', v: 8, comp: '6 fora do prazo', cor: 'pessego' },
+        { t: 'Abertas agora', d: 'em toda a cidade', v: 74, comp: '↑ 22 do comum', cor: 'pessego' },
+        { t: 'Esperam você', d: 'decisões', v: 4, comp: '2 vencem em 1 h', cor: 'lavanda' },
+        { t: 'Equipes livres', d: 'de 24', v: 3, comp: 'Infra sem folga', cor: 'nevoa' }
+      ],
+      maia: 'O quadro piora às <b>15 h</b>. Agir nas próximas 3 horas evita o pior em 2 bairros.',
+      sinais: [
+        { ic: 'i-chuva', t: 'Chuva forte às 15 h', p: '84 mm em 3 h. Porto Dourado alaga acima de 60 mm.', q: 'em 3 h', conf: 3, a: 'Abrir o preventivo' },
+        { ic: 'i-encosta', t: 'Encosta do Morro da Vila Nova', p: '112 mm previstos; o limite é 85 mm. 54 famílias moram na área.', q: 'em 6 h', conf: 3, a: 'Avisar a Defesa Civil' },
+        { ic: 'i-leito', t: 'Leitos do Hospital Municipal', p: '92% ocupados; com o ritmo de hoje, lotam à noite.', q: 'em 10 h', conf: 2, a: 'Ver os leitos' }
+      ],
+      boaTitulo: 'Segurando bem', boaSub: 'mesmo hoje',
+      boa: [
+        { ic: 'i-caminhao', cor: 'menta', t: '4 equipes já a caminho', s: 'Porto Dourado e Centro', f: 'agora' },
+        { ic: 'i-check', cor: 'ceu', t: '12 resolvidas desde 6h', s: 'a maioria de Iluminação', f: 'hoje' },
+        { ic: 'i-sino', cor: 'lavanda', t: 'Aviso enviado a 1.840 moradores', s: 'SMS e WhatsApp', f: 'há 20 min' }
+      ],
+      decisoes: [
+        { cor: 'var(--g-alta)', t: 'Abrir o gabinete de crise', s: 'chuva + encosta · sugerido pela Maia' },
+        { cor: 'var(--g-media)', t: 'Prorrogação da Iluminação', s: 'vence em 1 h' },
+        { cor: 'var(--g-media)', t: 'Reforço de equipe', s: 'Infraestrutura pede 2 equipes' }
+      ],
+      semana: [48, 51, 56, 70, 82, 0, 0], prevSemana: [0, 0, 0, 0, 0, 90, 64], semanaTend: '+31%', semanaNum: 307,
+      base: 1.55, focos: [{ b: 'porto', pico: 5, forca: 1.6 }, { b: 'morro', pico: 8, forca: 1.4 }, { b: 'nova', pico: 12, forca: 0.8 }]
+    }
+  };
+  let atual = 'tranquila';
+  const C = () => CLIMAS[atual];
+
+  /* ------------------------------------------------------------------
+     Números que contam / rolam
+     ------------------------------------------------------------------ */
+  const fmt = (v, dec = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  function contar(no, para, { dec = 0, ms = C().ritmo, suf = '' } = {}) {
+    const de = parseFloat(no.dataset.v || '0');
+    no.dataset.v = para;
+    if (reduz) { no.textContent = fmt(para, dec) + suf; return; }
+    const t0 = performance.now();
+    const passo = (t) => {
+      const k = Math.min(1, (t - t0) / ms);
+      const e = 1 - Math.pow(1 - k, 4);
+      no.textContent = fmt(de + (para - de) * e, dec) + suf;
+      if (k < 1) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  }
+
+  /* ------------------------------------------------------------------
+     Manchete letra a letra
+     ------------------------------------------------------------------ */
+  function manchete() {
+    const h = $('#manchete'); h.innerHTML = '';
+    let i = 0;
+    C().manchete.forEach((pal, pi) => {
+      const destaque = pal.startsWith('@'); const txt = destaque ? pal.slice(1) : pal;
+      txt.split(' ').forEach((p, j, arr) => {
+        const w = document.createElement('span'); w.className = 'palavra' + (destaque ? ' clima-palavra' : '');
+        [...p].forEach(ch => { const s = document.createElement('span'); s.className = 'letra'; s.textContent = ch; s.style.animationDelay = (i++ * 24) + 'ms'; w.appendChild(s); });
+        h.appendChild(w); h.appendChild(document.createTextNode(' '));
+      });
+      if (pi === 0 && C().manchete.length > 1 && atual !== 'normal') h.appendChild(document.createElement('br'));
+    });
+    h.setAttribute('aria-label', C().manchete.map(p => p.replace('@', '')).join(' '));
+  }
+
+  /* ------------------------------------------------------------------
+     Pulso da cidade: arco em 22 segmentos
+     ------------------------------------------------------------------ */
+  const SEG = 22, medidor = $('#medidor');
+  const segs = [];
+  (function montarMedidor() {
+    const cx = 160, cy = 160, r = 128;
+    for (let i = 0; i < SEG; i++) {
+      const a = Math.PI + (i + 0.5) * (Math.PI / SEG);
+      const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+      const g = el('g', { transform: `translate(${x} ${y}) rotate(${a * 180 / Math.PI + 90})` });
+      const rect = el('rect', { x: -7, y: -20, width: 14, height: 40, rx: 6, fill: '#eceef3' });
+      g.appendChild(rect); medidor.appendChild(g); segs.push(rect);
+    }
+  })();
+  function corSegmento(i, n) {
+    const k = i / (SEG - 1);
+    // do menta ao coral, passando pelo azul do normal
+    const pontos = [[47,191,148], [91,124,250], [242,100,63]];
+    const seg = k < .5 ? [pontos[0], pontos[1], k / .5] : [pontos[1], pontos[2], (k - .5) / .5];
+    const c = seg[0].map((v, j) => Math.round(v + (seg[1][j] - v) * seg[2]));
+    return `rgb(${c})`;
+  }
+  function pulso() {
+    const p = C().pulso, n = Math.round(p / 100 * SEG);
+    segs.forEach((s, i) => {
+      const on = i < n;
+      setTimeout(() => {
+        s.setAttribute('fill', on ? corSegmento(i, n) : '#eceef3');
+        s.style.transform = on && i === n - 1 ? 'scale(1.18)' : '';
+      }, reduz ? 0 : i * 28);
+    });
+    contar($('#pulso-num'), p);
+    $('#pulso-normal').textContent = C().normal;
+    $('#pulso-etq-txt').textContent = C().nome;
+    $('#pulso-rot').textContent = p < C().normal ? `${C().normal - p} abaixo do comum` : p > C().normal + 5 ? `${p - C().normal} acima do comum` : 'dentro do comum';
+    // etiqueta acompanha a ponta do arco
+    const a = Math.PI + (Math.max(n, 1) - 0.5) * (Math.PI / SEG);
+    const box = medidor.getBoundingClientRect(), esc = box.width / 320 || 1;
+    const x = (160 + 160 * Math.cos(a)) * esc, y = (160 + 160 * Math.sin(a)) * esc;
+    const etq = $('#pulso-etq');
+    etq.style.left = Math.max(0, Math.min(box.width - 96, x - 44)) + 'px';
+    etq.style.top = Math.max(-10, y - 30) + 'px';
+  }
+
+  /* ------------------------------------------------------------------
+     Placas de número (inclinam com o ponteiro)
+     ------------------------------------------------------------------ */
+  function placas() {
+    const box = $('#placas'); box.innerHTML = '';
+    C().placas.forEach((p, i) => {
+      const a = document.createElement('a');
+      a.href = '#'; a.className = 'placa entra'; a.style.setProperty('--i', i);
+      a.style.background = `var(--${p.cor})`; a.style.color = 'var(--tinta)'; a.style.textDecoration = 'none';
+      if (atual === 'tensa' && i === 0) a.classList.add('destaque');
+      a.innerHTML = `<h4>${p.t}</h4><div class="det">${p.d}</div>
+        <div class="valor num"><span data-n>0</span>${p.suf ? `<small>${p.suf}</small>` : ''}</div>
+        <span class="comp">${p.comp}</span>
+        <span class="ir" aria-hidden="true"><svg class="ic s"><use href="#i-seta"/></svg></span>`;
+      box.appendChild(a);
+      requestAnimationFrame(() => { a.style.animation = `entra .7s var(--e-sai) ${i * 70}ms forwards`; });
+      a.addEventListener('animationend', () => { a.classList.remove('entra'); a.style.animation = 'none'; }, { once: true });
+      contar(a.querySelector('[data-n]'), p.v, { dec: p.dec || 0 });
+      if (!reduz && matchMedia('(pointer: fine)').matches) {
+        a.addEventListener('pointermove', (e) => {
+          const r = a.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+          a.style.transform = `perspective(700px) rotateX(${-y * 6}deg) rotateY(${x * 6}deg) translateY(-4px)`;
+        });
+        a.addEventListener('pointerleave', () => { a.style.transform = ''; });
+      }
+      a.addEventListener('click', e => e.preventDefault());
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Maia: digita e revela os sinais
+     ------------------------------------------------------------------ */
+  let maiaTimer;
+  function maia() {
+    clearTimeout(maiaTimer);
+    const balao = $('#maia-balao'), lista = $('#sinais');
+    balao.innerHTML = '<span class="digitando"><i></i><i></i><i></i></span>';
+    lista.innerHTML = '';
+    C().sinais.forEach((s) => {
+      const d = document.createElement('div'); d.className = 'sinal';
+      d.innerHTML = `<span class="q"><svg class="ic s"><use href="#${s.ic}"/></svg></span>
+        <div><b>${s.t}</b><p>${s.p}</p></div><span class="quando">${s.q}</span>
+        <div class="agir"><button class="mini-btn" type="button">${s.a}</button>
+        <span class="confianca">confiança <i>${[1,2,3].map(n => `<s class="${n <= s.conf ? 'on' : ''}"></s>`).join('')}</i></span></div>`;
+      lista.appendChild(d);
+    });
+    maiaTimer = setTimeout(() => {
+      balao.innerHTML = C().maia + ' <span class="hora">09h41</span>';
+      [...lista.children].forEach((d, i) => setTimeout(() => d.classList.add('vis'), reduz ? 0 : 180 + i * 140));
+    }, reduz ? 0 : 1100);
+  }
+
+  /* ------------------------------------------------------------------
+     Mapa: bairros com vértices compartilhados
+     ------------------------------------------------------------------ */
+  let semente = 7;
+  const rnd = () => { semente = (semente * 16807) % 2147483647; return (semente - 1) / 2147483646; };
+  const COLS = 7, ROWS = 5, W = 420, H = 320, PAD = 18;
+  const cw = (W - PAD * 2) / COLS, ch = (H - PAD * 2) / ROWS;
+  const MASCARA = [
+    '..XXX..',
+    '.XXXXX.',
+    'XXXXXXX',
+    '.XXXXXX',
+    '..XXX..'
+  ];
+  const NOMES = {
+    '0,2': 'Morada do Sol', '0,3': 'Nova Esperança', '0,4': 'Santo Antônio',
+    '1,1': 'Primavera', '1,2': 'Bela Vista', '1,3': 'Vila Nova', '1,4': 'Novo Horizonte', '1,5': 'Conjunto Palmeiras',
+    '2,0': 'Planalto', '2,1': 'São José', '2,2': 'Centro', '2,3': 'Morro da Vila Nova', '2,4': 'Parque Industrial', '2,5': 'Recanto Verde', '2,6': 'Jardim Leste',
+    '3,1': 'Santa Lúcia', '3,2': 'Jardim América', '3,3': 'Porto Dourado', '3,4': 'Boa Esperança', '3,5': 'Lagoa', '3,6': 'Cidade Alta',
+    '4,2': 'Vila Operária', '4,3': 'Beira-Rio', '4,4': 'Sul'
+  };
+  const CHAVE = { porto: '3,3', morro: '2,3', centro: '2,2', nova: '0,3' };
+  const vert = {};
+  const V = (r, c) => {
+    const k = r + ',' + c;
+    if (!vert[k]) {
+      const borda = r === 0 || c === 0 || r === ROWS || c === COLS;
+      const j = borda ? 0.22 : 0.32;
+      vert[k] = [PAD + c * cw + (rnd() - .5) * cw * j * 2, PAD + r * ch + (rnd() - .5) * ch * j * 2];
+    }
+    return vert[k];
+  };
+  const meios = {};
+  const M = (a, b) => {
+    const k = [a, b].sort().join('|');
+    if (!meios[k]) {
+      const p = vert[a], q = vert[b];
+      const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = q[0] - p[0], dy = q[1] - p[1];
+      const len = Math.hypot(dx, dy) || 1, off = (rnd() - .5) * 14;
+      meios[k] = [mx - dy / len * off, my + dx / len * off];
+    }
+    return meios[k];
+  };
+  const bairros = [];
+  const mapa = $('#mapa');
+  const defs = el('defs');
+  defs.innerHTML = `<pattern id="hach-mapa" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="transparent"/><rect width="2.6" height="7" fill="#f2643f" opacity=".55"/></pattern>`;
+  mapa.appendChild(defs);
+  const gB = el('g'), gH = el('g', { 'pointer-events': 'none' }), gF = el('g', { 'pointer-events': 'none' });
+  mapa.append(gB, gH, gF);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (MASCARA[r][c] !== 'X') continue;
+    const ks = [[r, c], [r, c + 1], [r + 1, c + 1], [r + 1, c]].map(([a, b]) => { V(a, b); return a + ',' + b; });
+    const pts = [];
+    for (let i = 0; i < 4; i++) { pts.push(vert[ks[i]]); pts.push(M(ks[i], ks[(i + 1) % 4])); }
+    const d = 'M' + pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z';
+    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    const id = r + ',' + c;
+    const path = el('path', { d, class: 'bairro', tabindex: 0 });
+    path.style.animationDelay = ((Math.hypot(r - 2, c - 3)) * 90) + 'ms';
+    const hach = el('path', { d, fill: 'url(#hach-mapa)', opacity: 0 });
+    hach.style.transition = 'opacity .5s';
+    gB.appendChild(path); gH.appendChild(hach);
+    bairros.push({ id, nome: NOMES[id] || 'Bairro', path, hach, cx, cy, ruido: rnd() });
+  }
+  const focos = {};
+  Object.entries(CHAVE).forEach(([k, id]) => {
+    const b = bairros.find(x => x.id === id);
+    const g = el('g', { opacity: 0 }); g.style.transition = 'opacity .5s';
+    g.append(
+      el('circle', { cx: b.cx, cy: b.cy, r: 14, class: 'foco-anel' }),
+      el('circle', { cx: b.cx, cy: b.cy, r: 14, class: 'foco-anel b' }),
+      el('circle', { cx: b.cx, cy: b.cy, r: 14, class: 'foco-anel c' }),
+      el('circle', { cx: b.cx, cy: b.cy, r: 5, fill: '#f2643f', stroke: '#fff', 'stroke-width': 2.5, class: 'foco-miolo' })
+    );
+    gF.appendChild(g); focos[k] = { g, b };
+  });
+
+  // intensidade de 0 a ~3 num bairro, na hora t (0 = agora)
+  function nivel(b, t) {
+    const cl = C();
+    let v = cl.base * (0.35 + b.ruido * 0.6);
+    cl.focos.forEach(f => {
+      const fb = CHAVE[f.b];
+      if (fb === b.id) v += f.forca * 1.6 * Math.exp(-Math.pow((t - f.pico) / 5, 2));
+      else {
+        const o = bairros.find(x => x.id === fb);
+        const dist = Math.hypot(o.cx - b.cx, o.cy - b.cy);
+        if (dist < 90) v += f.forca * 0.5 * Math.exp(-Math.pow((t - f.pico) / 6, 2)) * (1 - dist / 90);
+      }
+    });
+    return v;
+  }
+  function mistura(a, b, k) { return a.map((v, i) => Math.round(v + (b[i] - v) * k)); }
+  const CALMA = { tranquila: [215, 243, 234], normal: [221, 229, 255], tensa: [236, 238, 243] };
+  function corBairro(v) {
+    const calma = CALMA[atual];
+    if (v < 0.8) return `rgb(${mistura(calma, [238, 240, 245], Math.max(0, (v - 0.3) / 0.5) * .5)})`;
+    if (v < 1.6) return `rgb(${mistura([252, 225, 205], [249, 190, 160], (v - 0.8) / 0.8)})`;
+    return `rgb(${mistura([246, 150, 120], [229, 72, 77], Math.min(1, (v - 1.6) / 1.2))})`;
+  }
+  let horaVista = 0;
+  function pintarMapa(t) {
+    horaVista = t;
+    $("#leg-calma").style.background = `rgb(${CALMA[atual]})`;
+    bairros.forEach(b => {
+      const agora = nivel(b, 0), v = nivel(b, t);
+      b.path.setAttribute('fill', corBairro(t === 0 ? agora : v));
+      b.v = v;
+      b.hach.setAttribute('opacity', t > 0 && v - agora > 0.35 ? Math.min(1, (v - agora)) : 0);
+    });
+    Object.entries(focos).forEach(([k, f]) => {
+      const fc = C().focos.find(x => x.b === k);
+      const forte = fc && nivel(f.b, t) > 1.5;
+      f.g.setAttribute('opacity', forte ? 1 : 0);
+    });
+    const hh = (9 + 41 / 60 + t) % 24, dia = Math.floor((9 + 41 / 60 + t) / 24);
+    const rotDia = dia === 0 ? 'hoje' : dia === 1 ? 'amanhã' : 'quinta';
+    $('#mapa-hora').textContent = t === 0 ? 'Agora · 9h41' : `+${t} h · ${rotDia} ${Math.floor(hh)}h${t ? '' : '41'}`;
+  }
+  function montarMapa() {
+    bairros.forEach(b => { b.path.classList.remove('aparece'); void b.path.getBBox(); b.path.classList.add('aparece'); });
+    pintarMapa(horaVista);
+  }
+  // dica no mapa
+  const dica = $('#mapa-dica'), caixa = $('#mapa-caixa');
+  bairros.forEach(b => {
+    const mostrar = () => {
+      const r = caixa.getBoundingClientRect(), pr = b.path.getBoundingClientRect();
+      const v = b.v ?? nivel(b, 0);
+      const s = v < 0.8 ? 'tranquilo' : v < 1.6 ? 'pede atenção' : 'urgência alta';
+      dica.innerHTML = `<b>${b.nome}</b>${horaVista ? 'previsto: ' : ''}${s}`;
+      dica.style.left = (pr.left + pr.width / 2 - r.left) + 'px';
+      dica.style.top = (pr.top + pr.height / 2 - r.top) + 'px';
+      dica.classList.add('vis');
+    };
+    b.path.addEventListener('pointerenter', mostrar); b.path.addEventListener('focus', mostrar);
+    b.path.addEventListener('pointerleave', () => dica.classList.remove('vis')); b.path.addEventListener('blur', () => dica.classList.remove('vis'));
+  });
+
+  /* ------------------------------------------------------------------
+     Curva: 8 barras de passado + 16 de previsão (3 h cada)
+     ------------------------------------------------------------------ */
+  const curvaSvg = $('#curva-svg'), curva = $('#curva');
+  const N = 24, NP = 8;
+  let barras = [], linhaNormal, linhaAgora, pilAgora;
+  function serie() {
+    const cl = C(); const out = [];
+    for (let i = 0; i < N; i++) {
+      const t = (i - NP + 1) * 3; // horas relativas ao agora
+      const hora = (9.7 + t + 48) % 24;
+      const comum = 30 + 22 * Math.sin((hora - 6) / 24 * Math.PI * 2) * (hora > 5 && hora < 23 ? 1 : .4);
+      let v = comum * (0.45 + cl.base * 0.5);
+      cl.focos.forEach(f => { v += f.forca * 26 * Math.exp(-Math.pow((t - f.pico) / 6, 2)); });
+      v += (Math.sin(i * 2.3) * 3);
+      out.push({ t, v: Math.max(4, v), comum: Math.max(6, comum) });
+    }
+    return out;
+  }
+  function desenharCurva(animar) {
+    const r = curva.getBoundingClientRect();
+    const w = Math.max(200, r.width), h = Math.max(160, r.height);
+    curvaSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const dados = serie(), max = Math.max(...dados.map(d => Math.max(d.v, d.comum))) * 1.15;
+    const gap = 5, bw = (w - gap * (N - 1)) / N, base = h - 4;
+    if (!barras.length) {
+      curvaSvg.innerHTML = '';
+      const d = el('defs'); d.innerHTML = `<pattern id="hach-curva" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="transparent"/><rect width="2.4" height="6" fill="var(--clima)"/></pattern>`;
+      curvaSvg.appendChild(d);
+      for (let i = 0; i < N; i++) { const b = el('rect', { rx: Math.min(6, bw / 2), class: 'barra' }); curvaSvg.appendChild(b); barras.push(b); }
+      linhaNormal = el('path', { fill: 'none', stroke: '#a3a7b3', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' });
+      linhaAgora = el('line', { stroke: '#14161c', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' });
+      pilAgora = el('g'); pilAgora.innerHTML = `<rect x="-24" y="-11" width="48" height="22" rx="11" fill="#14161c"/><text y="4" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#fff">agora</text>`;
+      curvaSvg.append(linhaNormal, linhaAgora, pilAgora);
+      barras.forEach((b, i) => {
+        b.addEventListener('pointerenter', () => mostrarBarra(i));
+        b.addEventListener('pointerleave', () => { $('#barra-dica').style.opacity = 0; });
+      });
+    }
+    barras.forEach((b, i) => {
+      const d = dados[i], x = i * (bw + gap), bh = (d.v / max) * (base - 14);
+      b.setAttribute('x', x); b.setAttribute('width', bw);
+      const fut = i >= NP;
+      b.setAttribute('fill', fut ? 'url(#hach-curva)' : '#14161c');
+      b.setAttribute('stroke', fut ? 'var(--clima)' : 'none'); b.setAttribute('stroke-width', fut ? 1.2 : 0);
+      b.dataset.v = Math.round(d.v); b.dataset.t = d.t;
+      if (animar && !reduz) {
+        b.setAttribute('height', 0); b.setAttribute('y', base);
+        setTimeout(() => { b.setAttribute('height', bh); b.setAttribute('y', base - bh); }, 40 + i * 30);
+      } else { b.setAttribute('height', bh); b.setAttribute('y', base - bh); }
+      b.style.opacity = fut && i > NP + 1 ? Math.max(.55, 1 - (i - NP) * 0.03) : 1;
+    });
+    linhaNormal.setAttribute('d', 'M' + dados.map((d, i) => `${(i * (bw + gap) + bw / 2).toFixed(1)} ${(base - (d.comum / max) * (base - 14)).toFixed(1)}`).join('L'));
+    const xa = (NP - 1) * (bw + gap) + bw + gap / 2;
+    linhaAgora.setAttribute('x1', xa); linhaAgora.setAttribute('x2', xa); linhaAgora.setAttribute('y1', 14); linhaAgora.setAttribute('y2', base);
+    pilAgora.setAttribute('transform', `translate(${Math.min(w - 26, Math.max(26, xa))} 4)`);
+    curva._geo = { bw, gap, dados };
+    contar($('#cv-agora'), Math.round(dados[NP - 1].v));
+    contar($('#cv-prev'), Math.round(dados[NP + 1].v));
+    contar($('#cv-normal'), Math.round(dados[NP - 1].comum));
+    destacarHora(horaVista);
+  }
+  function mostrarBarra(i) {
+    const g = curva._geo; if (!g) return;
+    const d = g.dados[i], dc = $('#barra-dica');
+    dc.textContent = (d.t <= 0 ? (d.t === 0 ? 'agora' : `${d.t} h`) : `+${d.t} h · previsto`) + ` · ${Math.round(d.v)}`;
+    dc.style.left = (i * (g.bw + g.gap) + g.bw / 2) + 'px';
+    dc.style.opacity = 1;
+  }
+  function destacarHora(t) {
+    const i = Math.min(N - 1, NP - 1 + Math.round(t / 3));
+    barras.forEach((b, j) => { if (j >= NP) b.setAttribute('stroke-width', j === i && t > 0 ? 2.5 : 1.2); });
+    if (t > 0) mostrarBarra(i); else $('#barra-dica').style.opacity = 0;
+    $('#cv-prev-rot').textContent = t > 0 ? `previstas em +${t} h` : 'previstas em +6 h';
+    if (t > 0 && curva._geo) contar($('#cv-prev'), Math.round(curva._geo.dados[i].v), { ms: 250 });
+  }
+
+  /* ------------------------------------------------------------------
+     Régua do tempo
+     ------------------------------------------------------------------ */
+  const regua = $('#regua'), pol = $('#regua-polegar'), feito = $('#regua-feito'), prev = $('#regua-prev');
+  function regulaRegua(t) {
+    const k = t / 48;
+    pol.style.left = (k * 100) + '%';
+    feito.style.width = `calc(${k * 100}% )`;
+    prev.style.left = (k * 100) + '%'; prev.style.right = '0';
+    pintarMapa(t); destacarHora(t);
+  }
+  regua.addEventListener('input', () => { parar(); regulaRegua(+regua.value); });
+  let tocando = null;
+  function parar() { if (tocando) { cancelAnimationFrame(tocando); tocando = null; $('#tocar').innerHTML = '<svg class="ic"><use href="#i-play"/></svg>'; } }
+  $('#tocar').addEventListener('click', () => {
+    if (tocando) { parar(); return; }
+    $('#tocar').innerHTML = '<svg class="ic"><use href="#i-pausa"/></svg>';
+    let t0 = null; const de = +regua.value >= 48 ? 0 : +regua.value;
+    const dur = 7000 * (48 - de) / 48;
+    const passo = (ts) => {
+      if (!t0) t0 = ts;
+      const k = Math.min(1, (ts - t0) / dur);
+      const t = Math.round(de + (48 - de) * k);
+      if (+regua.value !== t) { regua.value = t; regulaRegua(t); }
+      if (k < 1) tocando = requestAnimationFrame(passo); else parar();
+    };
+    tocando = requestAnimationFrame(passo);
+  });
+  $('#btn-secundario').addEventListener('click', () => {
+    $('#ver-antes').scrollIntoView({ behavior: reduz ? 'auto' : 'smooth', block: 'center' });
+    setTimeout(() => { if (!tocando) $('#tocar').click(); }, reduz ? 0 : 600);
+  });
+
+  /* ------------------------------------------------------------------
+     Semana, o que deu certo, decisões
+     ------------------------------------------------------------------ */
+  function semana() {
+    const cl = C(), box = $('#semana'); box.innerHTML = '';
+    const dias = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+    const max = 90;
+    dias.forEach((d, i) => {
+      const v = cl.semana[i] || cl.prevSemana[i], ehPrev = !cl.semana[i];
+      const n = Math.max(1, Math.round(v / max * 14));
+      const col = document.createElement('div'); col.className = 'dia';
+      const pilha = document.createElement('div'); pilha.className = 'pilha';
+      for (let j = 0; j < 14; j++) { const q = document.createElement('i'); pilha.appendChild(q); if (j < n) setTimeout(() => q.className = ehPrev ? 'prev' : (i === 4 ? 'on' : 'on'), reduz ? 0 : 300 + i * 60 + j * 22); }
+      col.append(pilha); const s = document.createElement('span'); s.textContent = d; col.append(s);
+      box.appendChild(col);
+    });
+    const num = $('#semana-num');
+    num.innerHTML = '<span data-n>0</span><small>na semana, com a previsão</small>';
+    contar(num.querySelector('[data-n]'), cl.semanaNum);
+    $('#semana-tend').textContent = cl.semanaTend;
+  }
+  function boa() {
+    const cl = C(); $('#boa-titulo').textContent = cl.boaTitulo; $('#boa-sub').textContent = cl.boaSub;
+    $('#boa').innerHTML = cl.boa.map(b => `<li><span class="q" style="background:var(--${b.cor})"><svg class="ic s"><use href="#${b.ic}"/></svg></span><div><b>${b.t}</b><span>${b.s}</span></div><span class="fim">${b.f}</span></li>`).join('');
+  }
+  function decisoes() {
+    const cl = C(); $('#dec-sub').textContent = cl.decisoes.length + (cl.decisoes.length === 1 ? ' decisão' : ' decisões');
+    $('#decisoes').innerHTML = cl.decisoes.map(d => `<div class="dec"><span class="bol" style="background:${d.cor}"></span><div><b>${d.t}</b><span>${d.s}</span></div><button class="btn-circ" type="button" aria-label="Abrir ${d.t}"><svg class="ic s"><use href="#i-seta"/></svg></button></div>`).join('');
+  }
+
+  /* ------------------------------------------------------------------
+     Botões que seguem o ponteiro (de leve)
+     ------------------------------------------------------------------ */
+  if (!reduz && matchMedia('(pointer: fine)').matches) {
+    document.querySelectorAll('.magnetico').forEach(b => {
+      b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .12}px, ${(e.clientY - r.top - r.height / 2) * .2}px)`; });
+      b.addEventListener('pointerleave', () => { b.style.transform = ''; });
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Troca de clima
+     ------------------------------------------------------------------ */
+  const seg = $('#seg-clima'), ind = seg.querySelector('.seg-ind');
+  function moverIndicador() {
+    const b = seg.querySelector('[aria-pressed="true"]');
+    ind.style.width = b.offsetWidth + 'px';
+    ind.style.transform = `translateX(${b.offsetLeft - 4}px)`;
+  }
+  function aplicar(nome, primeira) {
+    atual = nome; root.dataset.clima = nome;
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.clima === nome));
+    moverIndicador();
+    manchete();
+    $('#sub').innerHTML = C().sub;
+    $('#btn-principal-txt').textContent = C().btn;
+    $('#btn-secundario').textContent = C().btn2;
+    placas(); maia(); semana(); boa(); decisoes();
+    setTimeout(pulso, primeira ? 500 : 0);
+    if (primeira) setTimeout(montarMapa, 700); else pintarMapa(horaVista);
+    desenharCurva(true);
+  }
+  seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.clima !== atual) aplicar(b.dataset.clima); });
+
+  /* ------------------------------------------------------------------
+     Amostras de cor da prancha
+     ------------------------------------------------------------------ */
+  const AMOSTRAS = {
+    'am-base': [['Tinta', '#14161c'], ['Tinta 2', '#3b3f4a'], ['Suave', '#6b7080'], ['Linha', '#e7e8ee'], ['Tela', '#f4f5f9'], ['Cartão', '#ffffff']],
+    'am-placas': [['Pêssego', '#fde8d6'], ['Céu', '#dbe7ff'], ['Lavanda', '#e6e2fb'], ['Menta', '#d7f3ea'], ['Lima', '#e8f8bd'], ['Névoa', '#eceef3']],
+    'am-sem': [['Tranquila', '#2fbf94'], ['Normal', '#5b7cfa'], ['Tensa', '#f2643f'], ['Maia', '#7050f5'], ['Alta', '#e5484d'], ['Média', '#f5923e'], ['Baixa', '#f2c94c'], ['Titã (logo)', '#0f4c5c'], ['Chama (logo)', '#f36f21']]
+  };
+  Object.entries(AMOSTRAS).forEach(([id, lista]) => {
+    $('#' + id).innerHTML = lista.map(([n, c]) => `<div class="amostra"><div class="cor" style="background:${c}"></div><div><b>${n}</b><span>${c}</span></div></div>`).join('');
+  });
+
+  // começa
+  document.body.classList.add('entrou');
+  aplicar('tranquila', true);
+  regulaRegua(0);
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { moverIndicador(); desenharCurva(false); pulso(); }, 120); });
+  document.fonts && document.fonts.ready.then(moverIndicador);
+})();
+</script>
+</body>
+</html>

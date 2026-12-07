@@ -1,0 +1,9 @@
+{
+  "name": "vila-dourada",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Painel Vila Dourada (site estático)",
+  "scripts": {
+    "test": "node --test"
+  }
+}

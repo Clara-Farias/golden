@@ -1,204 +1,363 @@
-/* Golden Atlas · tokens da marca
-   Fonte única para o manual e para o app. Regras em identidade-visual/movimento.md.
-   Cores em paleta.md, tipografia em tipografia.md. O app (index.html e cidadao.html) importa este arquivo. */
+/* Golden Atlas · tokens da identidade v2 ("Atlas que se sente", 1º/12/2026)
+   Fonte única para o app. Proposta em identidade-visual/proposta-v2.md, manual em identidade-visual/manual-v2/,
+   aplicação nas telas em identidade-visual/aplicacao-v2.md. O app (painel, portais, embed) importa este arquivo.
 
-/* ---------- Cores (paleta F, nomes do mito de Atlas) ---------- */
+   Os nomes antigos continuam (--primaria, --acao, --texto, --suave, --critica…) para não reescrever o CSS todo:
+   aqui eles recebem os valores da v2. Os nomes novos da v2 (--tinta, --clima, as placas, --g-*) valem também. */
+
+/* Escala do painel (css/leitura.css): o painel abre com `zoom` de 0,9 no <html>, como o navegador em 90%.
+   O `zoom` encolhe também vh/vw; por isso o CSS usa calc(N * var(--vh)) no lugar de Nvh (e --vw, --dvh, --svh),
+   que valem a tela inteira em qualquer escala. Fora do painel a escala é 1. */
 :root {
-  /* Marca */
-  --primaria: #0f4c5c;          /* Titã: logo, cabeçalho, barra do topo */
-  --primaria-escura: #0a3a47;
-  --secundaria: #008080;        /* Egeu: botão principal, seleção, foco */
-  --secundaria-texto: #006d6d;  /* Egeu escuro: Egeu como texto em fundo claro */
-  --acao: #008080;
-  --acao-hover: #006d6d;
+  --escala-ui: 1;
+  --vh: calc(1vh / var(--escala-ui));
+  --vw: calc(1vw / var(--escala-ui));
+  --dvh: calc(1dvh / var(--escala-ui));
+  --svh: calc(1svh / var(--escala-ui));
+  --lvh: calc(1lvh / var(--escala-ui));
+}
+
+/* ---------- Clima da cidade (js/clima-cidade.js põe data-clima no <html>) ----------
+   O Pulso (0 a 100) compara o agora com o comum da hora e decide o clima: tranquila, normal ou tensa.
+   Nenhum componente usa a cor de um clima direto: sempre --clima, --clima-suave e --clima-texto. A troca é
+   uma onda de 1,2 s (@property deixa a cor transitar). */
+@property --palco-a { syntax: '<color>'; inherits: true; initial-value: #e2e5f7; }
+@property --palco-b { syntax: '<color>'; inherits: true; initial-value: #dbe8f6; }
+@property --clima { syntax: '<color>'; inherits: true; initial-value: #5b7cfa; }
+@property --clima-suave { syntax: '<color>'; inherits: true; initial-value: #dde5ff; }
+@property --clima-texto { syntax: '<color>'; inherits: true; initial-value: #4a68e8; }
+
+:root {
+  /* ---------- v2: base ---------- */
+  --tinta: #14161c;          /* texto, botão principal, trilho */
+  --tinta-2: #3b3f4a;
+  --cartao-escuro: #14161c;  /* o cartão escuro (um por tela): a tinta, mas não inverte no escuro */
+  --apagado: #a3a7b3;
+  --linha: #e7e8ee;
+  --tela: #f4f5f9;           /* fundo dentro da moldura */
+  --moldura: #fbfbfd;
+
+  /* placas pastel (cartões de número; o texto por cima é sempre tinta) */
+  --pessego: #fde8d6;
+  --ceu: #dbe7ff;
+  --lavanda: #e6e2fb;
+  --menta: #d7f3ea;
+  --lima: #e8f8bd;
+  --nevoa: #eceef3;
+
+  /* clima */
+  --c-tranquila: #2fbf94; --c-tranquila-s: #d7f3ea; --c-tranquila-t: #167a5c;
+  --c-normal: #5b7cfa;    --c-normal-s: #dde5ff;    --c-normal-t: #4a68e8;
+  --c-tensa: #f2643f;     --c-tensa-s: #fde2d8;     --c-tensa-t: #c94a28;
+  --clima: var(--c-normal); --clima-suave: var(--c-normal-s); --clima-texto: var(--c-normal-t);
+  --palco-a: #e2e5f7; --palco-b: #dbe8f6;
+
+  /* Maia (branco sobre ela: 5,1:1) */
+  --maia: #7050f5;
+  --maia-s: #ebe6ff;
+
+  /* gravidade como preenchimento (pino, bolinha, barra): só estado, sempre com palavra ou forma */
+  --g-alta: #e5484d;
+  --g-media: #f5923e;
+  --g-baixa: #f2c94c;
+  --g-ok: #2fbf94;
+
+  /* Titã e Chama: só no logotipo e na assinatura */
+  --tita: #0f4c5c;
+  --chama: #f36f21;
+
+  /* grupos do cruzamento: pastel na tela, cor cheia como camada do mapa */
+  --q-ambos: #fbd3c4; --q-soA: #e1dafd; --q-soB: #d2e2ff; --q-nenhum: #d7f3ea;
+  --q-ambos-f: #e5484d; --q-soA-f: #7050f5; --q-soB-f: #4a68e8; --q-nenhum-f: #2fbf94;
+
+  /* ---------- nomes de sempre, valores da v2 ---------- */
+  /* Marca: a "cor da Prefeitura" (Personalização) pinta o trilho e o botão principal. De fábrica, tinta. */
+  --primaria: #14161c;
+  --primaria-escura: #000000;
+  --secundaria: #14161c;
+  --secundaria-texto: #14161c;
+  --acao: #14161c;
+  --acao-hover: #2a2d36;
   --sobre-acao: #ffffff;
-  --acento: #f36f21;            /* Chama: nome GOLDEN, traço da aba ativa e UM destaque por tela */
-  --sobre-acento: #17262b;      /* branco sobre Chama dá 3,0:1 */
-  --ia: #6d28d9;                /* Estrela: tudo que vem da Maia */
-  --ia-fundo: #f3eefd;
+  /* O "um destaque por tela" da v1 (Chama) virou a cor do clima. Texto em cima: tinta (o clima vivo não leva branco). */
+  --acento: var(--clima);
+  --sobre-acento: #14161c;
+  --ia: #7050f5;
+  --ia-fundo: #ebe6ff;
+  --ia-borda: #d9d0ff;
 
   /* Neutros */
-  --fundo: #f3f6f6;             /* Névoa */
-  --cartao: #ffffff;            /* Mármore */
+  --fundo: #f4f5f9;
+  --cartao: #ffffff;
   --elevado: #ffffff;
-  --texto: #17262b;             /* Bronze */
-  --suave: #5b6b70;             /* Pedra */
-  --borda: #dde5e6;             /* Coluna */
-  --barra: #0f4c5c;
-  --sup-2: #f7fafa;             /* superfície levemente abaixo do cartão */
-  --sup-3: #eef3f3;             /* faixa, chip neutro, hover */
-  --borda-forte: #c6d3d5;       /* borda de campo e de botão secundário */
-  --texto-2: #2c3e43;           /* texto forte em tabela e gráfico */
-  --titulo: #0f4c5c;            /* títulos em Titã */
+  --texto: #14161c;
+  --suave: #6b7080;
+  --borda: #e7e8ee;
+  --barra: #14161c;
+  --sup-2: #fbfbfd;
+  --sup-3: #eceef3;
+  --borda-forte: #d5d7e0;
+  --texto-2: #3b3f4a;
+  --titulo: #14161c;
 
-  /* Semânticas (toda cor de alerta vem com ícone ou palavra) */
-  --critica: #dc2626;
-  --alta: #c2410c;
-  --media: #eab308;             /* nunca texto: ver --media-texto */
-  --media-texto: #854d0e;       /* atenção como texto em fundo claro (7,0:1) */
-  --sobre-media: #0b1d22;
-  --positivo: #15803d;
-  --andamento: #2563eb;
+  /* Semânticas (toda cor de alerta vem com ícone ou palavra). O vermelho da v2 (#e5484d) fica nos pinos e
+     bolinhas (--g-alta); como texto e com branco por cima ele vai a #d63a3f, o mesmo tom passando de 4,5:1. */
+  --critica: #d63a3f;            /* urgência alta */
+  --alta: #f5923e;               /* urgência média: preenchimento; texto em --alta-texto */
+  --media: #f2c94c;              /* nunca texto: ver --media-texto */
+  --media-texto: #854d0e;
+  --sobre-media: #14161c;
+  --sobre-alta: #14161c;
+  --positivo: #167a5c;
+  --andamento: #4a68e8;
   --chip-texto: #ffffff;
-  --critica-texto: #b91c1c; --critica-fundo: #fef2f2; --critica-borda: #fecaca;
-  --alta-texto: #c2410c;    --alta-fundo: #fff7ed;
-  --media-fundo: #fefce8;
-  --positivo-fundo: #f0fdf4;
-  --andamento-fundo: #eff6ff;
-  --ia-borda: #ddd6fe;
-  --conjunta: #3730a3;
+  --critica-texto: #c9353a; --critica-fundo: #fde0de; --critica-borda: #f8c4c2;
+  --alta-texto: #a14a0c;    --alta-fundo: #fdeedd;
+  --media-fundo: #fdf5d8;
+  --positivo-fundo: #d7f3ea;
+  --andamento-fundo: #dbe7ff;
+  --conjunta: #4b34c9;
 
   /* Vidro dos painéis flutuantes sobre o mapa */
-  --vidro: rgba(255, 255, 255, 0.86);
-  --vidro-borda: rgba(255, 255, 255, 0.65);
+  --vidro: rgba(255, 255, 255, 0.78);
+  --vidro-borda: rgba(255, 255, 255, 0.9);
 
-  /* Foco do teclado: Bronze no claro, nunca Chama */
-  --foco: #17262b;
+  /* Foco do teclado: anel azul do clima normal, nunca a cor do clima atual */
+  --foco: #4a68e8;
 
-  /* Tipografia */
-  --fonte-titulo: 'Sora', 'Segoe UI', Helvetica, Arial, sans-serif;
-  --fonte-texto: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Tipografia: Plus Jakarta Sans em tudo, JetBrains Mono nas notas (hora, "em 6 h", fonte) */
+  --fonte-titulo: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fonte-texto: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fonte-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --f-ui: var(--fonte-texto);
+  --f-mono: var(--fonte-mono);
+
+  /* Escala de tamanhos. 12px só para meta (hora, origem, selo, tecla). */
+  --tx-meta: 12px;
+  --tx-2: 14px;      /* texto do painel */
+  --tx-corpo: 16px;
+  --tx-sub: 17px;    /* título de cartão */
+  --tx-titulo: 22px;
+  --tx-capa: 30px;   /* título da tela */
+  --tx-kpi: 40px;    /* número grande (peso 500, algarismos tabulares) */
+  --tx-manchete: 58px; /* a manchete do Início */
+  --lh-titulo: 1.15;
+  --lh-texto: 1.55;
+  --lh-meta: 1.4;
 }
 
-/* ---------- Elevação e superfícies (css/premium.css) ----------
-   Anel finíssimo + sombra curta + sombra longa e difusa, tingidas de Titã. Quatro níveis só:
-   tile (dentro de um cartão), 1 (cartão), 2 (cartão em hover, painel flutuante), 3 (gaveta, modal). */
+/* ---------- Forma e elevação ----------
+   Cantos 12/20/28/36, tudo em pílula, ícone sozinho em círculo de 44 px. Sombra em duas camadas suaves; a
+   moldura flutua sobre o palco com a sombra longa. */
 :root {
-  --elev-anel: rgba(15, 76, 92, 0.07);
-  --elev-tile: 0 0 0 1px var(--elev-anel), 0 1px 1px rgba(15, 76, 92, 0.03);
-  --elev-1: 0 0 0 1px var(--elev-anel), 0 1px 2px rgba(15, 76, 92, 0.05), 0 6px 16px -8px rgba(15, 76, 92, 0.12);
-  --elev-2: 0 0 0 1px rgba(15, 76, 92, 0.1), 0 2px 4px rgba(15, 76, 92, 0.05), 0 16px 32px -12px rgba(15, 76, 92, 0.22);
-  --elev-3: 0 0 0 1px rgba(15, 76, 92, 0.1), 0 4px 8px rgba(15, 76, 92, 0.06), 0 28px 56px -16px rgba(15, 76, 92, 0.3);
-  --sup-tile: linear-gradient(180deg, var(--cartao) 0%, var(--sup-2) 100%);
-  --trilho: color-mix(in srgb, var(--borda) 70%, transparent);
-  --raio-tile: 12px;
-  --raio-cartao: 16px;
-  --raio-painel: 20px;
+  --r-s: 12px; --r-m: 20px; --r-l: 28px; --r-xl: 36px; --r-pilula: 999px;
+  --sombra-1: 0 1px 2px rgba(20, 22, 28, .04), 0 2px 8px rgba(20, 22, 28, .04);
+  --sombra-2: 0 2px 4px rgba(20, 22, 28, .04), 0 12px 32px -8px rgba(20, 22, 28, .14);
+  --sombra-3: 0 24px 60px -20px rgba(20, 22, 28, .30), 0 4px 10px rgba(20, 22, 28, .06);
+  --sombra-palco: 0 40px 80px -24px rgba(20, 22, 28, .22), 0 12px 24px -12px rgba(20, 22, 28, .10);
+
+  --elev-anel: rgba(20, 22, 28, 0.05);
+  --elev-tile: 0 0 0 1px var(--elev-anel);
+  --elev-1: 0 0 0 1px #eff0f4, var(--sombra-1);
+  --elev-2: 0 0 0 1px #eff0f4, var(--sombra-2);
+  --elev-3: var(--sombra-3);
+  --sup-tile: var(--cartao);
+  --trilho: var(--nevoa);
+  --raio-tile: var(--r-s);
+  --raio-cartao: var(--r-m);
+  --raio-painel: var(--r-l);
+
+  /* Vitrine: na v2 o palco faz o papel do degradê; o cartão escuro é tinta. */
+  --grad-marca: linear-gradient(135deg, #14161c 0%, #23262f 100%);
+  --grad-noite: linear-gradient(135deg, #14161c 0%, #000000 100%);
+  --placa-marca: var(--clima-suave);
+  --placa-ia: var(--maia-s);
+  --tx-display: 56px;
 }
 
-/* Titã noturno */
+/* ---------- Clima ---------- */
+:root {
+  --respira: 5.5s; /* Pulso e "ao vivo" */
+  --deriva: 22s;   /* bolhas do palco */
+  --conta: 700ms;  /* contagem dos números */
+  transition: --palco-a var(--t-clima) ease, --palco-b var(--t-clima) ease, --clima var(--t-clima) ease,
+    --clima-suave var(--t-clima) ease, --clima-texto var(--t-clima) ease;
+}
+[data-clima="tranquila"] {
+  --clima: var(--c-tranquila); --clima-suave: var(--c-tranquila-s); --clima-texto: var(--c-tranquila-t);
+  --palco-a: #d6f1e8; --palco-b: #e0e8fb; --respira: 8s; --deriva: 32s; --conta: 900ms;
+}
+[data-clima="normal"] {
+  --clima: var(--c-normal); --clima-suave: var(--c-normal-s); --clima-texto: var(--c-normal-t);
+  --palco-a: #e2e5f7; --palco-b: #dbe8f6; --respira: 5.5s; --deriva: 22s; --conta: 700ms;
+}
+[data-clima="tensa"] {
+  --clima: var(--c-tensa); --clima-suave: var(--c-tensa-s); --clima-texto: var(--c-tensa-t);
+  --palco-a: #fde1d5; --palco-b: #f4dbe6; --respira: 3.2s; --deriva: 12s; --conta: 500ms;
+}
+/* Quem tem clima próprio (a sala de crise, o <body>) também troca em onda. */
+[data-clima] {
+  transition: --palco-a var(--t-clima) ease, --palco-b var(--t-clima) ease, --clima var(--t-clima) ease,
+    --clima-suave var(--t-clima) ease, --clima-texto var(--t-clima) ease;
+}
+/* "Fundo que sente a cidade" desligado (Personalização): o palco fica no do clima normal. */
+:root[data-palco="fixo"] { --palco-a: #e2e5f7; --palco-b: #dbe8f6; }
+
+/* ---------- Escuro (provisório: o modo escuro da v2 fica para a próxima rodada; aqui ele é feito sobre a tinta) ---------- */
 [data-tema="escuro"] {
+  --tinta: #eef0f4;
+  --cartao-escuro: #14161b;
+  --tinta-2: #c9ccd6;
+  --apagado: #858b9b;
+  --linha: #3b404c;
+  --tela: #1f232b;
+  --moldura: #252932;
+  --pessego: #46332d; --ceu: #2d3852; --lavanda: #383152; --menta: #25423b; --lima: #373f29; --nevoa: #333844;
+  --c-tranquila-s: #25423b; --c-normal-s: #2d3852; --c-tensa-s: #3a2620;
+  --c-tranquila-t: #5fd6b0; --c-normal-t: #9db0ff; --c-tensa-t: #ff9a7c;
+  --palco-a: #27324a; --palco-b: #2b2640;
+  --q-ambos: #3a2124; --q-soA: #2a2545; --q-soB: #222c45; --q-nenhum: #25423b;
+  --maia: #a08cff; --maia-s: #383152;
+
   --elev-anel: rgba(255, 255, 255, 0.06);
-  --elev-tile: 0 0 0 1px var(--elev-anel), inset 0 1px 0 rgba(255, 255, 255, 0.03);
-  --elev-1: 0 0 0 1px var(--elev-anel), inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 24px -14px rgba(0, 0, 0, 0.6);
-  --elev-2: 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 36px -14px rgba(0, 0, 0, 0.7);
-  --elev-3: 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 60px -16px rgba(0, 0, 0, 0.75);
-  --sup-tile: linear-gradient(180deg, var(--elevado) 0%, var(--cartao) 100%);
+  --elev-tile: 0 0 0 1px var(--elev-anel);
+  --elev-1: 0 0 0 1px var(--elev-anel), 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+  --elev-2: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 36px -14px rgba(0, 0, 0, 0.7);
+  --elev-3: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 60px -16px rgba(0, 0, 0, 0.75);
+  --sombra-1: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --sombra-2: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 36px -14px rgba(0, 0, 0, 0.7);
+  --sombra-3: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 60px -16px rgba(0, 0, 0, 0.75);
+  --sombra-palco: 0 40px 80px -24px rgba(0, 0, 0, 0.6);
+  --sup-tile: var(--cartao);
+  --grad-marca: linear-gradient(135deg, #14161b 0%, #252932 100%);
 
-  --primaria: #0f4c5c;
-  --secundaria: #2bb3b3;
-  --secundaria-texto: #5cc8c8;
-  --acao: #2bb3b3;
-  --acao-hover: #5cc8c8;
-  --sobre-acao: #062024;
-  --acento: #f58a4b;
-  --sobre-acento: #1a0e05;
-  --ia: #b19cfa;
-  --ia-fundo: #251f45;
+  --primaria: #14161b;
+  --primaria-escura: #14161b;
+  --secundaria: #eef0f4;
+  --secundaria-texto: #eef0f4;
+  --acao: #eef0f4;
+  --acao-hover: #ffffff;
+  --sobre-acao: #14161c;
+  --sobre-acento: #14161c;
+  --ia: #a08cff;
+  --ia-fundo: #383152;
+  --ia-borda: #453c78;
 
-  --fundo: #0b1d22;
-  --cartao: #11292f;
-  --elevado: #17343c;
-  --texto: #e7eff1;
-  --suave: #9fb3b8;
-  --borda: #24454e;
-  --barra: #081519;
-  --primaria-escura: #081519;
-  --sup-2: #143038;
-  --sup-3: #17343c;
-  --borda-forte: #33575f;
-  --texto-2: #c9d6d9;
-  --titulo: #9fdadd;
+  --fundo: #1f232b;
+  --cartao: #2b2f38;
+  --elevado: #333844;
+  --texto: #eef0f4;
+  --suave: #9aa0ad;
+  --borda: #3b404c;
+  --barra: #14161b;
+  --sup-2: #252932;
+  --sup-3: #333844;
+  --borda-forte: #4b515e;
+  --texto-2: #c9ccd6;
+  --titulo: #eef0f4;
 
-  --critica: #f87171;
-  --alta: #fb923c;
-  --media: #facc15;
-  --media-texto: #facc15;
-  --positivo: #4ade80;
-  --andamento: #60a5fa;
-  --chip-texto: #0b1d22;
-  --sobre-media: #0b1d22;
-  --critica-texto: #fca5a5; --critica-fundo: #2a1519; --critica-borda: #5b232a;
-  --alta-texto: #fdba74;    --alta-fundo: #2a1c11;
-  --media-fundo: #2a2611;
-  --positivo-fundo: #10281c;
-  --andamento-fundo: #142f40;
-  --ia-borda: #3b3170;
-  --conjunta: #a5b4fc;
-  --vidro: rgba(17, 41, 47, 0.9);
-  --vidro-borda: rgba(159, 179, 184, 0.18);
-  --foco: #e7eff1;
+  --critica: #ff6b6f;
+  --alta: #ffa45c;
+  --media: #f5d264;
+  --media-texto: #f5d264;
+  --positivo: #5fd6b0;
+  --andamento: #9db0ff;
+  --chip-texto: #14161c;
+  --sobre-media: #14161c;
+  --critica-texto: #ff8f92; --critica-fundo: #3a1f22; --critica-borda: #5b2a2e;
+  --alta-texto: #ffb27a;    --alta-fundo: #3a2a1d;
+  --media-fundo: #33301c;
+  --positivo-fundo: #25423b;
+  --andamento-fundo: #2d3852;
+  --conjunta: #b8adff;
+  --vidro: rgba(27, 30, 36, 0.86);
+  --vidro-borda: rgba(255, 255, 255, 0.08);
+  --foco: #9db0ff;
   color-scheme: dark;
 }
-/* Troca de tema: crossfade curto das cores (movimento.md, item 15). */
+/* Troca de tema: crossfade curto das cores. */
 html.trocando-tema, html.trocando-tema * { transition: background-color var(--dur-media) var(--ease-move), color var(--dur-media) var(--ease-move), border-color var(--dur-media) var(--ease-move) !important; }
 
-/* ---------- Movimento ---------- */
+/* ---------- Movimento ----------
+   Muito movimento, no ritmo do clima; "reduzir movimento" desliga tudo o que não é informação. As telas de
+   trabalho seguem rápidas. Animar só transform, opacity, filter e stroke-dashoffset. */
 :root {
-  /* Duração */
-  --dur-micro: 120ms;   /* hover, toque, foco */
-  --dur-curta: 200ms;   /* chip, alternador, tooltip, menu */
-  --dur-media: 300ms;   /* gaveta, modal, troca de tema */
-  --dur-longa: 500ms;   /* entrada de tela, gráfico, primeira contagem */
-  --dur-foco: 600ms;    /* alvo de foco, número que mudou (uma vez) */
-  --dur-pulso: 1800ms;  /* o único pulso contínuo: alerta crítico */
+  /* v2 */
+  --e-sai: cubic-bezier(.16, 1, .3, 1);
+  --e-mola: cubic-bezier(.34, 1.56, .64, 1);
+  --t-micro: 160ms; --t-media: 320ms; --t-longa: 700ms; --t-clima: 1200ms;
 
-  /* Curva */
-  --ease-sai: cubic-bezier(.2, .7, .2, 1);     /* padrão: aparece e pousa */
+  /* nomes de sempre */
+  --dur-micro: 160ms;   /* hover, toque, foco */
+  --dur-curta: 220ms;   /* chip, alternador, dica, menu */
+  --dur-media: 320ms;   /* gaveta, modal, troca de tema */
+  --dur-longa: 700ms;   /* entrada de tela, gráfico, primeira contagem */
+  --dur-foco: 700ms;    /* alvo de foco, número que mudou (uma vez) */
+  --dur-pulso: 1800ms;  /* o pulso do crítico fora do prazo */
+
+  --ease-sai: var(--e-sai);                    /* padrão: aparece e pousa */
   --ease-move: cubic-bezier(.4, 0, .2, 1);     /* muda de lugar */
   --ease-entra: cubic-bezier(.4, 0, 1, 1);     /* sai da tela */
-  --ease-alerta: cubic-bezier(.3, 1.4, .5, 1); /* mola: só símbolo e confirmações do cidadão */
-  --ease-maia: cubic-bezier(.6, 0, .3, 1);     /* só a estrela da Maia pensando */
+  --ease-alerta: var(--e-mola);                /* mola */
+  --ease-maia: cubic-bezier(.6, 0, .3, 1);
 
-  /* Cascata */
-  --cascata-passo: 40ms; /* até 6 itens */
+  /* Cascata: os blocos entram a 70 ms um do outro */
+  --cascata-passo: 70ms;
 }
 
 /* Portal do cidadão: um passo mais macio */
 .tema-cidadao {
-  --dur-micro: 160ms;
-  --dur-curta: 250ms;
-  --dur-media: 350ms;
+  --dur-micro: 180ms;
+  --dur-curta: 260ms;
+  --dur-media: 360ms;
 }
 
 /* Telão / projetor: mais lento, sem piscar rápido */
 .tema-telao {
   --dur-curta: 300ms;
   --dur-media: 500ms;
-  --dur-longa: 700ms;
+  --dur-longa: 800ms;
 }
 
 /* ---------- Movimentos da marca ---------- */
 
-/* 1 · Pulso crítico (o único pulso do app) */
+/* 1 · Pulso crítico */
 @keyframes ga-pulso { from { transform: scale(1); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
 
-/* 2 · Alerta chega: eco da splash (cresce com mola e balança na ponta) */
+/* 2 · Alerta chega (mola) */
 @keyframes ga-chega { 0% { opacity: 0; transform: scale(.35); } 55% { opacity: 1; transform: scale(1.12); } 75% { transform: scale(.96); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes ga-balanca { 0%, 100% { rotate: 0deg; } 20% { rotate: -7deg; } 45% { rotate: 6deg; } 70% { rotate: -3deg; } }
 
 /* 3 · Alvo de foco: anéis fecham sobre o alvo (cor em --alvo-cor) */
 @keyframes ga-alvo { from { transform: scale(2.4); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: 0; } }
 
-/* 4 · Carregando: hachura a 16° */
+/* 4 · Carregando */
 @keyframes ga-hachura { from { background-position: 200% 0; } to { background-position: -100% 0; } }
 .ga-carregando {
-  background-color: #f3f6f6;
+  background-color: var(--nevoa);
   background-image: linear-gradient(106deg, transparent 35%, rgba(255, 255, 255, .75) 50%, transparent 65%);
   background-size: 200% 100%;
   animation: ga-hachura 1.4s linear infinite;
 }
 
-/* 6 · Equipe em campo: tracejado andando (stroke-dasharray no elemento) */
+/* 6 · Equipe em campo: tracejado andando */
 @keyframes ga-rota { to { stroke-dashoffset: -24; } }
 
 /* 7 · Número mudou */
-@keyframes ga-mudou { from { background-color: rgba(0, 128, 128, .14); } to { background-color: transparent; } }
+@keyframes ga-mudou { from { background-color: color-mix(in srgb, var(--clima) 22%, transparent); } to { background-color: transparent; } }
 
-/* 9 · Maia pensando */
-@keyframes ga-maia-gira { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(45deg) scale(.78); } 100% { transform: rotate(90deg) scale(1); } }
+/* 9 · Maia pensando (as Plêiades respiram) */
+@keyframes ga-maia-gira { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(30deg) scale(.86); } 100% { transform: rotate(60deg) scale(1); } }
 @keyframes ga-maia-onda { from { opacity: .55; transform: scale(1); } to { opacity: 0; transform: scale(1.45); } }
 @keyframes ga-maia-pisca { 50% { opacity: .4; } }
+
+/* v2: respiração, deriva do palco, curvas que se desenham, entrada da moldura e dos blocos */
+@keyframes ga-respira { 0%, 100% { transform: scale(.88); opacity: .6; } 50% { transform: scale(1.1); opacity: 1; } }
+@keyframes ga-anel { 0% { transform: scale(.6); opacity: .7; } 60%, 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes ga-deriva { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(60px, -40px, 0) scale(1.08); } 100% { transform: translate3d(-40px, 30px, 0) scale(.96); } }
+@keyframes ga-desenha { to { stroke-dashoffset: 0; } }
+@keyframes ga-moldura { from { opacity: 0; transform: translateY(28px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes ga-entra { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
 /* Fade genérico (também o substituto de "reduzir movimento") */
 @keyframes ga-aparece { from { opacity: 0; } to { opacity: 1; } }
@@ -208,54 +367,54 @@ html.trocando-tema, html.trocando-tema * { transition: background-color var(--du
   .ga-carregando { animation: none; background-image: none; }
 }
 
-/* ---------- Gráficos (proposta, ver identidade-visual/dataviz.md) ---------- */
+/* ---------- Gráficos ----------
+   Gramática da previsão: sólido = aconteceu, hachura = previsto, faixa = incerteza, pílula "agora".
+   Séries na ordem: azul do normal, tinta, coral, menta. */
 :root {
-  /* Séries, sempre nesta ordem: Lagoa, Fundo, Vinho, Terra */
-  --viz-1: #2b98b0;
-  --viz-2: #085b87;
-  --viz-3: #931f5b;
-  --viz-4: #7a4800;
-  --viz-contexto: #b4c2c5; /* comparação: ano passado, média, "outros" */
+  --viz-1: #5b7cfa;
+  --viz-2: #14161c;
+  --viz-3: #f2643f;
+  --viz-4: #2fbf94;
+  --viz-contexto: #c9ccd6; /* comparação: ano passado, comum da hora, "outros" */
+  --viz-hachura: repeating-linear-gradient(45deg, var(--apagado) 0 2px, transparent 2px 5px);
 
-  /* Moldura */
   --viz-fundo: #ffffff;
-  --viz-grade: #e8eeef;
-  --viz-base: #b4c2c5;
-  --viz-eixo: #5b6b70;
-  --viz-valor: #17262b;
-  --viz-meta: #17262b;      /* tracejada 4/3, 1,5 px */
-  --viz-zona-ruim: rgba(220, 38, 38, .08);
+  --viz-grade: #eceef3;
+  --viz-base: #c9ccd6;
+  --viz-eixo: #6b7080;
+  --viz-valor: #14161c;
+  --viz-meta: #14161c;      /* tracejada 4/3, 1,5 px */
+  --viz-zona-ruim: rgba(229, 72, 77, .08);
 
-  /* Quantidade: rampa Egeu (termina em Titã) */
-  --viz-seq-100: #e0f3f4; --viz-seq-200: #b3dee1; --viz-seq-300: #80c5cc; --viz-seq-400: #49a8b4;
-  --viz-seq-500: #198999; --viz-seq-600: #00697b; --viz-seq-700: #0f4d5d;
+  /* Quantidade: rampa do azul do clima normal (termina em tinta) */
+  --viz-seq-100: #eef2ff; --viz-seq-200: #dbe4ff; --viz-seq-300: #b6c6fd; --viz-seq-400: #8aa2fb;
+  --viz-seq-500: #5b7cfa; --viz-seq-600: #3a55c9; --viz-seq-700: #1f2c6b;
 
-  /* Acima × abaixo: Vinho ↔ Coluna ↔ Egeu */
-  --viz-div-v3: #761d4a; --viz-div-v2: #9d2964; --viz-div-v1: #bb4e80; --viz-div-v0: #e1a2bb;
-  --viz-div-centro: #dde5e6;
-  --viz-div-e0: #80c5cc; --viz-div-e1: #198999; --viz-div-e2: #00697b; --viz-div-e3: #0f4d5d;
+  /* Acima × abaixo: coral ↔ névoa ↔ menta */
+  --viz-div-v3: #a8361a; --viz-div-v2: #d9532f; --viz-div-v1: #f2643f; --viz-div-v0: #fbc3b0;
+  --viz-div-centro: #eceef3;
+  --viz-div-e0: #a9e6d1; --viz-div-e1: #2fbf94; --viz-div-e2: #1f9a76; --viz-div-e3: #167a5c;
 }
 
-/* Titã noturno */
 [data-tema="escuro"] {
-  --viz-1: #00aaac;
-  --viz-2: #3e70c7;
-  --viz-3: #ac5487;
-  --viz-4: #b17000;
-  --viz-contexto: #4b6870;
+  --viz-1: #8aa2fb;
+  --viz-2: #eef0f4;
+  --viz-3: #ff8a66;
+  --viz-4: #5fd6b0;
+  --viz-contexto: #4a4f5c;
 
-  --viz-fundo: #11292f;
-  --viz-grade: #1c3a42;
-  --viz-base: #4b6870;
-  --viz-eixo: #9fb3b8;
-  --viz-valor: #e7eff1;
-  --viz-meta: #e7eff1;
-  --viz-zona-ruim: rgba(248, 113, 113, .14);
+  --viz-fundo: #2b2f38;
+  --viz-grade: #3b404c;
+  --viz-base: #4a4f5c;
+  --viz-eixo: #9aa0ad;
+  --viz-valor: #eef0f4;
+  --viz-meta: #eef0f4;
+  --viz-zona-ruim: rgba(255, 107, 111, .14);
 
-  --viz-seq-100: #13323c; --viz-seq-200: #104a56; --viz-seq-300: #056774; --viz-seq-400: #058490;
-  --viz-seq-500: #2ca1ab; --viz-seq-600: #60bfc6; --viz-seq-700: #9fdadd;
+  --viz-seq-100: #1d2234; --viz-seq-200: #243058; --viz-seq-300: #2f4285; --viz-seq-400: #3f58b4;
+  --viz-seq-500: #5b7cfa; --viz-seq-600: #8aa2fb; --viz-seq-700: #c3cffd;
 
-  --viz-div-v3: #edbed3; --viz-div-v2: #de94b7; --viz-div-v1: #ca6b97; --viz-div-v0: #8c395f;
-  --viz-div-centro: #24454e;
-  --viz-div-e0: #056774; --viz-div-e1: #2ca1ab; --viz-div-e2: #60bfc6; --viz-div-e3: #9fdadd;
+  --viz-div-v3: #ffc3b0; --viz-div-v2: #ff9a7c; --viz-div-v1: #f2643f; --viz-div-v0: #7a3524;
+  --viz-div-centro: #3b404c;
+  --viz-div-e0: #1f5a48; --viz-div-e1: #2fbf94; --viz-div-e2: #5fd6b0; --viz-div-e3: #a9e6d1;
 }
