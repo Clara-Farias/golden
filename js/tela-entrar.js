@@ -42,35 +42,12 @@
     const exemploEmail = `nome@${GC.DOMINIO_DEMO || 'prefeitura.demo'}`;
     ['en-email', 'en-rec-email'].forEach((id) => { $(id).placeholder = exemploEmail; });
 
-    // Fundo do lado da marca: o campo de símbolos com um aceso (manual, cap. 05), como na abertura do painel.
-    // Duas zonas limpas: o logo em cima e o texto embaixo; o resto do lado fica preenchido.
-    // O símbolo aceso muda de lugar com a cidade (cada prefeitura tem o seu campo).
+    // Fundo do lado da marca: na v2 é o próprio palco (curvas de nível e bolhas, css/paginas-v2.css). Com fundo
+    // próprio (Personalização → Entrada do painel: cor lisa ou imagem com véu), o lado vira a faixa da Prefeitura.
+    // O campo de símbolos da v1 saiu: não é mais desenhado aqui nem na capa de saída.
     const marca = document.querySelector('.en-marca');
-    // Fundo próprio (Personalização → Entrada do painel): cor lisa ou imagem com véu, no lugar do grafismo.
-    const comGrafismo = !GC.personalizacao || !marca || GC.personalizacao.aplicarFundo(marca);
+    if (GC.personalizacao && marca) GC.personalizacao.aplicarFundo(marca);
     const transicao = GC.personalizacao ? GC.personalizacao.entrada().entrada.transicao : 'abrir';
-    if (GC.grafismo && marca && comGrafismo) {
-      // Pelo nome (o que a pessoa vê); fica sempre na faixa livre entre o logo e o texto.
-      const s = GC.grafismo.semente(cidade);
-      const alvo = [900 * (0.5 + (s % 7) / 20), 1200 * (0.22 + (Math.floor(s / 7) % 6) * 0.05)];
-      const campo = GC.grafismo.campoAlerta({ w: 900, h: 1200, k: 1, cor: '#ffffff', op: 0.12, zonas: [{ x: 40, y: 40, w: 420, h: 110 }, { x: 40, y: 760, w: 760, h: 380 }], alvo, logo: marcaPref.logo });
-      marca.insertAdjacentHTML('afterbegin', GC.grafismo.fundo(campo, 900, 1200, 'ga-grafismo en-campo'));
-      if (!reduzir) animarCampo(marca.querySelector('.en-campo'));
-    }
-
-    // Entrada da página: os símbolos surgem das bordas para dentro, em direção ao aceso, que chega por último
-    // como um aviso (movimento.md, item 2). Só opacidade e escala, uma vez; o laranja não pulsa depois.
-    function animarCampo(svg) {
-      const aceso = svg.querySelector('.ga-aceso');
-      const pos = (g) => (g.getAttribute('transform').match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/) || [0, 0, 0]).slice(1).map(Number);
-      const [ax, ay] = aceso ? pos(aceso) : [450, 600];
-      const simbolos = [...svg.children].filter((g) => g.tagName.toLowerCase() === 'g' && g !== aceso);
-      const dist = simbolos.map((g) => { const [x, y] = pos(g); return Math.hypot(x - ax, y - ay); });
-      const maior = Math.max(1, ...dist);
-      simbolos.forEach((g, i) => { g.style.animationDelay = `${Math.round((1 - dist[i] / maior) * 650)}ms`; });
-      if (aceso) aceso.innerHTML = `<g class="en-aceso-in">${aceso.innerHTML}</g>`;
-      svg.classList.add('en-campo-anima');
-    }
 
     // Links do rodapé levam a cidade escolhida.
     const comCidade = (pagina, extra = {}) => {
@@ -105,12 +82,13 @@
       p.innerHTML = texto;
       p.hidden = !texto;
     };
-    function erroCampo(input, texto) {
+    function erroCampo(input, texto, focar = true) {
       const p = $(`${input.id}-erro`);
+      // O foco vem antes da mensagem: voltar ao campo apaga o erro dele, e este foco é o que leva ao erro.
+      if (texto && focar && document.activeElement !== input) input.focus();
       input.setAttribute('aria-invalid', texto ? 'true' : 'false');
       input.closest('.en-campo').classList.toggle('invalido', !!texto);
       if (p) { p.innerHTML = texto ? `<i class="ti ti-alert-circle" aria-hidden="true"></i> ${texto}` : ''; p.hidden = !texto; }
-      if (texto) input.focus();
     }
     const limparErros = (form) => {
       erro(form, '');
@@ -120,12 +98,27 @@
     document.querySelectorAll('.en-campo input').forEach((i) => i.addEventListener('input', () => {
       if (i.getAttribute('aria-invalid') === 'true') erroCampo(i, '');
     }));
+    // Saiu do e-mail: confere já (sem roubar o foco). Vazio só conta quando a pessoa segue para outro campo do
+    // formulário, não quando vai a um link ou a outro jeito de entrar. Voltar ao campo apaga a mensagem.
+    ['en-email', 'en-rec-email'].forEach((id) => {
+      const i = $(id);
+      if (!i) return;
+      i.addEventListener('blur', (e) => {
+        const email = i.value.trim();
+        const para = e.relatedTarget;
+        const segue = para && para.form === i.form && (para.matches('input') || para.type === 'submit');
+        if (email ? !emailValido(email) : segue) erroCampo(i, textoEmailInvalido(email), false);
+      });
+      i.addEventListener('focus', () => { if (i.getAttribute('aria-invalid') === 'true') erroCampo(i, ''); });
+    });
 
     // ---- passos ----
     const passos = [...document.querySelectorAll('.en-passo')];
     const caixa = $('en-caixa');
     let passoAtual = '';
     const cartao = document.querySelector('.en-cartao');
+    // Algo já está em andamento (conferindo a senha, confirmando no gov.br ou abrindo o painel): outro clique espera.
+    const emAndamento = () => !!cartao.querySelector('.en-botao.carregando, .en-govbr-lista.ocupada') || document.body.classList.contains('en-saindo');
     // A ordem diz o sentido: avançar entra pela direita, voltar entra pela esquerda.
     const ORDEM_PASSOS = ['inicio', 'entrar', 'govbr', 'primeiro', 'email', 'codigo', 'senha'];
     let fimTroca = null;
@@ -173,13 +166,14 @@
       if (de && de !== alvo) $('en-anuncio').textContent = alvo.querySelector('h2').textContent;
       limparErros(alvo);
       // O primeiro campo que está à vista (com "Continuar como", o e-mail fica escondido e o foco vai para a senha).
-      const foco = focar ? $(focar) : [...alvo.querySelectorAll('input:not([type=checkbox]), .en-govbr-item, .en-botao-govbr')].find((el) => el.offsetParent !== null) || alvo.querySelector('h2');
+      const foco = focar ? $(focar) : [...alvo.querySelectorAll('input:not([type=checkbox]), .en-govbr-item, .en-continuar, .en-botao-govbr')].find((el) => el.offsetParent !== null) || alvo.querySelector('h2');
       if (foco) foco.focus();
       // A caixa simulada só faz sentido enquanto o código ainda vai ser digitado.
       if (passo !== 'codigo') caixa.hidden = true;
       if (passo !== 'codigo') pararRelogios();
     }
     document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => {
+      if (emAndamento()) return;
       if (b.dataset.ir === 'email' && passoAtual === 'entrar') $('en-rec-email').value = $('en-email').value.trim();
       ir(b.dataset.ir);
     }));
@@ -216,20 +210,21 @@
     // Do login ao painel sem corte: o lado da marca se abre até cobrir a tela e vira a tela de abertura do painel
     // (mesmo fundo, mesmo campo, mesmo logo e mesmo texto do #carregando do index.html), que continua de lá.
     function passarAoPainel(url) {
+      // Demonstração: "Mostrar o primeiro acesso ao entrar" abre o fluxo do jeito de usar no painel (js/boas-vindas.js).
+      if ($('en-boasvindas') && $('en-boasvindas').checked) { const x = new URL(url); x.searchParams.set('boasvindas', '1'); url = x.toString(); }
       const ir = () => window.location.assign(url);
       // Transição escolhida na Personalização: abrir (o lado da marca cobre a tela), esmaecer ou direta.
-      if (reduzir || !marca || !GC.grafismo || transicao === 'direta') { ir(); return; }
+      if (reduzir || !marca || transicao === 'direta') { ir(); return; }
       const r = marca.getBoundingClientRect();
       const lado = window.innerWidth <= 820 ? 'cima' : 'esq';
       const desloc = lado === 'esq' ? `translateX(${Math.round(r.right - window.innerWidth)}px)` : `translateY(${Math.round(r.bottom - window.innerHeight)}px)`;
-      const campo = GC.grafismo.campoAlerta({ w: 1600, h: 900, k: 1.1, cor: '#ffffff', op: 0.13, zonas: [{ x: 520, y: 230, w: 560, h: 440 }], alvo: [1600 * 5 / 6, 900 / 4], logo: marcaPref.logo });
       const logo = marcaPref.logo || 'identidade-visual/logo/svg/vertical-escuro.svg';
       const capa = document.createElement('div');
       capa.className = `en-saida${transicao === 'esmaecer' ? ' en-saida-esmaece' : ''}`;
       capa.setAttribute('role', 'status');
       if (transicao !== 'esmaecer') capa.style.transform = desloc;
-      const grafismoNaCapa = GC.personalizacao ? GC.personalizacao.aplicarFundo(capa) : true;
-      capa.innerHTML = `${grafismoNaCapa ? GC.grafismo.fundo(campo, 1600, 900, 'ga-grafismo en-saida-campo') : ''}
+      if (GC.personalizacao) GC.personalizacao.aplicarFundo(capa);
+      capa.innerHTML = `
         <div class="en-saida-caixa">
           <img class="en-saida-logo${marcaPref.logo ? ' logo-propria' : ''}" src="${esc(logo)}" alt="" width="136" height="124">
           <b>${esc(cidade)}</b>
@@ -479,6 +474,17 @@
       avisar('');
       ir('primeiro');
     }
+    // "Criar depois": a sessão não abre sem a senha própria, mas a provisória continua valendo. Diz isso e volta à entrada.
+    $('en-pri-cancelar').addEventListener('click', () => {
+      if (emAndamento()) return;
+      sessao.cancelarPrimeiro();
+      const u = usuarioPri;
+      usuarioPri = null;
+      $('en-senha').value = '';
+      if (u && u.email) $('en-email').value = u.email;
+      ir('entrar', { focar: u && u.email ? 'en-senha' : 'en-email' });
+      avisar('<i class="ti ti-info-circle" aria-hidden="true"></i> Você não entrou. A senha provisória continua valendo: use-a quando quiser criar a sua.');
+    });
     fPri.addEventListener('submit', (ev) => {
       ev.preventDefault();
       limparErros(fPri);
@@ -494,6 +500,10 @@
       auditar('primeiro_acesso', { usuario: r.usuario });
       concluirEntrada(r.usuario);
     });
+
+    // "Manter conectado" aparece no e-mail e no gov.br: as duas caixas são a mesma escolha.
+    const caixasManter = [...document.querySelectorAll('[data-manter]')];
+    caixasManter.forEach((c) => c.addEventListener('change', () => { caixasManter.forEach((o) => { o.checked = c.checked; }); }));
 
     // ---- gov.br (simulado): escolher a conta, "confirmar" e entrar pelo CPF (js/sessao.js, entrarGovbr) ----
     const NOME_NIVEL = { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro' };
@@ -511,7 +521,7 @@
       </button>`).join('');
     listaGov.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-conta]');
-      if (!b || listaGov.classList.contains('ocupada')) return;
+      if (!b || emAndamento()) return;
       const conta = contasGov[Number(b.dataset.conta)];
       erro(fGov, '');
       listaGov.classList.add('ocupada');
@@ -555,9 +565,9 @@
     const pasta = (u) => { const a = areas.find((x) => x.id === u.area); return a && a.secretaria ? a.secretaria.nome : ''; };
     const papeis = [
       { rotulo: 'Cidade', icone: 'building-community', u: us.find((u) => u.perfil === 'prefeito') },
+      { rotulo: 'Só acompanha', icone: 'eye', u: us.find((u) => u.papel === 'acompanhamento') },
       { rotulo: 'Secretaria', icone: 'briefcase', u: us.find((u) => u.perfil === 'setor' && u.area === 'saude' && GC.nivelDe(u) !== 'unidade') || us.find((u) => u.perfil === 'setor' && GC.nivelDe(u) !== 'unidade') },
       { rotulo: 'Unidade', icone: 'building-hospital', u: us.find((u) => u.perfil === 'setor' && u.area === 'saude' && GC.nivelDe(u) === 'unidade') || us.find((u) => GC.nivelDe(u) === 'unidade') },
-      { rotulo: 'Visão resumida', icone: 'layout-list', u: us.find((u) => u.papel === 'gestor_consulta') },
       { rotulo: 'Servidor', icone: 'user', u: us.find((u) => u.perfil === 'servidor' && u.area === 'defesa_civil') || us.find((u) => u.perfil === 'servidor') },
     ].filter((p) => p.u);
     $('en-demo-papeis').innerHTML = papeis.map((p) => `
@@ -566,16 +576,41 @@
         <b>${esc(p.u.nome)}</b>
         <small>${esc(p.u.perfil === 'prefeito' ? p.u.cargo : p.u.unidade || pasta(p.u) || p.u.cargo)}</small>
       </button>`).join('');
-    document.querySelector('.en-demo').addEventListener('click', (ev) => {
+    // A janela da demonstração: abre pelo botão discreto do pé do cartão; Esc, o X e o clique fora fecham.
+    const janelaDemo = $('en-demo-janela');
+    const abrirDemo = $('en-demo-abrir');
+    const fecharDemo = () => { if (janelaDemo.open) janelaDemo.close(); };
+    abrirDemo.addEventListener('click', () => {
+      if (emAndamento()) return;
+      if (typeof janelaDemo.showModal === 'function') janelaDemo.showModal(); else janelaDemo.setAttribute('open', '');
+      const primeiro = janelaDemo.querySelector('.en-demo-papel');
+      if (primeiro) primeiro.focus();
+    });
+    janelaDemo.querySelector('.en-demo-fechar').addEventListener('click', fecharDemo);
+    // O clique no fundo cai no próprio <dialog> (o conteúdo fica dentro dele): fecha.
+    janelaDemo.addEventListener('click', (ev) => { if (ev.target === janelaDemo) fecharDemo(); });
+    janelaDemo.addEventListener('close', () => { if (!document.body.classList.contains('en-saindo')) abrirDemo.focus(); });
+    janelaDemo.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-usuario]');
-      if (!b) return;
+      if (!b || emAndamento()) return;
       const r = sessao.entrarComo(b.dataset.usuario, { manter: $('en-manter').checked });
-      if (r.ok && r.primeiroAcesso) abrirPrimeiro(r.usuario);
-      else if (r.ok) concluirEntrada(r.usuario);
+      if (!r.ok) return;
+      // Fecha antes: a capa de saída e o passo do primeiro acesso aparecem na página, não atrás da janela.
+      if (!r.primeiroAcesso) document.body.classList.add('en-saindo');
+      fecharDemo();
+      if (r.primeiroAcesso) abrirPrimeiro(r.usuario);
+      else concluirEntrada(r.usuario);
     });
 
     // ---- "Continuar como": a conta de quem entrou por último neste navegador, no lugar do campo de e-mail ----
+    // Na primeira tela, a mesma conta vira o atalho "Continuar como".
+    const continuar = $('en-continuar');
+    continuar.addEventListener('click', () => { if (!emAndamento()) ir('entrar', { focar: 'en-senha' }); });
     function mostrarConta(u) {
+      continuar.hidden = !u;
+      continuar.innerHTML = u ? `<span class="en-avatar" aria-hidden="true">${esc(u.iniciais)}</span>
+        <span class="en-conta-quem"><b>Continuar como ${esc(u.nome)}</b><small>${esc(u.email)}</small></span>
+        <i class="ti ti-arrow-right en-continuar-ir" aria-hidden="true"></i>` : '';
       const conta = $('en-conta');
       conta.hidden = !u;
       $('en-email').closest('.en-campo').hidden = !!u;

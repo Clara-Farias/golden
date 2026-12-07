@@ -24,6 +24,38 @@
     nao_existe: 'Essa temporada não existe mais.',
   };
 
+  // Onde cada erro do registro aparece: ao lado do campo que o causou (js/formularios.js). Sem campo, na caixa do pé.
+  const CAMPO_DO_ERRO = {
+    nome: '[name="nome"]', nome_repetido: '[name="nome"]', area: '[name="area"]', serie: '[name="serie"]',
+    meses: '[name="de"]', preparo: '[name="preparo"]', porque: '[name="porque"]', acoes: '[name="acao"]',
+  };
+
+  // Nome de cada ícone de GC.ICONES_SAZONAL, para o leitor de tela e a dica (o id do Tabler é em inglês).
+  const NOMES_ICONE = {
+    'cloud-rain': 'Chuva', 'cloud-storm': 'Tempestade', sun: 'Sol', temperature: 'Termômetro', snowflake: 'Frio', wind: 'Vento',
+    droplet: 'Gota d’água', flame: 'Fogo', bug: 'Mosquito', virus: 'Vírus', vaccine: 'Vacina', bed: 'Leito',
+    'first-aid-kit': 'Primeiros socorros', school: 'Escola', backpack: 'Mochila', confetti: 'Festa', music: 'Música',
+    'ball-football': 'Futebol', 'shopping-cart': 'Compras', car: 'Carro', bus: 'Ônibus', tree: 'Árvore', leaf: 'Folha',
+    trash: 'Lixo', 'building-community': 'Bairro', 'calendar-event': 'Data marcada',
+  };
+  GC.NOMES_ICONE_SAZONAL = NOMES_ICONE;
+  const nomeIcone = (n) => NOMES_ICONE[n] || 'Ícone atual da temporada';
+
+  // Rascunho do editor: o que foi mexido e não salvo fica nesta aba (sessionStorage) até salvar ou descartar. Sair
+  // por qualquer caminho (menu, Esc, recarregar) não perde nada: reabrir a temporada traz o rascunho de volta.
+  const PREFIXO_RASCUNHO = 'gc.sazonal.rascunho.';
+  const rascunho = {
+    ler(chave) { try { const s = window.sessionStorage.getItem(PREFIXO_RASCUNHO + chave); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
+    gravar(chave, v) { try { window.sessionStorage.setItem(PREFIXO_RASCUNHO + chave, JSON.stringify(v)); } catch (e) { /* sem armazenamento: só não guarda */ } },
+    apagar(chave) { try { window.sessionStorage.removeItem(PREFIXO_RASCUNHO + chave); } catch (e) { /* idem */ } },
+  };
+  // Os campos do rascunho por cima da temporada (o jeito de dizer quando vem inteiro do rascunho).
+  const comRascunho = (t, d) => {
+    const r = Object.assign({}, t, d);
+    if (d.marco) delete r.serie; else if (d.serie) delete r.marco;
+    return r;
+  };
+
   // Faixa de 12 meses (jan a dez) de uma temporada já calculada pelo motor: a mesma leitura da grade do calendário.
   function faixa(t) {
     if (!t) return '<span class="szc-faixa vazia">Escolha quando acontece para ver a prévia.</span>';
@@ -52,13 +84,13 @@
       const origem = t.serie ? 'calculada da série' : 'data conhecida';
       const metas = t.acoes.filter((a) => a.meta).length;
       return `<li class="szc-item">
-        <span class="szc-item-nome">${ic(t.icone)}<span><b>${esc(t.nome)}</b> ${selo}
+        <span class="szc-item-nome"><span class="v2-qd szc-qd">${ic(t.icone)}</span><span><b>${esc(t.nome)}</b> ${selo}
           <small>${esc(quando)} · ${origem} · preparar ${plural(t.preparo, 'mês', 'meses')} antes</small></span></span>
         ${faixa(c)}
         <span class="szc-item-num">${plural(t.acoes.length, 'ação', 'ações')}${metas ? ` · ${plural(metas, 'compromisso', 'compromissos')}` : ''}${t.cidadao ? ' · dica ao cidadão' : ''}</span>
         <span class="szc-item-acoes">
-          <button type="button" class="btn-sec" data-ir="${esc(t.id)}">${pode() ? `${ic('pencil')} Editar` : 'Ver'}</button>
-          ${pode() ? `<button type="button" class="sz-link" data-duplicar="${esc(t.id)}">Duplicar</button>` : ''}
+          <button type="button" class="btn-sec" data-ir="${esc(t.id)}">${pode() ? `${ic('pencil')} Editar` : 'Ver temporada'}</button>
+          ${pode() ? `<button type="button" class="btn-circ" data-duplicar="${esc(t.id)}" aria-label="Duplicar ${esc(t.nome)}">${ic('copy')}</button>` : ''}
         </span>
       </li>`;
     }
@@ -68,11 +100,11 @@
       const areas = [...new Set(todas.map((t) => t.area))];
       const removidas = reg().removidas();
       el.innerHTML = `<div data-szc-lista>
-        <nav class="szc-nav"><button type="button" class="sz-link" data-voltar>${ic('arrow-left')} Calendário sazonal</button></nav>
-        <header class="sec-topo"><div>
-          <h2>${ic('calendar-cog')} Configurar o calendário</h2>
+        <nav class="szc-nav"><button type="button" class="szc-voltar" data-voltar>${ic('arrow-left')} Calendário sazonal</button></nav>
+        <header class="sec-topo szc-topo"><div>
+          <h2>Configurar o calendário</h2>
           <p>Cada temporada diz quando a época acontece, quanto antes a prefeitura se prepara e o que fazer. O que mudar aqui vale na hora para o calendário, o widget, a Maia, o telão e o Portal do Cidadão.</p>
-        </div>${pode() ? `<span class="sec-acoes"><button type="button" class="btn-primario" data-nova>${ic('plus')} Nova temporada</button></span>` : ''}</header>
+        </div>${pode() ? `<span class="sec-acoes"><button type="button" class="btn-primario btn-seta" data-nova>Nova temporada<span class="seta" aria-hidden="true">${ic('plus')}</span></button></span>` : ''}</header>
         ${pode() ? '' : '<p class="szc-aviso">Quem cria e edita as temporadas é o Gabinete do Prefeito.</p>'}
         <section class="rel-cartao szc-lista">
           <div class="szc-cab" aria-hidden="true"><span></span><span class="szc-meses">${meses()}</span><span></span><span></span></div>
@@ -98,29 +130,37 @@
       const nova = rota.temporada === 'nova';
       const base = nova ? (rota.base ? reg().buscar(rota.base) : null) : reg().buscar(rota.temporada);
       if (!nova && !base) { lista(); return; }
-      const t = nova
+      const t0 = nova
         ? Object.assign({ area: (GC.data.areas || [])[0].id, icone: 'calendar-event', camada: null, preparo: 2, porque: '', cidadao: '', acoes: [{ texto: '' }], marco: { de: 'jan', ate: 'jan' } },
           base ? JSON.parse(JSON.stringify(base)) : {}, { nome: base ? `${base.nome} (cópia)` : '', fabrica: false, alterado: false })
         : base;
+      // Rascunho desta temporada (ou desta nova, pela base) e a versão do registro de quando a edição começou: se o
+      // registro mudar depois (outra aba, Desfazer), salvar não passa por cima sem a pessoa saber.
+      const chave = nova ? `nova:${rota.base || '-'}` : rota.temporada;
+      const assinatura = () => (nova ? '' : JSON.stringify(reg().buscar(rota.temporada)));
+      const rasc = pode() ? rascunho.ler(chave) : null;
+      let assinAbriu = rasc && rasc.assin != null ? rasc.assin : assinatura();
+      const t = rasc && rasc.dados ? comRascunho(t0, rasc.dados) : t0;
       const so = pode() ? '' : ' disabled';
       const series = GC.seriesSazonal();
       const icones = GC.ICONES_SAZONAL.includes(t.icone) ? GC.ICONES_SAZONAL : [t.icone, ...GC.ICONES_SAZONAL];
-      const titulo = nova ? (base ? `Nova temporada a partir de "${esc(base.nome)}"` : 'Nova temporada') : `${ic(t.icone)} ${esc(t.nome)}`;
+      const titulo = nova ? (base ? `Nova temporada a partir de "${esc(base.nome)}"` : 'Nova temporada') : esc(t.nome);
       el.innerHTML = `
-        <nav class="szc-nav"><button type="button" class="sz-link" data-voltar-lista>${ic('arrow-left')} Configurar o calendário</button></nav>
-        <form class="szc-form" novalidate>
+        <nav class="szc-nav"><button type="button" class="szc-voltar" data-voltar-lista>${ic('arrow-left')} Configurar o calendário</button></nav>
+        <form class="szc-form" novalidate data-validar>
           <header class="sec-topo"><div>
             <h2>${titulo}</h2>
             ${t.fabrica ? `<p>${t.alterado ? 'Temporada padrão alterada: "Voltar ao padrão" desfaz as mudanças.' : 'Temporada padrão do sistema.'}</p>` : ''}
           </div></header>
+          <div class="szc-aviso-edicao" data-aviso-edicao role="status" hidden></div>
 
           <div class="szc-grade">
             <section class="rel-cartao">
               <h3>A temporada</h3>
-              <label class="szc-campo"><span>Nome</span><input name="nome" maxlength="${GC.LIMITES_SAZONAL.nome}" value="${esc(t.nome)}" placeholder="Ex.: Chuvas de verão" required${so}></label>
+              <label class="szc-campo"><span>Nome</span><input name="nome" maxlength="${GC.LIMITES_SAZONAL.nome}" autocomplete="off" value="${esc(t.nome)}" placeholder="Ex.: Chuvas de verão" required${so}></label>
               <label class="szc-campo"><span>Secretaria responsável</span><select name="area"${so}>${(GC.data.areas || []).map((a) => `<option value="${esc(a.id)}"${a.id === t.area ? ' selected' : ''}>${esc(a.nome)}</option>`).join('')}</select></label>
               <fieldset class="szc-icones"><legend>Ícone</legend>
-                ${icones.map((n) => `<label title="${esc(n)}"><input type="radio" name="icone" value="${esc(n)}"${n === t.icone ? ' checked' : ''}${so}>${ic(n)}</label>`).join('')}
+                ${icones.map((n) => `<label title="${esc(nomeIcone(n))}"><input type="radio" name="icone" value="${esc(n)}" aria-label="${esc(nomeIcone(n))}"${n === t.icone ? ' checked' : ''}${so}>${ic(n)}</label>`).join('')}
               </fieldset>
               <label class="szc-campo"><span>"Ver no mapa" liga a camada</span><select name="camada"${so}><option value="">Nenhuma</option>${GC.CAMADAS_SAZONAL.map(([c, n]) => `<option value="${c}"${c === t.camada ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
             </section>
@@ -155,12 +195,13 @@
           <section class="rel-cartao">
             <h3>O que fazer <small>até ${GC.LIMITES_SAZONAL.acoes} ações; o compromisso liga a ação ao progresso do plano de governo</small></h3>
             <ul class="szc-acoes" data-acoes>${(t.acoes.length ? t.acoes : [{}]).map(linhaAcao).join('')}</ul>
-            ${pode() ? `<button type="button" class="btn-sec szc-mais" data-mais>${ic('plus')} Ação</button>` : ''}
+            ${pode() ? `<button type="button" class="btn-sec szc-mais" data-mais>${ic('plus')} Ação</button>
+            <small class="campo-erro szc-erro-acoes" data-erro-acoes role="alert" hidden></small>` : ''}
           </section>
 
           <p class="szc-erro" role="alert" hidden></p>
           ${pode() ? `<div class="szc-botoes">
-            <button type="submit" class="btn-primario">${nova ? 'Criar temporada' : 'Salvar'}</button>
+            <button type="submit" class="btn-primario">${nova ? 'Criar temporada' : 'Salvar temporada'}</button>
             <button type="button" class="btn-sec" data-voltar-lista>Cancelar</button>
             <span class="szc-espaco"></span>
             ${!nova && t.fabrica && t.alterado ? `<button type="button" class="btn-sec" data-restaurar-esta>${ic('refresh')} Voltar ao padrão</button>` : ''}
@@ -170,7 +211,21 @@
 
       const form = el.querySelector('form');
       const erro = form.querySelector('.szc-erro');
-      const mostrarErro = (motivo) => { erro.textContent = ERROS[motivo] || 'Não deu para salvar a temporada.'; erro.hidden = false; erro.scrollIntoView({ block: 'nearest' }); };
+      const erroAcoes = form.querySelector('[data-erro-acoes]');
+      // O erro vai para o campo que o causou (foco primeiro: o js/formularios.js apaga o erro de quem ganha o foco).
+      const mostrarErro = (motivo) => {
+        const texto = ERROS[motivo] || 'Não deu para salvar a temporada.';
+        if (motivo === 'acoes_demais' && erroAcoes) { erroAcoes.textContent = texto; erroAcoes.hidden = false; return; }
+        const alvo = CAMPO_DO_ERRO[motivo] && form.querySelector(CAMPO_DO_ERRO[motivo]);
+        if (alvo && !alvo.closest('[hidden]') && GC.formularios) {
+          erro.hidden = true;
+          alvo.focus({ preventScroll: true });
+          GC.formularios.mostrar(alvo, texto);
+          alvo.scrollIntoView({ block: 'center' });
+          return;
+        }
+        erro.textContent = texto; erro.hidden = false; erro.scrollIntoView({ block: 'nearest' });
+      };
       if (!pode()) form.querySelectorAll('input, select, textarea, [data-tirar]').forEach((x) => { x.disabled = true; });
 
       const ler = () => {
@@ -201,7 +256,60 @@
       atualizarPrevia();
       form.addEventListener('change', atualizarPrevia);
 
-      el.querySelectorAll('[data-voltar-lista]').forEach((b) => { b.onclick = () => cb.ir({ tela: 'sazonal', config: true }); });
+      // ---- Rascunho e mudanças não salvas ----
+      // ref: o formulário como estava no registro (o do rascunho, quando ele foi restaurado).
+      const ref = rasc && rasc.ref ? rasc.ref : JSON.stringify(ler());
+      const sujo = () => pode() && JSON.stringify(ler()) !== ref;
+      const guardar = () => {
+        if (!pode()) return;
+        if (sujo()) rascunho.gravar(chave, { dados: ler(), ref, assin: assinAbriu });
+        else rascunho.apagar(chave);
+      };
+      form.addEventListener('input', guardar);
+      form.addEventListener('change', guardar);
+
+      const aviso = form.querySelector('[data-aviso-edicao]');
+      const mostrarAviso = (html) => { aviso.innerHTML = html; aviso.hidden = false; };
+      const descartar = () => { rascunho.apagar(chave); editor(rota); };
+      // O registro mudou depois que a edição começou? (Outra aba, ou um Desfazer nesta.)
+      const mudouNoRegistro = () => !nova && assinatura() !== assinAbriu;
+      function conferirRegistro() {
+        if (!mudouNoRegistro()) return false;
+        const tipo = reg().buscar(rota.temporada) ? 'mudou' : 'removida';
+        if (!aviso.hidden && aviso.dataset.tipo === tipo) return true; // já à vista: não redesenha (o foco fica)
+        aviso.dataset.tipo = tipo;
+        if (tipo === 'removida') {
+          mostrarAviso(`${ic('alert-triangle')}<span><b>Esta temporada foi removida</b> enquanto você editava. As suas mudanças não podem ser salvas.</span>
+            <span class="szc-aviso-acoes"><button type="button" class="btn-sec" data-aviso="lista">Voltar à lista</button></span>`);
+        } else {
+          mostrarAviso(`${ic('alert-triangle')}<span><b>Esta temporada mudou</b> depois que você começou a editar (em outra aba ou por um Desfazer). Salvar agora passa por cima dessa mudança.</span>
+            <span class="szc-aviso-acoes"><button type="button" class="btn-sec" data-aviso="nova">Ver a versão nova</button><button type="button" class="btn-sec" data-aviso="minha">Manter a minha</button></span>`);
+        }
+        return true;
+      }
+      aviso.addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-aviso]');
+        if (!b) return;
+        if (b.dataset.aviso === 'descartar' || b.dataset.aviso === 'nova') descartar();
+        else if (b.dataset.aviso === 'lista') { rascunho.apagar(chave); cb.ir({ tela: 'sazonal', config: true }); }
+        else if (b.dataset.aviso === 'minha') { assinAbriu = assinatura(); guardar(); aviso.hidden = true; form.querySelector('[type="submit"]').focus(); }
+      });
+      if (!conferirRegistro() && rasc && sujo()) {
+        mostrarAviso(`${ic('history')}<span><b>Você tinha mudanças não salvas</b> nesta temporada. Elas estão de volta no formulário.</span>
+          <span class="szc-aviso-acoes"><button type="button" class="btn-sec" data-aviso="descartar">Descartar as mudanças</button></span>`);
+      }
+      conferirEditor = conferirRegistro;
+
+      // Sair pelo Cancelar ou pela volta: com mudança, pergunta antes (o rascunho só some se a pessoa confirmar).
+      const sair = async () => {
+        if (sujo()) {
+          const ok = GC.confirmar ? await GC.confirmar({ titulo: 'Sair sem salvar?', texto: 'As mudanças nesta temporada se perdem.', sim: 'Sair sem salvar', nao: 'Continuar editando', perigo: true, nota: false }) : true;
+          if (!ok) return;
+        }
+        rascunho.apagar(chave);
+        cb.ir({ tela: 'sazonal', config: true });
+      };
+      el.querySelectorAll('[data-voltar-lista]').forEach((b) => { b.onclick = sair; });
       form.addEventListener('click', (ev) => {
         const b = ev.target.closest('button');
         if (!b || !pode()) return;
@@ -209,33 +317,40 @@
           const lista = form.querySelector('[data-acoes]');
           if (lista.children.length > 1) b.closest('li').remove();
           else b.closest('li').querySelector('[name="acao"]').value = '';
+          if (erroAcoes) erroAcoes.hidden = true;
+          guardar();
         }
         if (b.hasAttribute('data-mais')) {
           const lista = form.querySelector('[data-acoes]');
           if (lista.children.length >= GC.LIMITES_SAZONAL.acoes) { mostrarErro('acoes_demais'); return; }
           lista.insertAdjacentHTML('beforeend', linhaAcao());
           lista.lastElementChild.querySelector('input').focus();
+          guardar();
         }
       });
       form.onsubmit = (ev) => {
         ev.preventDefault();
         if (!pode()) return;
+        erro.hidden = true;
+        if (!form.reportValidity()) return; // campo vazio ou fora do limite: a mensagem fica nele (js/formularios.js)
+        // O registro mudou desde que a edição começou: mostra o aviso e espera a escolha (ver a nova ou manter a minha).
+        if (conferirRegistro()) { aviso.scrollIntoView({ block: 'nearest' }); (aviso.querySelector('button') || aviso).focus(); return; }
         const dados = ler();
         const r = nova ? cb.aoCriar(rota.base || null, dados) : cb.aoSalvar(t.id, dados);
         if (!r || !r.ok) { mostrarErro(r && r.motivo); return; }
+        rascunho.apagar(chave);
         cb.ir({ tela: 'sazonal', config: true });
       };
       const restaurar = form.querySelector('[data-restaurar-esta]');
-      if (restaurar) restaurar.onclick = () => { const r = cb.aoRestaurar(t.id); if (r && r.ok) editor(rota); else mostrarErro(r && r.motivo); };
+      if (restaurar) restaurar.onclick = () => { const r = cb.aoRestaurar(t.id); if (r && r.ok) { rascunho.apagar(chave); editor(rota); } else mostrarErro(r && r.motivo); };
       const excluir = form.querySelector('[data-excluir]');
       if (excluir) {
         excluir.onclick = async () => {
-          const ok = GC.confirmar
-            ? await GC.confirmar({ titulo: `Remover "${t.nome}" do calendário?`, texto: `A temporada sai do calendário, do widget, da Maia e do Portal do Cidadão.${t.fabrica ? ' Dá para restaurar depois na lista.' : ''}`, sim: 'Remover', perigo: true })
-            : window.confirm(`Remover "${t.nome}" do calendário?`);
+          if (!GC.confirmar) return;
+          const ok = await GC.confirmar({ titulo: `Remover "${t.nome}" do calendário?`, texto: `A temporada sai do calendário, do widget, da Maia e do Portal do Cidadão.${t.fabrica ? ' Dá para restaurar depois na lista.' : ''}`, sim: 'Remover temporada', perigo: true });
           if (!ok) return;
           const r = cb.aoExcluir(t.id);
-          if (r && r.ok) cb.ir({ tela: 'sazonal', config: true }); else mostrarErro(r && r.motivo);
+          if (r && r.ok) { rascunho.apagar(chave); cb.ir({ tela: 'sazonal', config: true }); } else mostrarErro(r && r.motivo);
         };
       }
     }
@@ -255,14 +370,17 @@
     const retrato = () => JSON.stringify([reg().lista(), reg().removidas().map((t) => t.id), pode()]);
     let ultimo = null;
     let rotaAtual = null;
+    let conferirEditor = null; // o editor aberto confere se o registro mudou por baixo dele
     function mostrar(rota) {
       rotaAtual = rota || { tela: 'sazonal', config: true };
       ultimo = retrato();
+      conferirEditor = null;
       if (rotaAtual.temporada) editor(rotaAtual); else lista();
     }
-    // A cada render do app: a lista acompanha; o editor aberto não é trocado (pode haver texto digitado).
+    // A cada render do app e quando outra aba muda o calendário: a lista acompanha; o editor aberto não é trocado
+    // (pode haver texto digitado), só avisa se a temporada mudou ou foi removida.
     function atualizar(rota) {
-      if (rota && rota.temporada) return;
+      if (rota && rota.temporada) { if (conferirEditor) conferirEditor(); return; }
       if (retrato() !== ultimo) mostrar(rota);
     }
     return { mostrar, atualizar };

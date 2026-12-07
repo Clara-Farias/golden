@@ -2,7 +2,7 @@
   // Cabeçalho: botão Alertas (contador e dica), altura do topo, seletores de cidade e de perfil, relógio
   // e os painéis suspensos (menu ⋯ e Camadas). Monta depois do Esc geral do app: o Esc dos suspensos vem depois dele.
   const MOTIVO_ALERTA = {
-    prazo: ['com prazo estourado', 'com prazo estourado'],
+    prazo: ['fora do prazo', 'fora do prazo'],
     conjunta: ['envolve várias secretarias', 'envolvem várias secretarias'],
     recorrente: ['caso repetido no bairro', 'casos repetidos no bairro'],
   };
@@ -25,13 +25,20 @@
       const qtd = n === 1 ? '1 precisa' : `${n} precisam`;
       const titulo = `Alertas: ${qtd} de você${filtrado ? ` no recorte atual (${total} no total)` : ''}`
         + (partes.length ? `. ${partes.join(' · ')}` : '');
-      // O número diz o que conta: "16 para você" sem filtro; com filtro, "2 de 16" (o total do perfil).
+      // Só o número, em vermelho: "Alertas (16)". Com filtro, "2 de 16" (o total do perfil); o resto vai no title.
       // Em tela estreita fica só o número (css/cabecalho.css esconde o complemento).
       const contador = $('alertas-contador');
       const doTotal = total + cobrancas;
-      contador.innerHTML = filtrado && doTotal > n
-        ? `${n}<span class="cont-mais"> de ${doTotal}</span>`
-        : `${n}<span class="cont-mais"> para você</span>`;
+      // O número fica num <span> que não é recriado a cada render: só os algarismos que mudaram trocam (GC.trocarNumero).
+      let num = contador.querySelector('.cont-n');
+      if (!num) { contador.textContent = ''; num = document.createElement('span'); num.className = 'cont-n'; contador.appendChild(num); }
+      if (GC.trocarNumero && num.dataset.numTexto != null) GC.trocarNumero(num, String(n));
+      else { num.textContent = String(n); num.dataset.numTexto = String(n); }
+      let mais = contador.querySelector('.cont-mais');
+      if (filtrado && doTotal > n) {
+        if (!mais) { mais = document.createElement('span'); mais.className = 'cont-mais'; contador.appendChild(mais); }
+        mais.textContent = ` de ${doTotal}`;
+      } else if (mais) mais.remove();
       contador.hidden = !n;
       contador.classList.toggle('filtrado', filtrado);
       if (titulo !== tituloAlertas) {
@@ -63,35 +70,40 @@
       });
     }
 
+    // Perfil que não abre a Central (a assessoria de comunicação): sem o botão Alertas.
+    { const t = GC.telasDoPerfil ? GC.telasDoPerfil(perfil) : null; if (t && !t.includes('alertas') && $('btn-alertas')) $('btn-alertas').hidden = true; }
     // Perfil de acesso: rótulo no cabeçalho e seletor no menu ⋯ (trocar recarrega a página, como a cidade).
     if (GC.PERFIS) {
       const esc = GC.escaparHtml;
       // Perfil criado pelo gestor (ou o "Ver como" da tela de perfis): o nome dele vai junto.
       const papel = GC.papelDe ? GC.papelDe(perfil) : null;
-      const doPapel = papel && (!papel.sistema || perfil.papel || papel.id === 'diretor_unidade') && GC.perfilRotulo() !== papel.nome ? ` · ${papel.nome}` : '';
-      const dica = perfil.papel ? 'Vendo o painel como este perfil. Troque o perfil no menu ⋯ para sair.' : 'Perfil de acesso';
-      $('topo-perfil').insertAdjacentHTML('beforeend', `<span class="perfil-chip${perfil.papel ? ' perfil-chip-vendo' : ''}" title="${esc(dica)}">${perfil.papel ? 'Vendo como: ' : ''}${esc(GC.perfilRotulo())}${esc(doPapel)}</span>`);
+      const doPapel = papel && (!papel.sistema || perfil.papel) ? ` · ${papel.nome}` : '';
+      // Perfil do sistema que é da própria pessoa (a assessoria de comunicação): não é "Vendo como" e o nome dele basta.
+      const vendo = !!perfil.papel && !perfil.papelProprio;
+      // Perfil próprio do sistema (a assessoria, o vice que só acompanha): o nome dele basta.
+      const rotulo = papel && (papel.telas || perfil.papelProprio) ? papel.nome : `${GC.perfilRotulo()}${doPapel}`;
+      const dica = vendo ? 'Vendo o painel como este perfil. Troque o perfil no menu ⋯ para sair.' : 'Perfil de acesso';
+      // "Gestor geral" sozinho não vai ao cabeçalho: o perfil já está no menu do usuário. A pasta do setor e o
+      // "Vendo como" continuam (mudam o que a tela mostra).
+      if (vendo || rotulo !== 'Gestor geral') $('topo-perfil').insertAdjacentHTML('beforeend', `<span class="perfil-chip${vendo ? ' perfil-chip-vendo' : ''}" title="${esc(dica)}">${vendo ? 'Vendo como: ' : ''}${esc(rotulo)}</span>`);
       document.title = `${GC.cidade ? GC.cidade.nome : 'Vila Dourada'} · ${ehCidadao ? 'Prefeitura' : areasPerfil ? GC.perfilRotulo() : 'Golden Atlas'}`;
       const sel = $('perfil-sel');
-      const valor = perfil.id === 'setor' ? `setor:${perfil.area}` : perfil.id;
+      const comunicacao = GC.buscarUsuario ? GC.buscarUsuario('u-com-coord') : null;
+      const vice = GC.buscarUsuario ? GC.buscarUsuario('u-vice') : null;
+      const valor = papel && papel.telas && comunicacao ? `prefeito::${comunicacao.id}` : papel && papel.id === 'acompanhamento' && vice ? `prefeito::${vice.id}` : perfil.id === 'setor' ? `setor:${perfil.area}` : perfil.id;
       const p = (id) => GC.PERFIS.find((x) => x.id === id);
-      // Para testar a visão resumida sem mexer na URL (revisão de 19/11): o vice (só resumida) e um diretor de unidade.
-      const EXEMPLOS = [
-        { valor: 'prefeito::u-vice', usuario: 'u-vice', rotulo: 'Vice-prefeito (só visão resumida)' },
-        { valor: 'setor:saude:u-saude-d1', usuario: 'u-saude-d1', rotulo: 'Diretor(a) de unidade · Saúde (começa resumida)' },
-      ].filter((x) => !GC.usuarioPorId || GC.usuarioPorId(x.usuario));
       sel.innerHTML = `<option value="prefeito">${esc(p('prefeito').emoji)} Gestor geral (Prefeito)</option>
         <optgroup label="Gestor do setor">${GC.data.areas.map((a) => `<option value="setor:${a.id}">${esc(a.secretaria.nome)}</option>`).join('')}</optgroup>
         <optgroup label="Servidor (portal do servidor)">${GC.data.areas.map((a) => `<option value="servidor:${a.id}">${esc(a.secretaria.nome)}</option>`).join('')}</optgroup>
-        <option value="cidadao">${esc(p('cidadao').emoji)} Cidadão</option>
-        <optgroup label="Usuários com visão resumida">${EXEMPLOS.map((x) => `<option value="${x.valor}">${esc(x.rotulo)}</option>`).join('')}</optgroup>`;
-      const usuarioUrl = new URLSearchParams(window.location.search).get('usuario');
-      sel.value = (EXEMPLOS.find((x) => x.usuario === usuarioUrl) || {}).valor || valor;
-      $('perfil-desc').textContent = p(perfil.id).descricao;
+        ${comunicacao ? `<option value="prefeito::${comunicacao.id}">📢 Assessoria de comunicação</option>` : ''}
+        ${vice ? `<option value="prefeito::${vice.id}">Só acompanha (vice-prefeito)</option>` : ''}
+        <option value="cidadao">${esc(p('cidadao').emoji)} Cidadão</option>`;
+      sel.value = valor;
+      $('perfil-desc').textContent = papel && (papel.telas || perfil.papelProprio) ? papel.descricao : p(perfil.id).descricao;
       sel.addEventListener('change', () => {
-        const [id, area, usuario] = sel.value.split(':');
+        const [id, area, usuarioId] = sel.value.split(':');
         if (GC.auditar) GC.auditar('trocar_perfil', { alvo: sel.options[sel.selectedIndex].text.trim(), detalhe: `Antes: ${GC.perfilRotulo()}` });
-        GC.escolherPerfil(id, area || undefined, usuario || undefined);
+        GC.escolherPerfil(id, area || null, usuarioId || null);
       });
     }
 
@@ -126,8 +138,6 @@
     if ($('btn-regras')) $('btn-regras').addEventListener('click', () => app.rotas.ir({ tela: 'regras', id: null }));
     if ($('btn-prazos')) $('btn-prazos').addEventListener('click', () => app.rotas.ir({ tela: 'prazos' }));
     if ($('btn-personalizar')) $('btn-personalizar').addEventListener('click', () => app.rotas.ir({ tela: 'personalizar' }));
-    if ($('btn-governanca')) $('btn-governanca').addEventListener('click', () => app.rotas.ir({ tela: 'governanca' }));
-    if ($('btn-fontes')) $('btn-fontes').addEventListener('click', () => app.rotas.ir({ tela: 'fontes' }));
     if ($('link-privacidade')) {
       const u = new URL('privacidade.html', window.location.href);
       if (GC.cidade) u.searchParams.set('cidade', GC.cidade.id);
@@ -154,11 +164,27 @@
     const menuMais = $('menu-mais');
     document.body.appendChild(menuMais);
     menuMais.classList.add('menu-mais-solto');
+    // O menu também abre pelo avatar do pé do trilho (#menu-conta-btn, js/dashboard.js): aí ele sobe ao lado dele.
+    let abertoPeloTrilho = false;
+    const contaTrilho = () => document.getElementById('menu-conta-btn');
     const alinharMenu = () => {
       if (menuMais.hidden) return;
+      const z = (GC.escalaTela ? GC.escalaTela() : 1); // pixels da tela → medida de CSS (o painel tem zoom)
+      const t = contaTrilho();
+      if (abertoPeloTrilho && t) {
+        const r = t.getBoundingClientRect();
+        const estreita = window.innerWidth <= 720;
+        menuMais.style.top = 'auto';
+        menuMais.style.right = estreita ? '8px' : 'auto';
+        menuMais.style.left = estreita ? 'auto' : `${Math.round((r.right + 12) / z)}px`;
+        menuMais.style.bottom = `${Math.max(8, Math.round((window.innerHeight - (estreita ? r.top - 8 : r.bottom)) / z))}px`;
+        return;
+      }
       const r = $('btn-mais').getBoundingClientRect();
-      menuMais.style.top = `${Math.round(r.bottom + 8)}px`;
-      menuMais.style.right = `${Math.max(8, Math.round(document.documentElement.clientWidth - r.right))}px`;
+      menuMais.style.left = 'auto';
+      menuMais.style.bottom = 'auto';
+      menuMais.style.top = `${Math.round((r.bottom + 8) / z)}px`;
+      menuMais.style.right = `${Math.max(8, Math.round((window.innerWidth - r.right) / z))}px`;
     };
     window.addEventListener('resize', alinharMenu);
     const suspensos = [
@@ -172,11 +198,25 @@
         s.botao.setAttribute('aria-expanded', String(aberto));
         s.botao.classList.toggle('ativo', aberto);
       });
+      const t = contaTrilho();
+      if (t && !(alvo && abrir)) t.setAttribute('aria-expanded', 'false');
     }
     suspensos.forEach((s) => {
-      s.botao.addEventListener('click', (ev) => { ev.stopPropagation(); abrirSuspenso(s, s.painel.hidden); });
+      s.botao.addEventListener('click', (ev) => { ev.stopPropagation(); abertoPeloTrilho = false; abrirSuspenso(s, s.painel.hidden); });
+    });
+    // O avatar do trilho é remontado com o menu (jeito de usar): o clique é ouvido no documento.
+    document.addEventListener('click', (ev) => {
+      const t = ev.target.closest && ev.target.closest('#menu-conta-btn');
+      if (!t) return;
+      ev.stopPropagation();
+      const abrir = menuMais.hidden || !abertoPeloTrilho;
+      abertoPeloTrilho = true;
+      abrirSuspenso(abrir ? suspensos[0] : null, abrir);
+      t.setAttribute('aria-expanded', String(abrir));
+      if (abrir) { const p = menuMais.querySelector('.item-mais'); if (p) p.focus(); }
     });
     document.addEventListener('pointerdown', (ev) => {
+      if (ev.target.closest && ev.target.closest('#menu-conta-btn')) return;
       if (!suspensos.some((s) => s.botao.contains(ev.target) || s.painel.contains(ev.target))) abrirSuspenso(null, false);
     });
     document.addEventListener('keydown', (ev) => {

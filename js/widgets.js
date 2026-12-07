@@ -3,7 +3,7 @@
   const esc = (t) => GC.escaparHtml(t);
   const widget = (id) => GC.WIDGETS.find((w) => w.id === id);
 
-  GC.criarWidgetsUI = function (el, { aoMudar, aoFechar, aoSalvarVista, aoAbrirSecretaria, aoVerResolvida, aoSelecionarBairro, aoAbrirCamada, aoDestacarBairros, aoFiltrarObras, widgetsIA, graficoAtualIA, aoPerguntarIA, aoExcluirIA, aoAbrirIndicador, aoAbrirAlerta, aoIrCrise, aoResumo, aoRestaurar, infoVista, aoMudarLugares }) {
+  GC.criarWidgetsUI = function (el, { aoMudar, aoFechar, aoSalvarVista, aoAbrirSecretaria, aoVerResolvida, aoSelecionarBairro, aoAbrirCamada, aoDestacarBairros, aoFiltrarObras, widgetsIA, graficoAtualIA, aoPerguntarIA, aoExcluirIA, aoAbrirIndicador, aoAbrirAlerta, aoIrCrise, aoResumo, aoRestaurar, infoVista, aoMudarLugares, aoConcluir }) {
     let cfg = { ativos: (GC.WIDGETS_PADRAO || GC.WIDGETS.map((w) => w.id)).slice(), pulsos: null };
     const mudar = (parcial) => aoMudar(Object.assign({}, cfg, parcial));
 
@@ -16,11 +16,12 @@
     function preencher(corpo, id, d) {
         if (id === 'pulsos') {
           const lista = GC.widgetsVisiveis(d.pulsos, cfg.pulsos);
-          corpo.innerHTML = `<div class="pulsos">${lista.map((p) => GC.cartaoPulso(p)).join('')}</div><a class="w-link" href="#/secretarias">Ranking e detalhes na tela Secretarias →</a>`;
+          corpo.innerHTML = `<div class="pulsos">${lista.map((p) => GC.cartaoPulso(p)).join('')}</div><a class="w-link" href="#/secretarias">Ranking e detalhes na tela Secretarias</a>`;
         }
         if (id === 'desempenho') GC.desenharDesempenho(corpo, d.desempenho, { aoClicarArea: aoAbrirSecretaria, aoVerResolvida });
         if (id === 'obras') dadosObras = d;
-        if (conteudo[id]) corpo.innerHTML = conteudo[id](d, id === 'obras' ? { setor: setorObras } : (cfg.opcoes || {})[id] || {});
+        // __wFonte: o HTML de origem, para quem escreve no corpo por fora saber se mudou (refrescarBlocos do Início).
+        if (conteudo[id]) { const h = conteudo[id](d, id === 'obras' ? { setor: setorObras } : (cfg.opcoes || {})[id] || {}); corpo.innerHTML = h; corpo.__wFonte = h; }
         if (GC.WIDGETS_EXTRA && GC.WIDGETS_EXTRA[id]) {
           try { corpo.innerHTML = GC.WIDGETS_EXTRA[id](d, (cfg.opcoes || {})[id] || {}); } catch (e) { corpo.innerHTML = '<p class="wx-vazio">Não foi possível montar este widget agora.</p>'; if (window.console) console.error(e); }
         }
@@ -30,31 +31,73 @@
         }
     }
 
-    // ---- encaixe (masonry): cada cartão ocupa tantas linhas finas da grade quanto a sua altura, então um
-    // cartão baixo não deixa buraco ao lado de um alto. A ordem escolhida continua (esquerda → direita).
-    const LINHA = 4;
-    const VAO = 14;
-    const spans = {}; // última altura conhecida: o redesenho já nasce encaixado, sem pulo
-    function encaixar(w) {
-      const h = w.getBoundingClientRect().height;
-      if (!h) return;
-      const n = Math.ceil((h + VAO) / LINHA);
-      spans[w.dataset.widget] = n;
-      w.style.gridRowEnd = `span ${n}`;
+    // ---- linhas: a grade tem linhas de altura fixa (--w-linha, 96 px) e cada cartão ocupa linhas inteiras: as que
+    // o conteúdo pede (automática, o padrão) ou as escolhidas no Personalizar (1 a 8; o que passar some num
+    // esmaecido, com "Ver detalhes"). Linhas inteiras alinham as bordas de baixo, o cartão estica até o fim das
+    // linhas dele e o `dense` do CSS preenche os buracos com os cartões que cabem neles.
+    const LINHA = 96; // sem --w-linha
+    // O vão entre cartões: 14 px, ou o --vao da grade (o Início da v2 usa 20 px, como o protótipo).
+    const vao = () => { const v = Number.parseFloat(getComputedStyle(el.area).getPropertyValue('--vao')); return Number.isFinite(v) ? v : 14; };
+    const linhaPx = () => { const v = Number.parseFloat(getComputedStyle(el.area).getPropertyValue('--w-linha')); return Number.isFinite(v) && v > 0 ? v : LINHA; };
+    const spans = {}; // últimas linhas de cada um: o redesenho já nasce encaixado, sem pulo
+    const alturaEscolhida = (id) => (GC.alturaWidget ? GC.alturaWidget(cfg.alturas, id) : null);
+    // A altura que o conteúdo pede: o cartão medido sem esticar (.w-medindo; altura de layout, certa com o painel em 90%).
+    const linhasPara = (h, v = vao(), lp = linhaPx()) => Math.max(1, Math.ceil((h + v) / (lp + v)));
+    const encaixavel = (w) => w.isConnected && !w.classList.contains('w-na-mao') && !w.classList.contains('w-lugar') && !w.classList.contains('w-redim');
+    function encaixar(w) { encaixarVarios([w]); }
+    // Mede todos de uma vez: primeiro lê (vão, linha e as alturas, num layout só), depois escreve. Medir um por um,
+    // escrevendo entre as leituras, forçava um layout da página inteira por cartão (a travada ao entrar no Início).
+    function encaixarVarios(lista) {
+      const alvos = [...lista].filter(encaixavel);
+      if (!alvos.length) return;
+      // Uma coluna só (celular): cada cartão na altura dele, sem linhas.
+      if (colunas === 1) { alvos.forEach((w) => { w.style.gridRowEnd = ''; w.classList.remove('w-corta'); delete w.dataset.linhas; }); return; }
+      const v = vao();
+      const lp = linhaPx();
+      alvos.forEach((w) => w.classList.add('w-medindo'));
+      const alturas = alvos.map((w) => w.offsetHeight);
+      alvos.forEach((w) => w.classList.remove('w-medindo'));
+      alvos.forEach((w, i) => { if (alturas[i]) aplicarEncaixe(w, linhasPara(alturas[i], v, lp)); });
     }
-    const observador = window.ResizeObserver ? new ResizeObserver((lista) => lista.forEach((x) => encaixar(x.target))) : null;
+    function aplicarEncaixe(w, precisa) {
+      const id = w.dataset.widget;
+      const escolhida = id ? alturaEscolhida(id) : null;
+      const n = escolhida || precisa;
+      if (id) spans[id] = n;
+      // A altura escolhida vai para o CSS (data-linhas): com 1 ou 2 linhas, os blocos do Início mostram só o resumo.
+      if (escolhida) { if (w.dataset.linhas !== String(escolhida)) w.dataset.linhas = String(escolhida); } else if (w.dataset.linhas) delete w.dataset.linhas;
+      if (w.style.gridRowEnd !== `span ${n}`) w.style.gridRowEnd = `span ${n}`;
+      const corta = !!escolhida && precisa > escolhida;
+      w.classList.toggle('w-corta', corta);
+      // Cortado: o "Ver detalhes" abre o conteúdo inteiro.
+      if (corta && id && !w.querySelector(':scope > .w-mais')) w.insertAdjacentHTML('beforeend', `<button type="button" class="w-mais" data-detalhes="${id}" aria-haspopup="dialog">Ver detalhes <i class="ti ti-arrow-up-right" aria-hidden="true"></i></button>`);
+    }
+    const observador = window.ResizeObserver ? new ResizeObserver((lista) => encaixarVarios(lista.map((x) => x.target))) : null;
     if (observador) el.area.classList.add('encaixe');
 
-    // ---- colunas: a grade tem sempre um número PAR de meias-colunas; o Médio ocupa 2, o Compacto 1, o Largo todas.
-    // Assim o Compacto fica de fato mais estreito (antes ele só escondia o conteúdo e seguia com a largura do Médio).
-    const LARGURA_MEDIO = 460;
+    // ---- colunas: 6 na tela larga, e cada widget ocupa de 1 a 6 (GC.larguraWidget, a escolha da visualização).
+    // Mais estreita, a grade passa a 4 colunas (a mesma proporção, GC.colunasNaGrade) e, no celular, a 1.
+    const COLUNAS = GC.COLUNAS_GRADE || 6;
+    let colunas = COLUNAS;
+    const largura = (id) => (GC.larguraWidget ? GC.larguraWidget(cfg.tamanhos, id) : 3);
+    const naGrade = (l) => (GC.colunasNaGrade ? GC.colunasNaGrade(l, colunas) : Math.min(l, colunas));
+    function porColunas(w, id) { w.style.gridColumn = `span ${naGrade(largura(id))}`; }
     function medirColunas() {
       const w = el.area.clientWidth;
       if (!w) return;
-      const medios = Math.max(1, Math.floor((w + VAO) / (LARGURA_MEDIO + VAO)));
-      el.area.style.setProperty('--w-cols', String(medios * 2));
-      // Estreito demais para meia coluna (celular, gaveta apertada): o Compacto ocupa a linha toda.
-      el.area.classList.toggle('w-estreito', w < 620);
+      const antes = colunas;
+      // 6 colunas a partir de 720 px: com a gaveta Widgets aberta ao lado, o Personalizar ainda mostra a grade de verdade.
+      // Abaixo de 640 px, uma coluna: em 4 colunas o widget de largura 1 ficava com ~110 px (o Início ao lado da
+      // gaveta do mapa cortava o Pulso e a Maia).
+      colunas = w >= 720 ? COLUNAS : w >= 640 ? 4 : 1;
+      el.area.style.setProperty('--w-cols', String(colunas));
+      el.area.classList.toggle('w-estreito', colunas === 1);
+      if (colunas !== antes) {
+        el.area.querySelectorAll(':scope > .widget[data-widget]').forEach((x) => porColunas(x, x.dataset.widget));
+        const novo = el.area.querySelector(':scope > .w-novo');
+        if (novo) novo.style.gridColumn = `span ${naGrade(2)}`;
+        if (colunas === 1 || antes === 1) encaixarVarios(el.area.querySelectorAll(':scope > .widget[data-widget], :scope > .w-novo'));
+      }
     }
     if (window.ResizeObserver) new ResizeObserver(medirColunas).observe(el.area);
 
@@ -121,7 +164,7 @@
     }
 
     // ---- ícone e categoria ----
-    const categoria = (id) => (GC.CATEGORIAS_WIDGET || []).find((c) => c.id === (widget(id).ia ? 'ia' : widget(id).categoria)) || { id: 'util', nome: 'Outros', icone: 'tool', cor: '#0f4c5c' };
+    const categoria = (id) => (GC.CATEGORIAS_WIDGET || []).find((c) => c.id === (widget(id).ia ? 'ia' : widget(id).categoria)) || { id: 'util', nome: 'Outros', icone: 'tool', cor: '#14161c' };
     function iconeWidget(id) {
       const w = widget(id);
       if (w.icone && GC.icone) return GC.icone(w.icone);
@@ -199,10 +242,36 @@
       mudar({ ativos: a });
       anunciar(`${widget(id).nome}: posição ${k + 1} de ${a.length}.`);
     }
-    function definirTamanho(id, t) {
+    // Largura em colunas (1 a 6). A de fábrica do widget não se guarda (o estado continua enxuto).
+    function definirLargura(id, n) {
+      const l = Math.max(1, Math.min(COLUNAS, Math.round(Number(n)) || 1));
+      if (l === largura(id)) return;
       const tam = Object.assign({}, cfg.tamanhos || {});
-      if (t === 'm') delete tam[id]; else tam[id] = t;
+      if (l === (GC.larguraPadraoWidget ? GC.larguraPadraoWidget(id) : 3)) delete tam[id]; else tam[id] = l;
       mudar({ tamanhos: tam });
+      anunciar(`${widget(id).nome}: ${l} de ${COLUNAS} colunas.`);
+    }
+    // Altura em linhas (1 a 8) ou automática (null: as linhas que o conteúdo pede).
+    const LINHAS_MAX = GC.LINHAS_MAX_WIDGET || 8;
+    function definirAltura(id, n) {
+      const a = n === '' || n == null || n === 'auto' ? null : Math.max(1, Math.min(LINHAS_MAX, Math.round(Number(n)) || 1));
+      if (a === alturaEscolhida(id)) return;
+      const alt = Object.assign({}, cfg.alturas || {});
+      if (a == null) delete alt[id]; else alt[id] = a;
+      mudar({ alturas: alt });
+      anunciar(`${widget(id).nome}: ${a == null ? 'altura automática' : `${a} ${a === 1 ? 'linha' : 'linhas'} de altura`}.`);
+    }
+    function controleAltura(id) {
+      const a = alturaEscolhida(id);
+      const nome = esc(widget(id).nome);
+      const opcoes = [['', 'Altura auto'], ...Array.from({ length: LINHAS_MAX }, (_, i) => [String(i + 1), `${i + 1} ${i ? 'linhas' : 'linha'}`])];
+      return `<label class="w-alt"><span class="sr-only">Altura de ${nome}</span><i class="ti ti-arrows-vertical" aria-hidden="true"></i><select data-altura data-alvo="${id}">${opcoes.map(([v, r]) => `<option value="${v}"${String(a || '') === v ? ' selected' : ''}>${r}</option>`).join('')}</select></label>`;
+    }
+    // O controle de largura: seis barrinhas, as cheias são as colunas que o widget ocupa.
+    function controleLargura(id, attr = 'data-largura') {
+      const l = largura(id);
+      const nome = esc(widget(id).nome);
+      return `<span class="w-larg" role="group" aria-label="Largura de ${nome}: ${l} de ${COLUNAS} colunas">${Array.from({ length: COLUNAS }, (_, i) => i + 1).map((n) => `<button type="button" ${attr}="${n}" data-alvo="${id}" class="${n <= l ? 'cheia' : ''}${n === l ? ' ativo' : ''}" aria-pressed="${n === l}" aria-label="${n} ${n === 1 ? 'coluna' : 'colunas'}" title="${n} de ${COLUNAS} colunas"></button>`).join('')}<b class="w-larg-num" aria-hidden="true">${l}/${COLUNAS}</b></span>`;
     }
     function definirOpcao(id, campo, valor) {
       const op = Object.assign({}, cfg.opcoes || {});
@@ -210,14 +279,18 @@
       if (id === 'resumo') op[id] = { periodo: valor };
       mudar({ opcoes: op });
     }
+    // Tela estreita: a gaveta cobriria a grade inteira; ela abre só pelo "Adicionar widget" do fim da grade.
+    const estreito = () => !!(window.matchMedia && window.matchMedia('(max-width: 720px)').matches);
     function alternarEdicao(forcar) {
+      const estava = editando;
       editando = typeof forcar === 'boolean' ? forcar : !editando;
+      if (!editando && arrasteGrade) soltarGrade(null, true);
       el.area.classList.toggle('editando', editando);
       if (el.botaoEditar) {
         el.botaoEditar.setAttribute('aria-pressed', String(editando));
         // O mesmo botão sai da edição: o rótulo diz isso (antes só mudava a cor).
         const rot = el.botaoEditar.querySelector('.rot');
-        if (rot) rot.textContent = editando ? 'Concluir' : 'Personalizar';
+        if (rot) rot.textContent = editando ? 'Concluir a edição' : 'Personalizar';
         el.botaoEditar.title = editando ? 'Concluir a personalização (Esc)' : 'Adicionar, ordenar, redimensionar e ocultar widgets';
       }
       if (ultimoDados) desenharArea(ultimoDados);
@@ -225,19 +298,41 @@
       if (editando) {
         abaGaveta = 'adicionar';
         recentes.clear();
+        // A gaveta abre recolhida (só o cabeçalho), no canto de baixo à direita: a grade fica à vista para arrumar.
+        posGaveta.recolhida = true; posGaveta.x = 0; posGaveta.y = 0;
+        guardarPosGaveta();
+        ultimoHtmlGaveta = '';
         desenharGaveta();
-        if (el.aoConfigurar) el.aoConfigurar();
-        mostrarToast('Arraste os cartões pela alça, escolha P, M ou L ou oculte. Na gaveta ao lado, adicione widgets. Para sair: Concluir ou Esc.', null);
+        if (estreito()) {
+          mostrarToast('Arraste pela alça para mudar a ordem, escolha P, M ou L ou oculte. No fim, “Adicionar widget”. Ao concluir, fica guardado.', null);
+        } else {
+          if (el.aoConfigurar) el.aoConfigurar();
+          mostrarToast('Arraste os cartões pela alça, escolha P, M ou L ou oculte. Na gaveta Widgets, embaixo à direita, adicione widgets. Ao concluir (ou Esc), fica guardado.', null);
+        }
       } else {
         esconderToast();
         if (el.aoFecharGaveta) el.aoFecharGaveta(); // só fecha se a aberta for a Widgets
+        // A arrumação vai para a visualização sozinha (js/app.js): sair da edição nunca perde nada.
+        if (estava && aoConcluir) aoConcluir({ noInicio: !!el.area.closest('[data-painel-slot]') });
       }
+    }
+    // "Adicionar widget" (o cartão tracejado do fim da grade): a gaveta na aba Adicionar.
+    function abrirAdicionar() {
+      esconderToast(); // o aviso do Personalizar cobriria o pé da gaveta
+      abaGaveta = 'adicionar';
+      recentes.clear();
+      // Pediu para adicionar: a gaveta abre inteira, mesmo que o Personalizar a tenha deixado recolhida.
+      if (posGaveta.recolhida) { posGaveta.recolhida = false; guardarPosGaveta(); ultimoHtmlGaveta = ''; }
+      desenharGaveta();
+      if (el.aoConfigurar) el.aoConfigurar();
+      aplicarPosGaveta();
     }
 
     // ---- widgets fixados no mapa (cfg.fixados): cartões compactos sobre o mapa, salvos com a visualização ----
     const fixados = () => cfg.fixados || [];
     const estaFixado = (id) => fixados().includes(id);
     function botaoFixar(id, classe) {
+      if (widget(id).soInicio) return ''; // os blocos do Início são a tela, não vão para o mapa
       const f = estaFixado(id);
       const rot = f ? `Tirar ${esc(widget(id).nome)} do mapa` : `Fixar ${esc(widget(id).nome)} no mapa`;
       return `<button type="button" class="${classe}${f ? ' ativo' : ''}" data-fixar="${id}" aria-pressed="${f}" title="${f ? 'Tirar do mapa' : 'Fixar no mapa'}" aria-label="${rot}">${GC.icone ? GC.icone(f ? 'pinned' : 'pin') : 'Fixar'}</button>`;
@@ -369,8 +464,9 @@
           b.title = nomes.join(', ');
           b.setAttribute('aria-label', `Mais ${fora.length} ${fora.length === 1 ? 'widget' : 'widgets'} abaixo: ${nomes.join(', ')}`);
           b.innerHTML = `Mais ${fora.length} ${GC.icone ? GC.icone('chevron-down') : '↓'}`;
-          b.style.left = `${r.left - base.left + r.width / 2 - b.offsetWidth / 2}px`;
-          b.style.top = `${r.bottom - base.top - b.offsetHeight - 6}px`;
+          const z = (GC.escalaTela ? GC.escalaTela() : 1); // pixels da tela → medida de CSS
+          b.style.left = `${(r.left - base.left + r.width / 2) / z - b.offsetWidth / 2}px`;
+          b.style.top = `${(r.bottom - base.top) / z - b.offsetHeight - 6}px`;
         });
       });
     }
@@ -381,7 +477,7 @@
       if (!w) return;
       const rl = l.getBoundingClientRect(); const rw = w.getBoundingClientRect();
       const passo = rw.height > rl.height ? rw.top - rl.top : rw.bottom - rl.bottom + 4;
-      l.scrollBy({ top: passo, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      l.scrollBy({ top: passo / (GC.escalaDe ? GC.escalaDe(l) : 1), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
     const observadorMapa = el.mapa && window.ResizeObserver ? new ResizeObserver(() => marcarTransbordo()) : null;
     if (el.mapa) {
@@ -425,12 +521,13 @@
       a.ativo = true;
       a.marcador = document.createElement('div');
       a.marcador.className = 'wm-marcador';
-      a.marcador.style.height = `${Math.min(a.h, 160)}px`;
-      a.marcador.style.width = `${a.w}px`;
+      const z = (GC.escalaTela ? GC.escalaTela() : 1); // a.w/a.h vêm em pixels da tela
+      a.marcador.style.height = `${Math.min(a.h / z, 160)}px`;
+      a.marcador.style.width = `${a.w / z}px`;
       a.cartao.parentElement.insertBefore(a.marcador, a.cartao);
       el.mapa.classList.add('wm-arrastando');
       a.cartao.classList.add('wm-voando');
-      a.cartao.style.width = `${a.w}px`;
+      a.cartao.style.width = `${a.w / z}px`;
       document.body.appendChild(a.cartao); // fora do lugar: segue o ponteiro por cima de tudo
     }
     function seguir(e) {
@@ -441,7 +538,8 @@
         comecarDeVerdade();
       }
       e.preventDefault();
-      a.cartao.style.transform = `translate(${e.clientX - a.dx}px, ${e.clientY - a.dy}px)`;
+      const z = (GC.escalaTela ? GC.escalaTela() : 1);
+      a.cartao.style.transform = `translate(${(e.clientX - a.dx) / z}px, ${(e.clientY - a.dy) / z}px)`;
       moverMarcador(e.clientX, e.clientY);
     }
     function soltar(e, cancelar) {
@@ -528,11 +626,7 @@
     // ---- desenho do painel ----
     const TAM_ROT = { p: 'Compacto', m: 'Médio', l: 'Largo' };
     function cabecalho(id, i) {
-      const t = (cfg.tamanhos || {})[id] || 'm';
-      const edicao = editando ? `
-        <span class="w-edicao">
-          <span class="w-tam" role="group" aria-label="Tamanho de ${esc(widget(id).nome)}">${['p', 'm', 'l'].map((x) => `<button type="button" data-tamanho="${x}" data-alvo="${id}" class="${t === x ? 'ativo' : ''}" aria-pressed="${t === x}" title="${TAM_ROT[x]}">${x.toUpperCase()}</button>`).join('')}</span>
-        </span>` : '';
+      const edicao = editando ? `<span class="w-edicao">${controleLargura(id)}${controleAltura(id)}</span>` : '';
       return `<header>
           ${editando ? `<button type="button" class="w-alca" data-alca="${id}" aria-label="Mover ${esc(widget(id).nome)} (posição ${i + 1} de ${cfg.ativos.length}). Setas para mover." title="Arraste para mudar a ordem">${GC.icone ? GC.icone('grip-vertical') : '⋮⋮'}</button>` : ''}
           <h3 title="${esc(widget(id).nome)}">${ladrilho(id)} <span class="w-titulo">${esc(widget(id).nome)}</span></h3>
@@ -547,9 +641,10 @@
       const a = document.activeElement;
       if (!a || !raiz.contains(a)) return null;
       const w = a.closest('[data-widget]');
-      const chave = ['data-opcao', 'data-alca', 'data-tamanho', 'data-ocultar', 'data-fixar'].find((k) => a.hasAttribute(k));
+      // Os blocos do Início (js/widgets-inicio.js) têm os próprios botões: o foco volta a eles também.
+      const chave = ['data-opcao', 'data-alca', 'data-largura', 'data-altura', 'data-ocultar', 'data-fixar', 'data-modo', 'data-abrir', 'data-item', 'data-dia', 'data-bairro', 'data-dec-todas', 'data-sinal-acao'].find((k) => a.hasAttribute(k));
       if (!w || !chave) return null;
-      return { w: w.dataset.widget, sel: `[${chave}="${a.getAttribute(chave)}"]${a.dataset.campo ? `[data-campo="${a.dataset.campo}"]` : ''}${a.dataset.tamanho ? `[data-alvo="${a.dataset.alvo}"]` : ''}`, ini: a.selectionStart, fim: a.selectionEnd };
+      return { w: w.dataset.widget, sel: `[${chave}="${a.getAttribute(chave)}"]${a.dataset.campo ? `[data-campo="${a.dataset.campo}"]` : ''}${a.dataset.largura || a.hasAttribute('data-altura') ? `[data-alvo="${a.dataset.alvo}"]` : ''}`, ini: a.selectionStart, fim: a.selectionEnd };
     }
     function devolverFoco(f, raiz) {
       if (!f) return;
@@ -559,9 +654,70 @@
       if (typeof f.ini === 'number' && n.setSelectionRange) try { n.setSelectionRange(f.ini, f.fim); } catch (e) { /* select não tem seleção */ }
     }
 
+    let paiDoFlip = null; // onde a grade estava no último desenho (o FLIP só vale no mesmo lugar)
+    let pendenteGrade = null; // redesenho que chegou no meio de um arraste da grade: fica para quando soltar
+    // ---- Atualização no lugar. A cidade anda a cada passo e o render() pede a grade de novo. Refazer tudo
+    // (innerHTML da grade e o encaixe de todos os cartões) custava um layout da página inteira, ~200 ms por vez,
+    // e o Início dava um soluço a cada passo. Com a mesma arrumação de antes (os mesmos cartões, larguras,
+    // alturas e cabeçalhos), cada corpo é montado à parte e só os que mudaram trocam e se reencaixam.
+    // O HTML de cada corpo fica em corpo.__wHtml (quem escreve num corpo por fora, como o refrescarBlocos de
+    // js/tela-inicio.js, grava o mesmo campo).
+    const DESENHO_NO_LUGAR = new Set(['desempenho']); // montam com ouvintes no próprio corpo: vão direto nele
+    let chaveGrade = '';
+    function chaveDaGrade(visiveis, noInicio) {
+      return [editando ? 'e' : '', noInicio ? 'i' : '', colunas, ...visiveis.map((id, i) => `${id}|${largura(id)}|${alturaEscolhida(id) || ''}|${cabecalho(id, i)}`)].join('\n');
+    }
+    function sincronizarMais(sec, id, corpo) {
+      const precisa = largura(id) === 1 || !!corpo.querySelector('.w-det') || sec.classList.contains('w-corta');
+      const tem = sec.querySelector(':scope > .w-mais');
+      if (precisa && !tem) sec.insertAdjacentHTML('beforeend', `<button type="button" class="w-mais" data-detalhes="${id}" aria-haspopup="dialog">Ver detalhes <i class="ti ti-arrow-up-right" aria-hidden="true"></i></button>`);
+      else if (!precisa && tem) tem.remove();
+    }
+    function atualizarNoLugar(visiveis, d) {
+      const secoes = visiveis.map((id) => el.area.querySelector(`:scope > .widget[data-widget="${id}"]`));
+      if (secoes.some((s) => !s || !s.querySelector(':scope > .w-corpo'))) return false;
+      const foco = focoAtual(el.area);
+      const mudados = [];
+      visiveis.forEach((id, i) => {
+        const sec = secoes[i];
+        const corpo = sec.querySelector(':scope > .w-corpo');
+        let html;
+        if (DESENHO_NO_LUGAR.has(id)) {
+          preencher(corpo, id, d);
+          html = corpo.innerHTML;
+          if (html === corpo.__wHtml) return;
+        } else {
+          const tmp = document.createElement('div');
+          preencher(tmp, id, d);
+          html = tmp.innerHTML;
+          if (html === corpo.__wHtml) return;
+          corpo.replaceChildren(...tmp.childNodes);
+          corpo.__wFonte = tmp.__wFonte;
+        }
+        corpo.__wHtml = html;
+        if (largura(id) === 1) marcarCompacto(corpo);
+        sincronizarMais(sec, id, corpo);
+        mudados.push(sec);
+      });
+      if (mudados.length && el.area.offsetParent) encaixarVarios(mudados);
+      devolverFoco(foco, el.area);
+      if (modal && modal.open && modalId) {
+        if (cfg.ativos.includes(modalId) || estaFixado(modalId)) desenharModal();
+        else fecharModal();
+      }
+      return true;
+    }
     function desenharArea(d) {
+      // A cidade anda a cada passo e redesenharia a grade: com um cartão na mão, espera ele pousar.
+      if (arrasteGrade || redimGrade) { pendenteGrade = d; return; }
       ultimoDados = d;
       el.escopo.textContent = d.escopo || '';
+      if (cfg.ativos.length && !editando) {
+        const noInicio = !!el.area.closest('[data-painel-slot]');
+        const visiveis = cfg.ativos.filter((id) => noInicio || !widget(id).soInicio);
+        if (chaveDaGrade(visiveis, noInicio) === chaveGrade && atualizarNoLugar(visiveis, d)) return;
+      }
+      chaveGrade = '';
       if (observador) observador.disconnect();
       if (!cfg.ativos.length) {
         el.area.innerHTML = `<div class="w-vazio"><p>Nenhum widget no painel.</p><button type="button" class="btn-sec principal" data-configurar>${GC.icone ? GC.icone('layout-dashboard') : ''} Escolher widgets</button></div>`;
@@ -569,20 +725,33 @@
         return;
       }
       // FLIP: onde cada cartão estava antes do redesenho (para deslizar até o lugar novo).
+      // Só com a grade no mesmo lugar: ao chegar a outro (o Início se redesenhou e a emprestou de novo), a posição
+      // de antes não diz nada, e medir forçaria um layout da página inteira.
       const antes = {};
-      if (!semMovimento()) el.area.querySelectorAll('.widget[data-widget]').forEach((w) => { antes[w.dataset.widget] = w.getBoundingClientRect(); });
+      const mesmoLugar = el.area.parentNode === paiDoFlip;
+      paiDoFlip = el.area.parentNode;
+      if (mesmoLugar && !semMovimento()) el.area.querySelectorAll('.widget[data-widget]').forEach((w) => { antes[w.dataset.widget] = w.getBoundingClientRect(); });
       const foco = focoAtual(el.area);
-      el.area.innerHTML = cfg.ativos.map((id, i) => {
-        const t = (cfg.tamanhos || {})[id];
-        return `<section class="widget widget-${id}${t ? ` tam-${t}` : ''}" data-widget="${id}" style="--cor:${categoria(id).cor}${spans[id] ? `;grid-row-end: span ${spans[id]}` : ''}"${editando ? ' draggable="true"' : ''}>
+      // Os blocos do Início só aparecem no Início (o #widgets mora no encaixe dele nos modos sem mapa); na gaveta
+      // de Indicadores do modo Mapa ficam de fora, mas continuam na visualização.
+      const noInicio = !!el.area.closest('[data-painel-slot]');
+      const visiveis = cfg.ativos.filter((id) => noInicio || !widget(id).soInicio);
+      // Uma coluna é estreita demais para o cartão inteiro: fica o resumo (tam-p); as seis, a linha toda (tam-l).
+      const classeLargura = (l) => (l === 1 ? ' tam-p' : l === COLUNAS ? ' tam-l' : '');
+      el.area.innerHTML = visiveis.map((id, i) => {
+        const l = largura(id);
+        return `<section class="widget widget-${id}${classeLargura(l)}" data-widget="${id}" data-largura-atual="${l}"${alturaEscolhida(id) && colunas > 1 ? ` data-linhas="${alturaEscolhida(id)}"` : ''} style="--cor:${categoria(id).cor};grid-column: span ${naGrade(l)}${spans[id] ? `;grid-row-end: span ${spans[id]}` : ''}">
           ${cabecalho(id, i)}
           <div class="w-corpo"></div>
+          ${editando ? `<span class="w-borda" data-redim="${id}" title="Arraste para mudar a largura" aria-hidden="true"></span><span class="w-borda-baixo" data-redim-alt="${id}" title="Arraste para mudar a altura (duplo clique: automática)" aria-hidden="true"></span>` : ''}
         </section>`;
-      }).join('');
-      cfg.ativos.forEach((id) => {
+      }).join('') + (editando ? `<button type="button" class="w-novo" data-adicionar-widget style="grid-column: span ${naGrade(2)}">${GC.icone ? GC.icone('plus') : '+'}<span><b>Adicionar widget</b><small>Escolha no catálogo ou arraste de lá para cá</small></span></button>` : '');
+      visiveis.forEach((id) => {
         const sec = el.area.querySelector(`[data-widget="${id}"]`);
-        preencher(sec.querySelector('.w-corpo'), id, d);
-        const compacto = (cfg.tamanhos || {})[id] === 'p';
+        const corpoSec = sec.querySelector('.w-corpo');
+        preencher(corpoSec, id, d);
+        corpoSec.__wHtml = corpoSec.innerHTML;
+        const compacto = largura(id) === 1;
         if (compacto) marcarCompacto(sec.querySelector('.w-corpo'));
         // Tem detalhe guardado para o modal (ou está Compacto, com parte escondida): o cartão ganha o "Ver detalhes".
         if (compacto || sec.querySelector('.w-det')) {
@@ -592,14 +761,19 @@
       });
       // Já visível: encaixa agora (o observador cobre o resto: abrir a gaveta, gráfico que carrega depois, resize).
       medirColunas();
-      if (observador && el.area.offsetParent) el.area.querySelectorAll('.widget').forEach(encaixar);
+      // A arrumação deste desenho: o próximo, se for igual, só troca os corpos que mudaram (atualizarNoLugar).
+      if (!editando) chaveGrade = chaveDaGrade(visiveis, noInicio);
+      const novoBtn = el.area.querySelector('.w-novo');
+      if (novoBtn && observador) observador.observe(novoBtn);
+      if (observador && el.area.offsetParent) encaixarVarios(el.area.querySelectorAll('.widget, .w-novo'));
       devolverFoco(foco, el.area);
       // FLIP: desliza de onde estava (só os que mudaram de lugar).
       Object.keys(antes).forEach((id) => {
         const w = el.area.querySelector(`[data-widget="${id}"]`);
         if (!w) return;
         const b = antes[id]; const a = w.getBoundingClientRect();
-        const dx = b.left - a.left; const dy = b.top - a.top;
+        const z = GC.escalaDe ? GC.escalaDe(w) : 1;
+        const dx = (b.left - a.left) / z; const dy = (b.top - a.top) / z;
         if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
         w.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
       });
@@ -614,14 +788,15 @@
     // Cliques do cartão e do modal (as mesmas ações: ver no mapa, filtrar obras, abrir secretaria…).
     function clique(e) {
       const t = e.target;
+      if (t.closest('[data-adicionar-widget]')) return abrirAdicionar();
       const det = t.closest('[data-detalhes]');
       if (det) return abrirModal(det.dataset.detalhes);
       const ocultarB = t.closest('[data-ocultar]');
       if (ocultarB) return ocultar(ocultarB.dataset.ocultar);
       const fx = t.closest('[data-fixar]');
       if (fx) return alternarFixado(fx.dataset.fixar);
-      const tam = t.closest('[data-tamanho]');
-      if (tam) return definirTamanho(tam.dataset.alvo, tam.dataset.tamanho);
+      const lg = t.closest('[data-largura]');
+      if (lg) return definirLargura(lg.dataset.alvo, lg.dataset.largura);
       const opc = t.closest('button[data-opcao]');
       if (opc) return definirOpcao(opc.dataset.opcao, opc.dataset.campo || 'periodo', opc.dataset.valor);
       const ind = t.closest('[data-abrir-ind]');
@@ -657,6 +832,8 @@
     }
     // Selects das opções (bairro, indicador, comparar) e a nota (salva ao parar de digitar).
     function mudouCampo(e) {
+      const alt = e.target.closest('select[data-altura]');
+      if (alt) return definirAltura(alt.dataset.alvo, alt.value);
       const c = e.target.closest('select[data-opcao], textarea[data-opcao]');
       if (c) definirOpcao(c.dataset.opcao, c.dataset.campo, c.value);
     }
@@ -683,6 +860,87 @@
       if (e.key === 'Home') { e.preventDefault(); moverPara(id, 0); }
       if (e.key === 'End') { e.preventDefault(); moverPara(id, cfg.ativos.length - 1); }
     });
+    // Setas no controle de largura: uma coluna a menos ou a mais (o foco vai para a barrinha nova).
+    function teclaLargura(e, raiz) {
+      const b = e.target.closest('[data-largura]');
+      const passo = b && { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+      if (!passo) return;
+      e.preventDefault();
+      const id = b.dataset.alvo;
+      definirLargura(id, largura(id) + passo);
+      const n = raiz.querySelector(`[data-largura="${largura(id)}"][data-alvo="${id}"]`);
+      if (n) n.focus({ preventScroll: true });
+    }
+    el.area.addEventListener('keydown', (e) => teclaLargura(e, el.area));
+
+    // ---- mudar o tamanho pelas bordas do cartão (no Personalizar): a direita encaixa de coluna em coluna, a de
+    // baixo de linha em linha (duplo clique nela volta à altura automática) ----
+    let redimGrade = null;
+    const textoRedim = (r) => (r.eixo === 'x' ? `${r.span} de ${colunas} colunas` : `${r.span} ${r.span === 1 ? 'linha' : 'linhas'}`);
+    el.area.addEventListener('pointerdown', (e) => {
+      const h = e.target.closest('[data-redim], [data-redim-alt]');
+      if (!editando || !h || arrasteGrade || redimGrade || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const card = h.closest('.widget[data-widget]');
+      if (!card) return;
+      e.preventDefault();
+      const id = card.dataset.widget;
+      const eixo = h.hasAttribute('data-redim') ? 'x' : 'y';
+      const rc = card.getBoundingClientRect();
+      const span = eixo === 'x' ? naGrade(largura(id)) : (spans[id] || linhasPara(card.offsetHeight));
+      redimGrade = { id, card, eixo, ponteiro: e.pointerId, esquerda: rc.left, topo: rc.top, span, inicial: span };
+      card.classList.add('w-redim');
+      el.area.classList.add(eixo === 'x' ? 'w-com-redim' : 'w-com-redim-alt');
+      card.insertAdjacentHTML('beforeend', `<span class="w-larg-selo" aria-hidden="true">${textoRedim(redimGrade)}</span>`);
+    });
+    el.area.addEventListener('dblclick', (e) => {
+      const h = e.target.closest('[data-redim-alt]');
+      if (editando && h) definirAltura(h.dataset.redimAlt, null);
+    });
+    window.addEventListener('pointermove', (e) => {
+      const r = redimGrade;
+      if (!r || e.pointerId !== r.ponteiro) return;
+      e.preventDefault();
+      const z = escalaGrade();
+      let span;
+      if (r.eixo === 'x') {
+        const est = getComputedStyle(el.area);
+        const col = Number.parseFloat(est.gridTemplateColumns) || 0;
+        const gap = Number.parseFloat(est.columnGap) || vao();
+        if (!col) return;
+        span = Math.max(1, Math.min(colunas, Math.round(((e.clientX - r.esquerda) / z + gap) / (col + gap))));
+      } else {
+        if (colunas === 1) return; // sem linhas no celular
+        span = Math.max(1, Math.min(LINHAS_MAX, Math.round(((e.clientY - r.topo) / z + vao()) / (linhaPx() + vao()))));
+      }
+      if (span === r.span) return;
+      r.span = span;
+      comDeslize(() => { r.card.style[r.eixo === 'x' ? 'gridColumn' : 'gridRowEnd'] = `span ${span}`; });
+      const selo = r.card.querySelector('.w-larg-selo');
+      if (selo) selo.textContent = textoRedim(r);
+    }, { passive: false });
+    function soltarRedim(e, cancelar) {
+      const r = redimGrade;
+      if (!r || (e && e.pointerId !== r.ponteiro)) return;
+      redimGrade = null;
+      el.area.classList.remove('w-com-redim', 'w-com-redim-alt');
+      r.card.classList.remove('w-redim');
+      const selo = r.card.querySelector('.w-larg-selo');
+      if (selo) selo.remove();
+      const pendente = pendenteGrade;
+      pendenteGrade = null;
+      const antes = JSON.stringify([cfg.tamanhos || {}, cfg.alturas || {}]);
+      if (!cancelar && r.span !== r.inicial) {
+        // Na grade de 4 colunas a largura volta à escala de 6 (a mesma proporção).
+        if (r.eixo === 'x') definirLargura(r.id, colunas >= COLUNAS ? r.span : Math.round((r.span * COLUNAS) / colunas));
+        else definirAltura(r.id, r.span);
+      }
+      if (JSON.stringify([cfg.tamanhos || {}, cfg.alturas || {}]) === antes) {
+        r.card.style[r.eixo === 'x' ? 'gridColumn' : 'gridRowEnd'] = `span ${r.inicial}`;
+        if (pendente) desenharArea(pendente);
+      }
+    }
+    window.addEventListener('pointerup', (e) => soltarRedim(e, false));
+    window.addEventListener('pointercancel', (e) => soltarRedim(e, true));
 
     // Arrastar e soltar no painel (em edição) — e do catálogo da gaveta para o painel.
     function posicaoNoPainel(x, y) {
@@ -704,39 +962,201 @@
       });
       return melhor;
     }
-    function marcarAlvo(k) {
-      el.area.querySelectorAll('.w-alvo-antes, .w-alvo-depois').forEach((w) => w.classList.remove('w-alvo-antes', 'w-alvo-depois'));
-      const cartoes = [...el.area.querySelectorAll('.widget[data-widget]')].filter((w) => w.dataset.widget !== arrastando);
-      if (cartoes[k]) cartoes[k].classList.add('w-alvo-antes');
-      else if (cartoes.length) cartoes[cartoes.length - 1].classList.add('w-alvo-depois');
+    // ---- o lugar marcado: um cartão tracejado e preenchido do tamanho do que vai cair ali ----
+    // Para o cartão na mão, as classes de tamanho dele (P, M, L, os de linha inteira) e a altura; para o que vem do
+    // catálogo, um Médio. Ele entra no meio dos cartões, que abrem espaço (e deslizam até o lugar novo).
+    function criarLugar(modelo, altura) {
+      const l = document.createElement('div');
+      l.setAttribute('aria-hidden', 'true');
+      const tamanho = modelo ? modelo.className.split(/\s+/).filter((c) => /^(widget-[\w-]+|tam-[plm])$/.test(c)) : [];
+      l.className = ['widget', 'w-lugar', ...tamanho].join(' ');
+      // Nas linhas, o lugar estica até o fim das dele; numa coluna só (sem linhas), a altura do que vai cair.
+      if (colunas === 1) l.style.height = `${Math.max(96, altura || 180)}px`;
+      l.style.gridColumn = modelo && modelo.style.gridColumn ? modelo.style.gridColumn : `span ${naGrade(GC.larguraPadraoWidget ? GC.larguraPadraoWidget('') : 3)}`;
+      if (modelo && modelo.style.gridRowEnd) l.style.gridRowEnd = modelo.style.gridRowEnd;
+      else if (colunas > 1) l.style.gridRowEnd = `span ${linhasPara(altura || 180)}`;
+      return l;
     }
-    el.area.addEventListener('dragstart', (e) => {
-      const w = e.target.closest('.widget[data-widget]');
-      if (!editando || !w) return;
-      arrastando = w.dataset.widget;
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', arrastando);
-      setTimeout(() => w.classList.add('w-arrastando'), 0);
+    const cartoesDaGrade = () => [...el.area.querySelectorAll(':scope > .widget[data-widget]')].filter((w) => w.dataset.widget !== arrastando);
+    // Os cartões que mudaram de lugar deslizam até o novo (FLIP), também no meio de outro deslize.
+    function comDeslize(mudanca) {
+      const ws = [...cartoesDaGrade(), ...el.area.querySelectorAll(':scope > .w-novo')];
+      const antes = semMovimento() ? null : new Map(ws.map((w) => [w, w.getBoundingClientRect()]));
+      mudanca();
+      if (!antes) return;
+      ws.forEach((w) => {
+        const b = antes.get(w); const a = w.getBoundingClientRect();
+        const z = GC.escalaDe ? GC.escalaDe(w) : 1;
+        const dx = (b.left - a.left) / z; const dy = (b.top - a.top) / z;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        w.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+      });
+    }
+    // Põe o lugar antes do k-ésimo cartão (ou no fim, antes do "Adicionar widget"). Devolve se mudou.
+    function porNoLugar(lugar, k) {
+      const ref = cartoesDaGrade()[k] || el.area.querySelector(':scope > .w-novo');
+      let prox = lugar.parentNode === el.area ? lugar.nextElementSibling : undefined;
+      while (prox && prox.classList.contains('w-na-mao')) prox = prox.nextElementSibling;
+      if (prox !== undefined && prox === (ref || null)) return false;
+      comDeslize(() => el.area.insertBefore(lugar, ref || null));
+      return true;
+    }
+    // O primeiro cartão depois do lugar: é antes dele que o widget fica na lista.
+    function cartaoDepois(lugar) {
+      let n = lugar.nextElementSibling;
+      while (n && (n.classList.contains('w-na-mao') || !n.matches('.widget[data-widget]'))) n = n.nextElementSibling;
+      return n;
+    }
+
+    // ---- arrastar um cartão da grade (pela alça ou pelo título, no Personalizar; mouse, caneta e toque) ----
+    // O cartão sai do lugar e segue o ponteiro, um pouco inclinado e com sombra; onde ele vai cair aparece o lugar
+    // marcado. Soltar pousa o cartão ali; Esc (ou o toque cancelado) devolve ao lugar de antes.
+    let arrasteGrade = null;
+    const escalaGrade = () => (GC.escalaDe ? GC.escalaDe(el.area) : 1);
+    el.area.addEventListener('pointerdown', (e) => {
+      if (!editando || arrasteGrade || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const p = e.target.closest('[data-alca], .widget[data-widget] > header h3');
+      const card = p && p.closest('.widget[data-widget]');
+      if (!card || card.parentNode !== el.area) return;
+      if (!p.matches('[data-alca]')) e.preventDefault(); // pelo título: sem selecionar texto
+      const r = card.getBoundingClientRect();
+      arrasteGrade = { id: card.dataset.widget, card, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height, ativo: false, ponteiro: e.pointerId, trava: 0 };
     });
+    function moverCartaoGrade() {
+      const a = arrasteGrade;
+      const ra = el.area.getBoundingClientRect(); const z = escalaGrade();
+      a.card.style.transform = `translate(${(a.x - a.dx - ra.left) / z}px, ${(a.y - a.dy - ra.top) / z}px)`;
+    }
+    function comecarGrade() {
+      const a = arrasteGrade;
+      const z = escalaGrade();
+      a.ativo = true;
+      arrastando = a.id;
+      a.lugar = criarLugar(a.card, a.h / z);
+      el.area.insertBefore(a.lugar, a.card);
+      a.card.style.width = `${a.w / z}px`;
+      a.card.classList.add('w-na-mao');
+      el.area.classList.add('w-com-mao');
+      moverCartaoGrade();
+      a.quadro = requestAnimationFrame(rolarNaBorda);
+    }
+    function mirarGrade() {
+      const a = arrasteGrade;
+      if (!a || !a.ativo || performance.now() < a.trava) return;
+      // Em cima do próprio lugar, ou longe da grade: fica onde está (sem o lugar pular para lá e para cá).
+      const rl = a.lugar.getBoundingClientRect();
+      if (a.x >= rl.left && a.x <= rl.right && a.y >= rl.top && a.y <= rl.bottom) return;
+      const ra = el.area.getBoundingClientRect();
+      if (a.x < ra.left - 80 || a.x > ra.right + 80 || a.y < ra.top - 80 || a.y > ra.bottom + 80) return;
+      if (porNoLugar(a.lugar, posicaoNoPainel(a.x, a.y))) a.trava = performance.now() + 200;
+    }
+    // Perto da borda de cima ou de baixo, a tela rola sozinha (o Início é comprido).
+    function rolagemDaGrade() {
+      for (let n = el.area.parentElement; n && n !== document.body; n = n.parentElement) {
+        const s = getComputedStyle(n).overflowY;
+        if ((s === 'auto' || s === 'scroll') && n.scrollHeight > n.clientHeight + 2) return n;
+      }
+      return document.scrollingElement || document.documentElement;
+    }
+    function rolarNaBorda() {
+      const a = arrasteGrade;
+      if (!a || !a.ativo) return;
+      const alvo = a.rolar || (a.rolar = rolagemDaGrade());
+      const r = alvo === document.scrollingElement || alvo === document.documentElement ? { top: 0, bottom: window.innerHeight } : alvo.getBoundingClientRect();
+      const borda = 80;
+      let v = 0;
+      if (a.y < r.top + borda) v = -Math.ceil((r.top + borda - a.y) / 5);
+      else if (a.y > r.bottom - borda) v = Math.ceil((a.y - (r.bottom - borda)) / 5);
+      if (v) {
+        const antes = alvo.scrollTop;
+        alvo.scrollTop += v;
+        if (alvo.scrollTop !== antes) { moverCartaoGrade(); mirarGrade(); }
+      }
+      a.quadro = requestAnimationFrame(rolarNaBorda);
+    }
+    function seguirGrade(e) {
+      const a = arrasteGrade;
+      if (!a || e.pointerId !== a.ponteiro) return;
+      a.x = e.clientX; a.y = e.clientY;
+      if (!a.ativo) {
+        if (Math.hypot(a.x - a.x0, a.y - a.y0) < 6) return;
+        comecarGrade();
+      }
+      e.preventDefault();
+      moverCartaoGrade();
+      mirarGrade();
+    }
+    function soltarGrade(e, cancelar) {
+      const a = arrasteGrade;
+      if (!a || (e && e.pointerId !== a.ponteiro)) return;
+      arrasteGrade = null;
+      arrastando = null;
+      const pendente = pendenteGrade;
+      pendenteGrade = null;
+      if (!a.ativo) { if (pendente) desenharArea(pendente); return; }
+      cancelAnimationFrame(a.quadro);
+      const voo = a.card.getBoundingClientRect();
+      const prox = cartaoDepois(a.lugar);
+      // Cancelado, o cartão volta para onde estava (ele nunca saiu dali na lista da página).
+      if (!cancelar) a.lugar.replaceWith(a.card); else a.lugar.remove();
+      a.card.classList.remove('w-na-mao');
+      a.card.style.transform = ''; a.card.style.width = '';
+      el.area.classList.remove('w-com-mao');
+      const resto = cfg.ativos.filter((x) => x !== a.id);
+      const k = prox ? resto.indexOf(prox.dataset.widget) : resto.length;
+      const antesOrdem = cfg.ativos.join();
+      if (!cancelar) moverPara(a.id, k);
+      if (cfg.ativos.join() === antesOrdem && pendente) desenharArea(pendente);
+      // Pousa: do lugar onde estava no ar até o lugar dele na grade (o cartão pode ter sido redesenhado).
+      const pousado = el.area.querySelector(`:scope > .widget[data-widget="${a.id}"]`);
+      if (pousado && !semMovimento()) {
+        const r = pousado.getBoundingClientRect(); const z = escalaGrade();
+        pousado.animate([
+          { transform: `translate(${(voo.left - r.left) / z}px, ${(voo.top - r.top) / z}px) rotate(2deg) scale(1.02)`, boxShadow: '0 24px 48px -16px rgba(20, 22, 28, 0.35)' },
+          { transform: 'none' },
+        ], { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+      }
+      if (pousado && !cancelar) {
+        const al = pousado.querySelector('[data-alca]');
+        if (al && document.activeElement && document.activeElement.closest && document.activeElement.closest('.widgets') === el.area) al.focus({ preventScroll: true });
+      }
+    }
+    window.addEventListener('pointermove', seguirGrade, { passive: false });
+    window.addEventListener('pointerup', (e) => soltarGrade(e, false));
+    window.addEventListener('pointercancel', (e) => soltarGrade(e, true));
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && arrasteGrade && arrasteGrade.ativo) { e.stopPropagation(); e.preventDefault(); soltarGrade(null, true); } }, true);
+
+    // ---- do catálogo da gaveta para a grade (arrastar e soltar do navegador): o mesmo lugar marcado ----
+    let lugarNovo = null;
+    const tirarLugarNovo = () => { if (lugarNovo) { comDeslize(() => lugarNovo.remove()); lugarNovo = null; } };
     el.area.addEventListener('dragover', (e) => {
       const tipos = [...(e.dataTransfer.types || [])];
-      if (!arrastando && !tipos.includes('text/x-widget-novo')) return;
+      if (!tipos.includes('text/x-widget-novo')) return;
       e.preventDefault();
-      e.dataTransfer.dropEffect = arrastando ? 'move' : 'copy';
-      marcarAlvo(posicaoNoPainel(e.clientX, e.clientY));
+      e.dataTransfer.dropEffect = 'copy';
+      if (!lugarNovo) lugarNovo = criarLugar(null, 180);
+      const rl = lugarNovo.parentNode ? lugarNovo.getBoundingClientRect() : null;
+      if (rl && e.clientX >= rl.left && e.clientX <= rl.right && e.clientY >= rl.top && e.clientY <= rl.bottom) return;
+      porNoLugar(lugarNovo, posicaoNoPainel(e.clientX, e.clientY));
     });
-    el.area.addEventListener('dragleave', (e) => { if (!el.area.contains(e.relatedTarget)) marcarAlvo(-1); });
+    el.area.addEventListener('dragleave', (e) => { if (!el.area.contains(e.relatedTarget)) tirarLugarNovo(); });
     el.area.addEventListener('drop', (e) => {
-      e.preventDefault();
-      const k = posicaoNoPainel(e.clientX, e.clientY);
-      marcarAlvo(-1);
       const novo = e.dataTransfer.getData('text/x-widget-novo');
-      if (novo) { arrastando = null; return adicionar(novo, k); }
-      if (arrastando) { const id = arrastando; arrastando = null; moverPara(id, k); }
+      if (!novo) return;
+      e.preventDefault();
+      // A posição é entre os cartões à vista; na lista inteira ficam também os que não aparecem aqui (os do Início
+      // na gaveta do modo Mapa): o lugar real é o do cartão que estava depois do lugar marcado.
+      const prox = lugarNovo && lugarNovo.parentNode ? cartaoDepois(lugarNovo) : null;
+      if (lugarNovo) { lugarNovo.remove(); lugarNovo = null; }
+      adicionar(novo, prox ? cfg.ativos.indexOf(prox.dataset.widget) : cfg.ativos.length);
     });
-    el.area.addEventListener('dragend', () => { arrastando = null; marcarAlvo(-1); el.area.querySelectorAll('.w-arrastando').forEach((w) => w.classList.remove('w-arrastando')); });
+    document.addEventListener('dragend', tirarLugarNovo);
 
     // ---- gaveta Widgets: "No painel" (ordem, tamanho, opções) e o catálogo "Disponíveis" ----
+    // Lugar e "recolhida" da gaveta Widgets (por cima da grade, arrastável): só neste navegador.
+    const CHAVE_GAVETA = 'gc.gavetaWidgets';
+    const posGaveta = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_GAVETA)) || {}; } catch (e) { return {}; } })();
+    const guardarPosGaveta = () => { try { localStorage.setItem(CHAVE_GAVETA, JSON.stringify(posGaveta)); } catch (e) { /* sem armazenamento */ } };
     let busca = '';
     let categoriaFiltro = null;
     const opcoesAbertas = new Set();
@@ -773,7 +1193,6 @@
       ? `<button type="button" class="icone" data-incorporar="${id}" title="Colocar no site da Prefeitura" aria-label="Colocar ${esc(widget(id).nome)} no site da Prefeitura">${GC.icone ? GC.icone('code') : 'Site'}</button>` : '');
 
     function itemNoPainel(id, i) {
-      const t = (cfg.tamanhos || {})[id] || 'm';
       const temOpcoes = !!widget(id).opcoes;
       const aberto = opcoesAbertas.has(id);
       const ia = widget(id).ia;
@@ -788,7 +1207,7 @@
         <button type="button" class="w-alca" data-alca-lista="${id}" aria-label="Mover ${nome} (posição ${i + 1} de ${cfg.ativos.length}). Setas para mover." title="Arraste para mudar a ordem">${GC.icone ? GC.icone('grip-vertical') : '⋮⋮'}</button>
         ${ladrilho(id)}
         <span class="w-item-txt"><b>${nome}${fixado ? ` <span class="w-selo-mapa" title="Fixado no mapa">${ic('pinned')}<span class="sr-only">fixado no mapa</span></span>` : ''}</b><small title="${esc(widget(id).descricao)}">${ia && w ? `“${esc(w.pergunta || widget(id).nome)}”` : esc(widget(id).descricao)}</small></span>
-        <span class="w-tam" role="group" aria-label="Tamanho de ${nome}">${['p', 'm', 'l'].map((x) => `<button type="button" data-tamanho="${x}" data-alvo="${id}" class="${t === x ? 'ativo' : ''}" aria-pressed="${t === x}" title="${TAM_ROT[x]}">${x.toUpperCase()}</button>`).join('')}</span>
+        ${controleLargura(id)}
         <button type="button" class="icone w-mais-acoes${aberto ? ' ativo' : ''}" data-opcoes="${id}" aria-expanded="${aberto}" title="Mais ações" aria-label="Mais ações de ${nome}">${ic('dots')}</button>
         ${aberto ? `<div class="w-item-opcoes">
           <div class="w-acoes-rot">
@@ -798,6 +1217,7 @@
             ${temSite ? `<button type="button" class="btn-sec" data-incorporar="${id}">${ic('code')} No site da Prefeitura</button>` : ''}
             <button type="button" class="btn-sec w-perigo" data-remover="${id}">${ic('eye-off')} Tirar do painel</button>
           </div>
+          <div class="w-sub w-sub-altura">${controleAltura(id)}</div>
           ${temOpcoes ? opcoesHtml(id) : ''}
         </div>` : ''}
       </li>`;
@@ -905,8 +1325,10 @@
             ${filtrados.length ? `<ul class="w-grupos">${grupos}</ul>` : `<p class="w-vazio-lista">${cat && !busca ? `Todos os widgets de ${esc(nomeFiltro)} já estão no painel.` : 'Nenhum widget encontrado.'}</p>`}
           </section>`}`;
       const html = `
-        <header class="gaveta-cab">
-          <div><h2>${ic('layout-dashboard')} Widgets</h2><p>O que aparece no painel de Indicadores, em que ordem e em que tamanho.</p></div>
+        <header class="gaveta-cab w-gaveta-cab" data-mover-gaveta title="Arraste para mover">
+          <span class="w-gaveta-pega" aria-hidden="true">${ic('grip-horizontal')}</span>
+          <div><h2>${ic('layout-dashboard')} Widgets</h2><p>O que aparece ${el.area.closest('[data-painel-slot]') ? 'no Início' : 'no painel de Indicadores'}, em que ordem e em que tamanho.</p></div>
+          <button type="button" class="gaveta-x" data-recolher-gaveta aria-expanded="${!posGaveta.recolhida}" aria-label="${posGaveta.recolhida ? 'Abrir a gaveta Widgets' : 'Recolher a gaveta Widgets'}">${ic(posGaveta.recolhida ? 'chevron-up' : 'chevron-down')}</button>
           <button type="button" class="gaveta-x" data-fechar aria-label="Fechar">${GC.icone ? GC.icone('x') : '✕'}</button>
         </header>
         <div class="w-abas" role="tablist" aria-label="Widgets">${aba('painel', 'No painel', cfg.ativos.length)}${aba('adicionar', 'Adicionar', nDisp)}</div>
@@ -923,7 +1345,7 @@
         <footer class="gaveta-pe">
           <div class="w-pe-txt">${alterada ? `<small class="w-alterada">${ic('point-filled', 'ic-alerta')} Alterações não salvas em <b>${esc(vista.nome)}</b></small>` : `<small>Visualização em uso: <b>${esc(vista ? vista.nome : '')}</b></small>`}
             <button type="button" class="w-link-btn" data-restaurar>Restaurar padrão</button></div>
-          <button type="button" class="btn-sec${alterada ? ' principal' : ''}" data-salvar-vista>${ic('device-floppy')} Salvar como visualização</button>
+          <button type="button" class="btn-sec${alterada ? ' principal' : ''}" data-salvar-vista>${ic('device-floppy')} Salvar visualização</button>
         </footer>`;
       if (html === ultimoHtmlGaveta) return;
       ultimoHtmlGaveta = html;
@@ -934,9 +1356,9 @@
       const a = document.activeElement;
       const naBusca = a && a.hasAttribute && a.hasAttribute('data-busca-widget');
       const pos = naBusca ? a.selectionStart : null;
-      const focoSel = !naBusca && a && el.gaveta.contains(a) ? ['data-ligar-btn', 'data-subir', 'data-descer', 'data-remover', 'data-opcoes', 'data-previa', 'data-tamanho', 'data-cat-sel', 'data-aba-gaveta', 'data-alca-lista', 'data-excluir-ia', 'data-incorporar', 'data-fixar'].find((k) => a.hasAttribute(k)) : null;
+      const focoSel = !naBusca && a && el.gaveta.contains(a) ? ['data-ligar-btn', 'data-subir', 'data-descer', 'data-remover', 'data-opcoes', 'data-previa', 'data-largura', 'data-altura', 'data-cat-sel', 'data-aba-gaveta', 'data-alca-lista', 'data-excluir-ia', 'data-incorporar', 'data-fixar'].find((k) => a.hasAttribute(k)) : null;
       const focoVal = focoSel ? a.getAttribute(focoSel) : null;
-      const focoAlvo = focoSel === 'data-tamanho' ? a.dataset.alvo : null;
+      const focoAlvo = focoSel === 'data-largura' || focoSel === 'data-altura' ? a.dataset.alvo : null;
       el.gaveta.innerHTML = html;
       const corpoNovo = el.gaveta.querySelector('.gaveta-corpo');
       if (corpoNovo) corpoNovo.scrollTop = rolagem;
@@ -964,9 +1386,91 @@
     const raizGavetas = el.gaveta.parentElement;
     const gavetaAberta = () => !!raizGavetas && !raizGavetas.hidden && raizGavetas.dataset.aberta === el.gaveta.dataset.gaveta;
     if (raizGavetas) {
-      new MutationObserver(() => { if (!gavetaAberta() && recentes.size) { recentes.clear(); desenharGaveta(); } })
-        .observe(raizGavetas, { attributes: true, attributeFilter: ['data-aberta', 'hidden'] });
+      new MutationObserver(() => {
+        aplicarPosGaveta();
+        if (!gavetaAberta() && recentes.size) { recentes.clear(); desenharGaveta(); }
+      }).observe(raizGavetas, { attributes: true, attributeFilter: ['data-aberta', 'hidden'] });
     }
+
+    // ---- a gaveta Widgets fica por cima da grade (não a encolhe): arrasta-se pelo cabeçalho e recolhe-se ----
+    // Lugar e "recolhida" valem só neste navegador (gc.gavetaWidgets). No celular ela não se arrasta.
+    function aplicarPosGaveta() {
+      if (!raizGavetas) return;
+      const nossa = raizGavetas.dataset.aberta === el.gaveta.dataset.gaveta;
+      raizGavetas.classList.toggle('w-recolhida', nossa && !!posGaveta.recolhida);
+      if (nossa && !estreito() && (posGaveta.x || posGaveta.y)) {
+        raizGavetas.style.setProperty('--wg-x', `${posGaveta.x || 0}px`);
+        raizGavetas.style.setProperty('--wg-y', `${posGaveta.y || 0}px`);
+        prenderGaveta();
+      } else {
+        raizGavetas.style.removeProperty('--wg-x');
+        raizGavetas.style.removeProperty('--wg-y');
+      }
+    }
+    // Não deixa a gaveta sair da tela (o cabeçalho sempre à mão; aberta, o pé também).
+    function limitesGaveta() {
+      const z = GC.escalaTela ? GC.escalaTela() : 1;
+      const r = raizGavetas.getBoundingClientRect();
+      const x0 = (posGaveta.x || 0) * z; const y0 = (posGaveta.y || 0) * z;
+      const base = { left: r.left - x0, right: r.right - x0, top: r.top - y0, bottom: r.bottom - y0 };
+      const m = 8;
+      return {
+        minX: (m - base.left) / z, maxX: (window.innerWidth - m - base.right) / z,
+        minY: (m - base.top) / z, maxY: (window.innerHeight - m - base.bottom) / z,
+      };
+    }
+    function prenderGaveta() {
+      const l = limitesGaveta();
+      const x = Math.max(l.minX, Math.min(l.maxX, posGaveta.x || 0));
+      const y = Math.max(l.minY, Math.min(l.maxY, posGaveta.y || 0));
+      if (x !== (posGaveta.x || 0) || y !== (posGaveta.y || 0)) {
+        posGaveta.x = Math.round(x); posGaveta.y = Math.round(y);
+        raizGavetas.style.setProperty('--wg-x', `${posGaveta.x}px`);
+        raizGavetas.style.setProperty('--wg-y', `${posGaveta.y}px`);
+      }
+    }
+    function recolherGaveta(sim) {
+      posGaveta.recolhida = sim;
+      guardarPosGaveta();
+      ultimoHtmlGaveta = '';
+      desenharGaveta();
+      aplicarPosGaveta();
+      const b = el.gaveta.querySelector('[data-recolher-gaveta]');
+      if (b) b.focus({ preventScroll: true });
+    }
+    let moverGaveta = null;
+    el.gaveta.addEventListener('pointerdown', (e) => {
+      const cab = e.target.closest('[data-mover-gaveta]');
+      if (!cab || e.target.closest('button, a, input, select') || estreito() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault();
+      moverGaveta = { ponteiro: e.pointerId, x0: e.clientX, y0: e.clientY, px: posGaveta.x || 0, py: posGaveta.y || 0, lim: limitesGaveta() };
+      raizGavetas.classList.add('w-movendo');
+    });
+    window.addEventListener('pointermove', (e) => {
+      const m = moverGaveta;
+      if (!m || e.pointerId !== m.ponteiro) return;
+      const z = GC.escalaTela ? GC.escalaTela() : 1;
+      posGaveta.x = Math.round(Math.max(m.lim.minX, Math.min(m.lim.maxX, m.px + (e.clientX - m.x0) / z)));
+      posGaveta.y = Math.round(Math.max(m.lim.minY, Math.min(m.lim.maxY, m.py + (e.clientY - m.y0) / z)));
+      raizGavetas.style.setProperty('--wg-x', `${posGaveta.x}px`);
+      raizGavetas.style.setProperty('--wg-y', `${posGaveta.y}px`);
+    });
+    const soltarGaveta = (e) => {
+      if (!moverGaveta || e.pointerId !== moverGaveta.ponteiro) return;
+      moverGaveta = null;
+      raizGavetas.classList.remove('w-movendo');
+      guardarPosGaveta();
+    };
+    window.addEventListener('pointerup', soltarGaveta);
+    window.addEventListener('pointercancel', soltarGaveta);
+    // Duplo clique no cabeçalho: volta ao lugar de sempre, à direita.
+    el.gaveta.addEventListener('dblclick', (e) => {
+      if (!e.target.closest('[data-mover-gaveta]') || e.target.closest('button')) return;
+      posGaveta.x = 0; posGaveta.y = 0;
+      guardarPosGaveta();
+      aplicarPosGaveta();
+    });
+    window.addEventListener('resize', () => { if (gavetaAberta()) aplicarPosGaveta(); });
 
     function mover(id, passo) {
       const i = cfg.ativos.indexOf(id);
@@ -977,9 +1481,10 @@
     el.gaveta.addEventListener('click', (e) => {
       const t = e.target;
       if (t.closest('[data-fechar]')) return aoFechar();
+      if (t.closest('[data-recolher-gaveta]')) return recolherGaveta(!posGaveta.recolhida);
       if (t.closest('[data-salvar-vista]')) return aoSalvarVista();
       if (t.closest('[data-restaurar]')) {
-        const antes = { ativos: cfg.ativos.slice(), pulsos: cfg.pulsos, tamanhos: cfg.tamanhos, opcoes: cfg.opcoes };
+        const antes = { ativos: cfg.ativos.slice(), pulsos: cfg.pulsos, tamanhos: cfg.tamanhos, alturas: cfg.alturas, opcoes: cfg.opcoes };
         if (aoRestaurar) aoRestaurar();
         return mostrarToast('Painel restaurado para o padrão da visualização.', () => mudar(antes));
       }
@@ -1000,8 +1505,8 @@
       if (r) return ocultar(r.dataset.remover);
       const add = t.closest('[data-ligar-btn]');
       if (add) return adicionar(add.dataset.ligarBtn);
-      const tam = t.closest('[data-tamanho]');
-      if (tam) return definirTamanho(tam.dataset.alvo, tam.dataset.tamanho);
+      const lg = t.closest('[data-largura]');
+      if (lg) return definirLargura(lg.dataset.alvo, lg.dataset.largura);
       const op = t.closest('[data-opcoes]');
       if (op) { const id = op.dataset.opcoes; if (opcoesAbertas.has(id)) opcoesAbertas.delete(id); else opcoesAbertas.add(id); return desenharGaveta(); }
       const ip = t.closest('[data-ia-perguntar-gaveta]');
@@ -1028,9 +1533,11 @@
         mudar({ pulsos: marcados.length && marcados.length < GC.data.areas.length ? marcados : null });
       }
       if (t.matches('select[data-opcao]')) definirOpcao(t.dataset.opcao, t.dataset.campo, t.value || undefined);
+      if (t.matches('select[data-altura]')) definirAltura(t.dataset.alvo, t.value);
     });
     // Teclado na alça da lista: setas movem.
     el.gaveta.addEventListener('keydown', (e) => {
+      if (e.target.closest('[data-largura]')) return teclaLargura(e, el.gaveta);
       // Abas: setas trocam (padrão de tablist).
       const ab = e.target.closest('.w-aba[data-aba-gaveta]');
       if (ab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
@@ -1092,6 +1599,8 @@
       desenharGaveta();
     }
 
-    return { atualizar, alternarEdicao, editando: () => editando };
+    // Redesenha com os últimos dados (o #widgets mudou de lugar: entre o Início e a gaveta muda o que aparece).
+    const redesenhar = () => { if (ultimoDados) desenharArea(ultimoDados); };
+    return { atualizar, alternarEdicao, redesenhar, editando: () => editando };
   };
 })(window.GC = window.GC || {});

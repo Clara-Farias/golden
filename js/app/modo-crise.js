@@ -94,6 +94,8 @@
       const fixa = prefs.faixaFixa();
       topo.classList.toggle('com-crise', !!f && fixa);
       const g = modo.principal;
+      // Na crise, a sala ganha lugar no trilho do menu (mesmo com a faixa solta).
+      if (app.dashboard && app.dashboard.marcarCrise) app.dashboard.marcarCrise(f && f.nivel === 'crise' && g ? g : null);
       const o = g && g.ocorrenciaId ? store.buscar(g.ocorrenciaId) : null;
       const sev = !f ? '' : f.nivel === 'prontidao' ? 'media' : (o && o.severidade) || 'alta';
       if (chip) {
@@ -194,6 +196,7 @@
     window.addEventListener('hashchange', () => setTimeout(atualizar, 0));
     setInterval(atualizar, 15000);
 
-    return { atualizar, convocou, relogio, modo: () => modo, entrar, sair };
+    // naVista: a vista "Sala de crise" está aplicada nesta aba (o Personalizar não a guarda na visualização).
+    return { atualizar, convocou, relogio, modo: () => modo, entrar, sair, naVista: () => !!naVista };
   };
 })(window.GC = window.GC || {});

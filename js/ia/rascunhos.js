@@ -58,8 +58,8 @@
   // ", todas com o prazo estourado", ", 3 delas com o prazo estourado", ", todas ainda dentro do prazo".
   function prazoTexto(total, estouradas) {
     if (!estouradas) return total === 1 ? ', ainda dentro do prazo' : ', todas ainda dentro do prazo';
-    if (estouradas === total) return total === 1 ? ', com o prazo estourado' : ', todas com o prazo estourado';
-    return estouradas === 1 ? ', uma delas com o prazo estourado' : `, ${estouradas} delas com o prazo estourado`;
+    if (estouradas === total) return total === 1 ? ', fora do prazo' : ', todas fora do prazo';
+    return estouradas === 1 ? ', uma delas fora do prazo' : `, ${estouradas} delas fora do prazo`;
   }
 
   // ---- ofício de cobrança à secretaria ----
@@ -73,7 +73,7 @@
     const itens = (estouradas.length ? estouradas : abertas).slice(0, 8);
     const onde = bairros.length ? ` no bairro ${lista(bairros.map(bairroNome))}` : '';
     const d = (GC.data.desempenho30d || {})[areaId];
-    const linhas = itens.map((o, i) => `${i + 1}. ${o.titulo} (${bairroNome(o.bairroId)}) · aberta há ${tempo(idade(o))}${estourada(o) ? ` · prazo estourado há ${tempo(-restante(o))}` : ` · faltam ${tempo(restante(o))} para o prazo`}`);
+    const linhas = itens.map((o, i) => `${i + 1}. ${o.titulo} (${bairroNome(o.bairroId)}) · aberta há ${tempo(idade(o))}${estourada(o) ? ` · fora do prazo há ${tempo(-restante(o))}` : ` · faltam ${tempo(restante(o))} para o prazo`}`);
     const situacao = abertas.length
       ? `O painel da Prefeitura registra ${plural(abertas.length, 'ocorrência', 'ocorrências')} da ${sec} em aberto${onde}${prazoTexto(abertas.length, estouradas.length)}:`
       : `O painel da Prefeitura não registra ocorrências da ${sec} em aberto${onde} neste momento.`;
@@ -87,7 +87,7 @@
       '',
       `Ao(À) titular da ${sec}`,
       '',
-      `Assunto: providências para ocorrências ${estouradas.length ? 'com prazo estourado' : 'em aberto'}${onde}`,
+      `Assunto: providências para ocorrências ${estouradas.length ? 'fora do prazo' : 'em aberto'}${onde}`,
       '',
       'Senhor(a) Secretário(a),',
       '',
@@ -107,7 +107,7 @@
       tipo: 'oficio',
       titulo: `Ofício de cobrança · ${sec}`,
       texto,
-      resumo: itens.length ? `com ${plural(itens.length, 'ocorrência', 'ocorrências')}${estouradas.length ? ' de prazo estourado' : ' em aberto'}` : 'sem ocorrência em aberto, pedindo um plano para os prazos',
+      resumo: itens.length ? `com ${plural(itens.length, 'ocorrência', 'ocorrências')}${estouradas.length ? ' fora do prazo' : ' em aberto'}` : 'sem ocorrência em aberto, pedindo um plano para os prazos',
       ocorrencias: itens.map((o) => o.id),
     };
   }
@@ -178,53 +178,159 @@
     };
   }
 
-  // ---- post para redes sociais (workshop de 18/11: "gerar conteúdo para redes sociais, além da nota à imprensa") ----
-  // Prestação de contas em tom de rede: o que foi entregue, os números do mês e o que vem. Legenda para Instagram e
-  // Facebook (até 2.200 caracteres, com hashtags) e uma versão curta para X e status do WhatsApp (até 280).
-  // Sem área: a cidade toda. Sem emoji no rascunho (tom de voz); quem publica decide.
-  const dataCurta = (iso) => { const d = new Date(`${iso}T12:00:00`); return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }); };
-  const hashtag = (t) => `#${semAcento(t).replace(/[^A-Za-z0-9]+/g, '')}`;
-  const comBairro = (e) => { const b = e.bairroId ? bairroNome(e.bairroId) : ''; return b && !e.titulo.includes(b) ? `${e.titulo} (${b})` : e.titulo; };
-  function post({ areaId, bairros = [] }) {
-    const a = areaId ? areaDe(areaId) : null;
-    if (areaId && !a) return null;
-    const cidade = nomeCidade();
-    const areas = a ? [a.id] : null;
-    const ent = GC.entregas ? GC.entregas.lista({ areas }) : [];
-    const hoje = GC.relogio ? GC.relogio.hoje : agora().toISOString().slice(0, 10);
-    const entregues = ent.filter((e) => e.situacao === 'entregue' && e.dataAtual <= hoje && (!bairros.length || bairros.includes(e.bairroId))).sort((x, y) => y.dataAtual.localeCompare(x.dataAtual)).slice(0, 3);
-    const proxima = ent.filter((e) => e.situacao === 'no_prazo' && e.dataAtual >= hoje).sort((x, y) => x.dataAtual.localeCompare(y.dataAtual))[0];
-    const d = a ? (GC.data.desempenho30d || {})[a.id] : null;
-    const resolvidas = a && GC.data.historico30d && GC.data.historico30d[a.id] ? Object.values(GC.data.historico30d[a.id]).reduce((s, n) => s + n, 0) : null;
-    if (!entregues.length && !d && !proxima) return null;
-    const onde = bairros.length ? ` no ${bairroNome(bairros[0])}` : '';
-    const linhas = [
-      a ? `${a.secretaria.nome}${onde}: prestação de contas do mês.` : `Prefeitura de ${cidade}: o que entregamos${onde} e o que vem por aí.`,
+  // ---- ofício ao órgão (recurso de fora em risco) e memorando à secretaria (contrato sem substituto a tempo) ----
+  // Melhorias de 23/11, fase 1. Os números vêm de GC.orcamento.recursos e GC.contratos (os mesmos da tela); o que o
+  // painel não sabe (o novo prazo, o destinatário, os anexos) vem marcado "[Confirmar: …]" e listado em `confirmar`.
+  const dataBr = (iso) => iso.split('-').reverse().join('/');
+  const num = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  const mi = (n) => `R$ ${num(n)} milhões`;
+  const marcados = (texto) => [...new Set((texto.match(/\[Confirmar: [^\]]+\]/g) || []).map((x) => x.slice(12, -1)))];
+  const assinatura = () => ['Atenciosamente,', '', '[Confirmar: nome de quem assina]', 'Gabinete do Prefeito', `Prefeitura Municipal de ${nomeCidade()}`];
+
+  function oficioRecurso(r) {
+    if (!r) return null;
+    const lic = GC.licitacoes ? GC.licitacoes.lista().find((l) => l.recursoId === r.id && !l.homologada) : null;
+    const sec = areaDe(r.area);
+    const texto = [
+      `Ofício nº ____/${agora().getFullYear()} · Gabinete do Prefeito`,
+      `${nomeCidade()}, ${dataPorExtenso()}.`,
       '',
-      ...(entregues.length ? ['Entregue:', ...entregues.map((e) => `- ${comBairro(e)}, em ${dataCurta(e.dataAtual)}`), ''] : []),
-      ...(d ? [`Nos últimos 30 dias${resolvidas != null ? `, ${plural(resolvidas, 'ocorrência registrada', 'ocorrências registradas')}` : ''}: ${d.noPrazoPct}% resolvidas no prazo.`, ''] : []),
-      ...(proxima ? [`Próxima entrega: ${comBairro(proxima)}, prevista para ${dataCurta(proxima.dataAtual)}.`, ''] : []),
-      'Acompanhe tudo no Portal do Cidadão e mande sua solicitação pelo WhatsApp da Prefeitura.',
+      'Ao(À) [Confirmar: nome e cargo do responsável no órgão]',
+      r.orgao,
       '',
-      [hashtag(cidade), a ? hashtag(a.nome) : '#PrestacaoDeContas', '#GestaoPublica'].join(' '),
-    ];
-    const curtoPartes = [
-      entregues.length ? `Entregue: ${comBairro(entregues[0])}.` : '',
-      d ? `${d.noPrazoPct}% das ocorrências${a ? ` da ${a.secretaria.nome}` : ''} resolvidas no prazo em 30 dias.` : '',
-      proxima ? `Próxima: ${proxima.titulo}, ${dataCurta(proxima.dataAtual)}.` : '',
-      hashtag(cidade),
-    ].filter(Boolean);
-    let curto = '';
-    for (const p of curtoPartes) { const c = curto ? `${curto} ${p}` : p; if (c.length > 280) break; curto = c; }
+      `Assunto: prorrogação do prazo de execução · ${r.nome}`,
+      '',
+      'Senhor(a) Responsável,',
+      '',
+      `A Prefeitura Municipal de ${nomeCidade()} recebeu ${mi(r.recebidoMi)} (${r.recebidoPct}% de ${mi(r.valorMi)}) para ${r.nome.charAt(0).toLowerCase()}${r.nome.slice(1)}, com prazo de execução até ${dataBr(r.prazoExecucao)}. Até agora, ${r.executadoPct}% foram executados e restam ${mi(r.saldoMi)}.`,
+      ...(lic ? ['', `A licitação "${lic.objeto}" está na fase ${lic.faseNome.toLowerCase()}, com conclusão prevista para ${dataBr(lic.conclusaoPrevista)}${lic.folgaRecursoDias != null && lic.folgaRecursoDias < (GC.licitacoes.FOLGA_RECURSO_DIAS || 30) ? `, a ${plural(Math.max(0, lic.folgaRecursoDias), 'dia', 'dias')} do fim do prazo` : ''}.`] : []),
+      '',
+      `Para concluir o objeto sem devolver o saldo, solicitamos a prorrogação do prazo de execução até [Confirmar: nova data], com a prestação de contas ajustada na mesma proporção (hoje, ${dataBr(r.prazoContas)}).`,
+      '',
+      'Seguem anexos o cronograma físico-financeiro atualizado e o relatório de execução. [Confirmar: anexos]',
+      '',
+      ...assinatura(),
+    ].join('\n');
     return {
-      tipo: 'post',
-      titulo: `Post para redes sociais · ${a ? a.secretaria.nome : `Prefeitura de ${cidade}`}`,
-      texto: linhas.join('\n'),
-      curto,
-      resumo: a ? `com as entregas e os números da ${a.secretaria.nome}${onde}` : `com as entregas da Prefeitura${onde}`,
-      ocorrencias: [],
+      tipo: 'oficio', titulo: `Ofício ao órgão · ${r.nome}`, texto, confirmar: marcados(texto),
+      resumo: `pedindo a prorrogação do prazo de ${r.nome} (${r.executadoPct}% executado, prazo em ${dataBr(r.prazoExecucao)})`,
+      area: r.area, secretaria: sec ? sec.secretaria.nome : null, recursoId: r.id,
     };
   }
 
-  GC.iaRascunho = { oficio, comunicado, nota, resposta, post, tempo, emAberto };
+  function memorandoContrato(c) {
+    if (!c || !c.area) return null;
+    const a = areaDe(c.area);
+    if (!a) return null;
+    const sec = a.secretaria.nome;
+    const lic = c.licitacao;
+    const cobertura = c.cobertura === 'nao_termina' ? `A licitação que o renova está na fase ${lic.faseNome.toLowerCase()}, com conclusão prevista para ${dataBr(lic.conclusaoPrevista)}: depois do vencimento.`
+      : c.cobertura === 'licitacao_nao_aberta' ? 'A secretaria decidiu licitar, mas a licitação ainda não foi aberta.'
+        : c.cobertura === 'sem_licitacao' ? 'Não há licitação aberta para substituí-lo, nem decisão registrada sobre o vencimento.' : '';
+    const sla = c.foraSla ? `O SLA de ${c.mesSla} ficou em ${c.slaPct}% (meta de ${c.metaSlaPct}%)${c.mesesForaSla >= 2 ? `, o ${c.mesesForaSla}º mês seguido abaixo` : ''}.` : '';
+    const saidas = [
+      c.podeProrrogar ? 'prorrogar o contrato atual enquanto a licitação termina' : null,
+      'antecipar a licitação (com o novo cronograma)',
+      'contratar em emergência, com a justificativa, se o serviço não puder parar',
+    ].filter(Boolean);
+    const ou = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join('; ')} ou ${xs[xs.length - 1]}` : xs[0]);
+    const texto = [
+      `Memorando nº ____/${agora().getFullYear()} · Gabinete do Prefeito`,
+      `${nomeCidade()}, ${dataPorExtenso()}.`,
+      '',
+      `À ${sec}`,
+      '',
+      `Assunto: contrato nº ${c.numero} (${c.objeto}) vence sem substituto a tempo`,
+      '',
+      `O contrato nº ${c.numero}, com ${c.empresa}, vence em ${dataBr(c.fimVigencia)} (${c.diasParaVencer >= 0 ? `faltam ${plural(c.diasParaVencer, 'dia', 'dias')}` : `venceu há ${plural(-c.diasParaVencer, 'dia', 'dias')}`}). ${cobertura}${sla ? ` ${sla}` : ''}`,
+      '',
+      `Solicito, até [Confirmar: prazo de resposta], a decisão da secretaria sobre o vencimento, registrada no painel: ${ou(saidas)}.`,
+      '',
+      ...assinatura(),
+    ].join('\n');
+    return {
+      tipo: 'memorando', titulo: `Memorando · ${c.objeto}`, texto, confirmar: marcados(texto),
+      resumo: `à ${sec} sobre o contrato ${c.objeto}, que vence em ${dataBr(c.fimVigencia)}`,
+      area: c.area, secretaria: sec, contratoId: c.id,
+    };
+  }
+
+  // Termo de reconhecimento de dívida (DEA, spec docs/specs/2026-12-01-vila-dourada-despesa-de-exercicios-anteriores-design.md,
+  // fase 3): os dados do processo (js/dea-registro.js); o número do processo, quem assina e a dotação do ano de origem
+  // vêm marcados "[Confirmar: …]". Motivo que pede apuração ganha a recomendação do art. 60 da Lei 4.320.
+  const reais = (v) => (Number(v) * 1e6).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  function termoReconhecimento(p) {
+    if (!p) return null;
+    const a = p.area === 'administracao' ? null : areaDe(p.area);
+    const sec = a ? a.secretaria.nome : 'Secretaria de Administração';
+    const motivo = GC.MOTIVOS_DEA && GC.MOTIVOS_DEA[p.motivo];
+    const prog = GC.orcamento ? (GC.orcamento.programa(p.programa) || GC.orcamento.execucao().areas.find((x) => x.id === p.programa)) : null;
+    const valor = p.valorReconhecidoMi != null ? p.valorReconhecidoMi : p.valorMi;
+    const mes = `${p.competencia.slice(5, 7)}/${p.competencia.slice(0, 4)}`;
+    const atesto = p.documentos && p.documentos.atesto && p.documentos.atesto.feito ? `atestado por ${p.documentos.atesto.quem || 'quem acompanhou o serviço'}` : '[Confirmar: atesto do serviço]';
+    const parecer = p.parecer ? `${p.parecer.sentido === 'favoravel' ? 'favorável' : 'contrário'}, de ${p.parecer.quemNome}, em ${new Date(p.parecer.em).toLocaleDateString('pt-BR')}` : '[Confirmar: parecer do controle interno]';
+    const texto = [
+      `Termo de reconhecimento de dívida nº ____/${agora().getFullYear()} · ${sec}`,
+      'Processo [Confirmar: número do processo]',
+      `${nomeCidade()}, ${dataPorExtenso()}.`,
+      '',
+      `O(A) [Confirmar: nome e cargo do ordenador de despesa], no uso de suas atribuições e com base no art. 37 da Lei nº 4.320/1964, reconhece a dívida de exercício anterior descrita abaixo, a ser paga com a dotação do exercício corrente, no elemento de despesa 92 (despesas de exercícios anteriores).`,
+      '',
+      `Credor: ${p.credor}`,
+      `Competência: ${mes}`,
+      `Valor reconhecido: ${reais(valor)}`,
+      `Objeto: ${p.descricao || '[Confirmar: objeto]'}`,
+      `Por que não foi empenhada no exercício próprio: ${motivo ? motivo.nome.toLowerCase() : p.motivo}.`,
+      `Dotação que paga: ${prog ? prog.nome : p.programa} (${sec}).`,
+      'Dotação e saldo no exercício de origem: [Confirmar: dotação e saldo no exercício de origem]',
+      `Serviço: ${atesto}. Parecer do controle interno: ${parecer}.`,
+      ...(motivo && motivo.pedeApuracao ? ['', 'Recomenda-se a apuração de responsabilidade, nos termos do art. 60 da Lei nº 4.320/1964, por se tratar de despesa realizada sem prévio empenho.'] : []),
+      '',
+      '[Confirmar: nome de quem assina]',
+      '[Confirmar: cargo]',
+    ].join('\n');
+    return {
+      tipo: 'termo', titulo: `Termo de reconhecimento de dívida · ${p.credor}`, texto, confirmar: marcados(texto),
+      resumo: `de ${reais(valor)} a ${p.credor} (competência ${mes})`, area: p.area, secretaria: sec, deaId: p.id,
+    };
+  }
+
+  // O pedido cita um recurso de fora ("ofício pedindo a prorrogação das sirenes") ou um contrato ("memorando do
+  // contrato de ambulâncias")? Devolve o rascunho certo, ou null para o ofício de cobrança de sempre.
+  // areas: as pastas que a pessoa vê (null = todas).
+  const PALAVRAS_VAZIAS = new Set(['contrato', 'recurso', 'oficio', 'memorando', 'escreva', 'prorrogacao', 'prazo', 'pedindo', 'sobre', 'publica', 'publico', 'municipal', 'servico', 'programa', 'sistema', 'construcao', 'manutencao']);
+  const tokens = (t) => semAcento(String(t).toLowerCase()).split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !PALAVRAS_VAZIAS.has(w));
+  function melhor(lista, campo, q) {
+    const palavras = new Set(tokens(q));
+    let achado = null;
+    let pontos = 0;
+    lista.forEach((x) => {
+      const p = tokens(x[campo]).filter((w) => palavras.has(w) || [...palavras].some((y) => y.length >= 6 && (w.startsWith(y) || y.startsWith(w)))).length;
+      if (p > pontos) { achado = x; pontos = p; }
+    });
+    return achado;
+  }
+  function financeiro(texto, { areas = null } = {}) {
+    const q = semAcento(String(texto).toLowerCase());
+    const pede = /\b(escrev|redij|redig|rascunh|minut|elabor|prepar|faca|faz|monte|gere|oficio|memorando)\w*/.test(q);
+    if (!pede) return null;
+    const ver = (x) => !areas || areas.includes(x.area);
+    // Termo de reconhecimento de dívida (DEA): pelo credor citado, ou o primeiro processo esperando reconhecimento.
+    if (/\btermo\b|\breconhec\w*/.test(q) && /\bdivida|\bdea\b|exercicios? anterior/.test(q) && GC.registroDEA) {
+      const lista = GC.registroDEA.lista().filter((x) => ver(x) && !['negado', 'cancelado'].includes(x.status));
+      const p = melhor(lista, 'credor', q) || lista.find((x) => x.status === 'conferido') || null;
+      if (p) return termoReconhecimento(p);
+    }
+    if (/\bmemorando\b|\bcontrato\b|\blicitac/.test(q) && GC.contratos) {
+      const c = melhor(GC.contratos.lista().filter((x) => x.tipo !== 'obra' && ver(x)), 'objeto', q);
+      if (c) return memorandoContrato(c);
+    }
+    if (/\b(prorrog|recurso|convenio|emenda|devolu|transferencia)\w*/.test(q) && GC.orcamento && GC.orcamento.recursos) {
+      const r = melhor(GC.orcamento.recursos().filter(ver), 'nome', q);
+      if (r) return oficioRecurso(r);
+    }
+    return null;
+  }
+
+  GC.iaRascunho = { oficio, comunicado, nota, resposta, tempo, emAberto, oficioRecurso, memorandoContrato, termoReconhecimento, financeiro };
 })(window.GC = window.GC || {});

@@ -60,13 +60,6 @@
         ? `Entrou ${esc(diaHora(sessao.inicio))} · termina em ${esc(duracao((sessao.expira - agora) / 60000))}${sessao.manter ? ' · conectado neste navegador' : ''}`
         : 'Demonstração sem login: o painel abre direto no perfil escolhido.';
       const dias = agruparAtividade(atividade, agora);
-      const opTema = (valor, nome, icone, dica) => `
-        <label class="ct-tema-op${tema === valor ? ' sel' : ''}">
-          <input type="radio" name="ct-tema" value="${valor}"${tema === valor ? ' checked' : ''}>
-          <span class="ct-tema-ok" aria-hidden="true"><i class="ti ti-check"></i></span>
-          <span class="ct-mini ct-mini-${valor}" aria-hidden="true"><i></i><b></b><b></b></span>
-          <span class="ct-tema-txt"><b><i class="ti ti-${icone}" aria-hidden="true"></i> ${nome}</b><small>${dica}</small></span>
-        </label>`;
 
       el.innerHTML = `
         <header class="sec-topo ct-topo"><div><h2><i class="ti ti-user-circle" aria-hidden="true"></i> Minha conta</h2><p>Seus dados de acesso, a senha e as preferências deste navegador.</p></div></header>
@@ -120,20 +113,16 @@
             </section>
 
             <section class="rel-cartao ct-pref" aria-labelledby="ct-pref-tit">
-              <h3 id="ct-pref-tit">Aparência</h3>
-              <fieldset class="ct-tema"><legend class="so-leitor">Tema</legend>
-                ${opTema('claro', 'Claro', 'sun', 'Para o dia a dia')}
-                ${opTema('escuro', 'Noturno', 'moon', 'Sala de crise e uso à noite')}
-              </fieldset>
-              <p class="ct-sub ct-pref-pe"><span>Vale para este navegador. O botão de tema do mapa faz a mesma troca.</span>
-                <a class="ct-link" href="#/personalizar">Mais opções de aparência <i class="ti ti-arrow-right" aria-hidden="true"></i></a></p>
+              <h3 id="ct-pref-tit">Aparência e leitura</h3>
+              <p class="ct-sub">Tema claro ou escuro, o fundo, o tamanho da letra e como o painel abre ficam juntos, em Personalização.</p>
+              <p class="ct-sub ct-pref-pe"><a class="ct-link" href="#/jeito">Abrir "Para mim"</a></p>
             </section>
           </div>
 
           <div class="ct-col">
             <section class="rel-cartao ct-ativ" aria-labelledby="ct-ativ-tit">
               <div class="ct-ativ-cab"><h3 id="ct-ativ-tit">Sua atividade recente</h3>
-                <button type="button" class="ct-link ct-auditoria">Ver na auditoria <i class="ti ti-arrow-right" aria-hidden="true"></i></button></div>
+                <button type="button" class="ct-link ct-auditoria">Ver na auditoria</button></div>
               ${dias.length ? dias.map((d) => `
                 <h4 class="ct-dia">${esc(d.rotulo)}</h4>
                 <ol class="ct-lista">${d.itens.map((e) => {
@@ -149,7 +138,6 @@
       liga('.ct-entrar', () => opcoes.aoEntrar());
       liga('.ct-auditoria', () => opcoes.aoVerAuditoria());
       liga('.ct-abrir-senha', () => { senhaAberta = true; avisoSenha = null; desenhar(); el.querySelector('.ct-form input[name="atual"]').focus(); });
-      el.querySelectorAll('input[name="ct-tema"]').forEach((r) => { r.onchange = () => opcoes.aoTema(r.value); });
 
       const form = el.querySelector('.ct-form');
       if (form) ligarFormulario(form, u);

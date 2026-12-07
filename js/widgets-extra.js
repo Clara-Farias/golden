@@ -13,10 +13,10 @@
   const mi = (v) => `R$ ${n(v, 1)} mi`;
   const nomeBairro = (id) => (GC.data.bairros.find((b) => b.id === id) || { nome: id }).nome;
   const nomeArea = (id) => (GC.data.areas.find((a) => a.id === id) || { nome: id || 'Gabinete' }).nome;
-  const SEV = { critica: 'Crítica', alta: 'Alta', media: 'Média' };
+  const SEV = GC.NOME_URGENCIA;
   const SIT = { ok: 'Na meta', atencao: 'Perto da meta', critico: 'Fora da meta', sem_dado: 'Sem dado' };
   const fmtInd = (i) => GC.formatarIndicador(i.valorAtual, i.unidade);
-  const tempoRel = (min) => (min < 1 ? 'agora' : min < 60 ? `há ${min} min` : min < 1440 ? `há ${Math.floor(min / 60)} h` : `há ${Math.floor(min / 1440)} d`);
+  const tempoRel = (min) => (min < 1 ? 'agora' : min < 60 ? `há ${Math.round(min)} min` : min < 1440 ? `há ${Math.floor(min / 60)} h` : `há ${Math.floor(min / 1440)} d`);
   const val = (f) => (typeof f === 'function' ? f() : f);
 
   // ---------------- cálculos (puros) ----------------
@@ -89,7 +89,7 @@
         ${spark(i.serieAtual ? i.serieAtual.meses : null, { L: 70, A: 24 }) || '<span></span>'}
         <span class="wx-metas-valor"><b>${esc(fmtInd(i))}</b>${t && t.melhorou !== null ? `<em class="${t.melhorou ? 'bom' : 'ruim'}">${t.direcao === 'sobe' ? '▲' : '▼'}</em>` : ''}</span>
       </button></li>`;
-    }).join('')}</ul><a class="w-link" href="#/indicadores">Todas as metas e fichas →</a>`;
+    }).join('')}</ul><a class="w-link" href="#/indicadores">Todas as metas e fichas</a>`;
   };
 
   R.placar_metas = (d) => {
@@ -136,7 +136,7 @@
     if (!lista.length) return vazio('Nada esperando decisão do prefeito.');
     return `<ul class="wx-lista">${lista.map((o) => {
       const resta = GC.prazoRestanteMin ? GC.prazoRestanteMin(o) : null;
-      const prazo = resta === null ? '' : resta < 0 ? `<em class="ruim">prazo estourado há ${tempoRel(-resta).replace('há ', '')}</em>` : `<em>${tempoRel(resta).replace('há ', 'faltam ')}</em>`;
+      const prazo = resta === null ? '' : resta < 0 ? `<em class="ruim">fora do prazo há ${tempoRel(-resta).replace('há ', '')}</em>` : `<em>${tempoRel(resta).replace('há ', 'faltam ')}</em>`;
       const motivo = (GC.motivosAtencao(o)[0] || {}).texto || '';
       return `<li><button type="button" data-abrir-alerta="${esc(o.id)}">
         <span class="sit ${o.severidade === 'critica' ? 'critica' : o.severidade === 'alta' ? 'atencao' : 'ok'}">${SEV[o.severidade]}</span>
@@ -165,7 +165,7 @@
   R.feed = (d) => {
     const lista = GC.feedOcorrencias(d.ocorrencias || [], 7);
     if (!lista.length) return vazio('Nenhuma ocorrência.');
-    return `<p class="wx-ao-vivo"><i></i> ao vivo · ${(d.ocorrencias || []).filter((o) => o.status !== 'resolvida').length} abertas</p>
+    return `<p class="wx-ao-vivo"><i></i> Ao vivo · ${(d.ocorrencias || []).filter((o) => o.status !== 'resolvida').length} abertas</p>
       <ul class="wx-feed">${lista.map((o) => `<li class="sev-${o.severidade}${o.status === 'resolvida' ? ' resolvida' : ''}"><button type="button" data-abrir-alerta="${esc(o.id)}">
         <span class="wx-sev"></span><span class="nome">${esc(o.titulo)}<small>${esc(nomeBairro(o.bairroId))} · ${esc(nomeArea(o.area))}${o.status === 'resolvida' ? ' · resolvida' : ''}</small></span>
         <time>${tempoRel(Math.max(0, Math.round((d.agora - (o.criadaEm || d.agora)) / 60000)))}</time></button></li>`).join('')}</ul>`;
@@ -214,22 +214,24 @@
       <p class="w-legenda">Em destaque: mais de ${limite} mm em 6 h (alerta da Defesa Civil).</p>`;
   };
 
+  // Execução orçamentária e Contratos e SLA leem a fonte única (js/data-orcamento.js e js/data-contratos.js) pelos
+  // adaptadores de GC.gestao; o "esperado até agora" sai do mês do cenário (GC.relogio). Cada um leva à tela dele.
   R.orcamento = () => {
-    const o = GC.gestao.orcamento({ mesDoAno: new Date().getMonth() + 1 });
+    const o = GC.gestao.orcamento();
+    const areas = o.areas.filter((a) => a.pasta || a.previstoMi >= o.previstoMi * 0.03);
     return `<div class="w-numeros">${num(mi(o.previstoMi), 'previsto no ano')}${num(`${n(o.empenhadoPct, 1)}%`, `empenhado · ${mi(o.empenhadoMi)}`)}${num(`${n(o.pagoPct, 1)}%`, `pago · esperado ~${o.esperadoPct}% até agora`, o.pagoPct < o.esperadoPct - 10 ? 'alerta' : 'bom')}</div>
-      <ul class="wx-orc">${o.areas.map((a) => `<li class="${a.atrasada ? 'atrasada' : ''}"><span>${esc(a.nome)}<small>${mi(a.previstoMi)}</small></span>
+      <ul class="wx-orc">${areas.map((a) => `<li class="${a.atrasada ? 'atrasada' : ''}"><span>${esc(a.nome)}<small>${mi(a.previstoMi)}</small></span>
         <span class="wx-orc-barra" title="Empenhado ${a.empenhadoPct}% · pago ${a.pagoPct}%"><i class="emp" style="--v:${a.empenhadoPct}%"></i><i class="pago" style="--v:${a.pagoPct}%"></i><em style="--m:${o.esperadoPct}%"></em></span><b>${a.pagoPct}%</b></li>`).join('')}</ul>
-      <p class="w-legenda"><span><i style="background:#93c5fd"></i>empenhado</span><span><i style="background:var(--navy)"></i>pago</span><span><i style="background:var(--texto);width:2px"></i>esperado até o mês</span></p>`;
+      <p class="w-legenda"><span><i style="background:#93c5fd"></i>empenhado</span><span><i style="background:var(--navy)"></i>pago</span><span><i style="background:var(--texto);width:2px"></i>esperado até o mês</span></p>
+      <a class="w-ent-abrir" href="#/orcamento">Abrir o orçamento</a>`;
   };
 
-  R.contratos = (d) => {
-    const c = GC.gestao.contratos(d.agora);
-    const onibus = d.frota && d.frota.onibus;
-    const multa = c.multaMil + (onibus && onibus.foraDoContrato ? onibus.multaEstimadaMil : 0);
-    const linhas = [...(onibus && onibus.foraDoContrato ? [{ id: 'onibus', nome: 'Concessão de ônibus', empresa: onibus.operadora, slaPct: onibus.disponibilidadePct, metaSlaPct: onibus.metaDisponibilidadePct, foraSla: true, venceDias: null, multaMil: onibus.multaEstimadaMil }] : []), ...c.lista];
-    return `<div class="w-numeros">${num(c.foraSla.length + (onibus && onibus.foraDoContrato ? 1 : 0), 'fora do SLA', 'critica')}${num(c.vencendo.length, 'vencem em 60 dias', c.vencendo.length ? 'alerta' : '')}${num(`R$ ${n(multa)} mil`, 'multas estimadas no mês')}</div>
-      <ul class="w-edu-lista">${linhas.slice(0, 6).map((x) => `<li><span class="w-linha-simples"><span class="sit ${x.foraSla ? 'critica' : x.venceDias !== null && x.venceDias <= 60 ? 'atencao' : 'ok'}">${x.foraSla ? 'Fora do SLA' : x.venceDias !== null && x.venceDias <= 60 ? `Vence em ${x.venceDias} d` : 'Em dia'}</span>
-        <span class="nome">${esc(x.nome)}<small>${esc(x.empresa)} · SLA ${x.slaPct}% (meta ${x.metaSlaPct}%)${x.multaMil ? ` · multa ~R$ ${n(x.multaMil)} mil` : ''}</small></span></span></li>`).join('')}</ul>`;
+  R.contratos = () => {
+    const c = GC.gestao.contratos();
+    return `<div class="w-numeros">${num(c.foraSla.length, 'fora do SLA', 'critica')}${num(c.vencendo.length, 'vencem em 60 dias', c.vencendo.length ? 'alerta' : '')}${num(`R$ ${n(c.multaMil)} mil`, 'multas no mês')}</div>
+      <ul class="w-edu-lista">${c.lista.slice(0, 6).map((x) => `<li><span class="w-linha-simples"><span class="sit ${x.foraSla ? 'critica' : x.vencendo ? 'atencao' : 'ok'}">${x.foraSla ? 'Fora do SLA' : x.vencendo ? `Vence em ${x.venceDias} d` : 'Em dia'}</span>
+        <span class="nome">${esc(x.nome)}<small>${esc(x.empresa)} · SLA ${x.slaPct}% (meta ${x.metaSlaPct}%)${x.multaMil ? ` · multa ~R$ ${n(x.multaMil)} mil` : ''}</small></span></span></li>`).join('')}</ul>
+      <a class="w-ent-abrir" href="#/contratos">Abrir os contratos</a>`;
   };
 
   R.custos = () => {
@@ -242,7 +244,8 @@
   R.arrecadacao = () => {
     const a = GC.gestao.arrecadacao();
     return `<div class="w-numeros">${num(mi(a.mesMi), `no mês · ${n(a.mesPct, 1)}% da meta`, a.mesPct >= 100 ? 'bom' : 'alerta')}${num(mi(a.anoMi), `no ano · ${n(a.anoPct, 1)}% da meta`, a.anoPct >= 100 ? 'bom' : 'alerta')}${num(`${n(a.inadimplenciaIptuPct, 1)}%`, 'inadimplência do IPTU')}</div>
-      <ul class="w-barras">${a.tributos.map((t) => barra(`${esc(t.nome)} <small>${mi(t.mesMi)} de ${mi(t.metaMesMi)}</small>`, Math.min(100, t.mesPct), `${n(t.mesPct, 0)}%`, t.mesPct >= 100 ? 'bom' : t.mesPct >= 90 ? 'medio' : 'ruim')).join('')}</ul>`;
+      <ul class="w-barras">${a.tributos.map((t) => barra(`${esc(t.nome)} <small>${mi(t.mesMi)} de ${mi(t.metaMesMi)}</small>`, Math.min(100, t.mesPct), `${n(t.mesPct, 0)}%`, t.mesPct >= 100 ? 'bom' : t.mesPct >= 90 ? 'medio' : 'ruim')).join('')}</ul>
+      <a class="w-ent-abrir" href="#/orcamento">Ver a arrecadação no orçamento</a>`;
   };
 
   R.voz_cidadao = () => {
@@ -290,7 +293,7 @@
       <table class="wx-comp"><thead><tr><th></th><th><button type="button" class="w-link-btn" data-ver-bairro="${esc(a)}">${esc(ra.nome)}</button></th><th><button type="button" class="w-link-btn" data-ver-bairro="${esc(b)}">${esc(rb.nome)}</button></th></tr></thead><tbody>
         ${linha('Moradores', ra.populacao, rb.populacao, null)}
         ${linha('Ocorrências abertas', ra.abertas.length, rb.abertas.length, true)}
-        ${linha('Críticas', ra.criticas, rb.criticas, true)}
+        ${linha('Urgência alta', ra.criticas, rb.criticas, true)}
         ${linha('Satisfação', ra.satisfacao, rb.satisfacao, false, (x) => `${x}%`)}
         ${linha('B.O.s por mil hab. (30 d)', ra.boPorMil, rb.boPorMil, true, (x) => n(x, 1))}
         ${linha('Escolas', ra.escolas.length, rb.escolas.length, false)}

@@ -85,9 +85,8 @@
     ['comunicado', /\b(comunicados?|aviso a populacao)\b/],
     ['nota', /\bnota (a|para a|pra) imprensa\b|\bnota oficial\b|\bpress release\b/],
     ['resposta', /\bresposta (ao|para o|pro) (cidadao|morador|municipe)\b/],
-    ['post', /\b(post|posts|postagem|postagens|legenda)\b|\bredes sociais\b|\binstagram\b|\bfacebook\b/],
   ];
-  const ESCREVER = /\b(escrev|redij|redig|rascunh|minut|elabor|prepar|faca um|faz um|monte um|crie um|cria um|gere um|gera um)\w*/;
+  const ESCREVER = /\b(escrev|redij|redig|rascunh|minut|elabor|prepar|faca um|faz um|monte um)\w*/;
   // Lote: "todas", "em lote" ou o plural de um grupo ("cobre as críticas", "priorize as atrasadas").
   const LOTE = /\b(todas|todos|em lote|de uma vez)\b|\b(as|os) (criticas|atrasadas|estouradas|vencidas|ocorrencias|alertas)\b/;
   const VERBO_LOTE = [['cobrar', /\bcobr\w*/], ['priorizar', /\bprioriz\w*/]];

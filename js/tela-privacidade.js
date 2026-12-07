@@ -19,9 +19,10 @@
 
     // Cobranças e operação da pasta guardam nomes, descrições e fotos enviadas como evidência.
     const CHAVES = (k) => k.startsWith('vd-login-') || k === 'vd-auditoria'
-      || k.startsWith('gc.cobrancas.') || k.startsWith('gc.operacao.') || k.startsWith('gc.ajudas.') || k.startsWith('gc.acoesPrefeito.') || k.startsWith('gc.pactos.') || k.startsWith('gc.presenca.') || k.startsWith('gc.pedidos.');
+      || k.startsWith('gc.cobrancas.') || k.startsWith('gc.operacao.') || k.startsWith('gc.ajudas.') || k.startsWith('gc.acoesPrefeito.') || k.startsWith('gc.pactos.') || k.startsWith('gc.presenca.') || k.startsWith('gc.pedidos.')
+      || k.startsWith('gc.tarefas.') || k.startsWith('gc.fotos.') || k.startsWith('gc.comunicados.') || k.startsWith('gc.pedidosRH.') || k.startsWith('gc.servidorExemplo.'); // portal do servidor
     document.getElementById('pv-apagar').addEventListener('click', async () => {
-      const texto = 'Saem deste navegador a sessão, as senhas trocadas, os usuários cadastrados, a auditoria, as cobranças e a operação das pastas (com as fotos enviadas) da demonstração.';
+      const texto = 'Saem deste navegador a sessão, as senhas trocadas, os usuários cadastrados, a auditoria, as cobranças, a operação das pastas (com as fotos enviadas), as demandas (com as fotos de campo) e o mural dos servidores da demonstração.';
       const confirmou = GC.confirmar
         ? await GC.confirmar({ titulo: 'Apagar os dados da demonstração?', texto, sim: 'Apagar os dados', perigo: true, nota: 'Não dá para desfazer.' })
         : window.confirm(`${texto} Não dá para desfazer.`);

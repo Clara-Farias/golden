@@ -35,11 +35,54 @@
     }
     const trocar = (sel, html) => trocarEm(el.querySelector(sel), html);
 
-    function prazo(t) {
-      if (t.status === 'concluida') return `concluída às ${hora(t.concluidaEm)}`;
-      if (t.status === 'cancelada') return 'cancelada no encerramento';
-      if (t.atrasada) return `<span class="cr-atrasada">⏰ atrasada há ${GC.tempoTexto(-t.restanteMin)}</span>`;
-      return `prazo: faltam ${GC.tempoTexto(t.restanteMin)}`;
+    // ---------- Sala na identidade v2 (identidade-visual/aplicacao-v2.md, seção 6: Gabinete de crise) ----------
+    // Clima fixo "tensa" (palco coral, respiração curta), faixa escura no topo, placar, demandas em quadro (ou por
+    // secretaria, ou tabela; a escolha fica por pessoa: GC.formaDaTela / GC.guardarForma) e, ao lado, questões,
+    // mapa, comunicado e registro ao vivo. O detalhe da demanda abre na folha à direita (GC.pecasV2.folha).
+
+    // "25 min", "1 h 10", "3 h": o prazo como contagem regressiva, nunca como hora solta.
+    const duracao = (min) => {
+      const m = Math.max(0, Math.round(min));
+      if (m < 60) return `${m} min`;
+      const h = Math.floor(m / 60);
+      const r = m % 60;
+      return r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`;
+    };
+    const PERTO_PCT = 70;
+    const usadoPct = (t) => (t.prazoMin ? Math.round(((t.prazoMin - t.restanteMin) / t.prazoMin) * 100) : 0);
+    const perto = (t) => !FIM(t) && !t.atrasada && usadoPct(t) >= PERTO_PCT;
+    function contagem(t) {
+      if (t.status === 'concluida') return `<span class="cr2-cd feito">feita às ${hora(t.concluidaEm)}</span>`;
+      if (t.status === 'cancelada') return '<span class="cr2-cd">cancelada</span>';
+      // O atraso fica só aqui, na contagem (protótipo docs/propostas/v2/gabinete.html): o cartão não ganha filete.
+      if (t.atrasada) return `<span class="cr2-cd atras">atrasada ${duracao(-t.restanteMin)}</span>`;
+      return `<span class="cr2-cd ${perto(t) ? 'perto' : 'ok'}">vence em ${duracao(t.restanteMin)}</span>`;
+    }
+    // Situação: bolinha + palavra (css/colecoes.css).
+    const SIT = { a_fazer: ['feito', 'A fazer'], em_andamento: ['andando', 'Em andamento'], concluida: ['ok', 'Feita'], cancelada: ['feito', 'Cancelada'] };
+    const sitPill = (t) => `<span class="v2-sit ${SIT[t.status][0]}"><i></i>${SIT[t.status][1]}</span>`;
+    const nomeColuna = (t) => SIT[t.status][1].toLowerCase();
+
+    // Pasta em pílula, com o ícone dela (o emoji vira ícone pelo js/icones.js).
+    const secChip = (area) => { const a = areaDe(area); return `<span class="cr2-sec">${a.emoji || ''} ${esc(a.nome)}</span>`; };
+
+    // Nome de quem está com a demanda da sala (portal do servidor), pelos membros do gabinete.
+    const nomeMembro = (uid) => {
+      const g = ultimoEstado && ultimoEstado.atual ? ultimoEstado.atual.gabinete : null;
+      const m = g && (g.membros || []).find((x) => x.usuarioId === uid);
+      return m ? m.nome : (GC.buscarUsuario && GC.buscarUsuario(uid) ? GC.buscarUsuario(uid).nome : '');
+    };
+    // Avatar com as iniciais, numa placa pastel fixa por pessoa.
+    const PASTEIS = ['pessego', 'ceu', 'menta', 'lima', 'nevoa'];
+    const tom = (id) => PASTEIS[[...String(id)].reduce((s, c) => s + c.charCodeAt(0), 0) % PASTEIS.length];
+    const iniciais = (nome) => {
+      const p = String(nome || '').trim().split(/\s+/).filter((x) => x && !/^(d[aeo]s?|e)$/i.test(x));
+      return p.length ? (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase() : '?';
+    };
+    function avatar(t) {
+      if (!t.responsavelId) return `<span class="cr2-av vazio" role="img" aria-label="Com a secretaria, sem pessoa" title="Com a secretaria, sem pessoa">${GC.icone('user')}</span>`;
+      const nome = nomeMembro(t.responsavelId);
+      return `<span class="cr2-av ${tom(t.responsavelId)}" role="img" aria-label="Com ${esc(nome)}" title="${esc(nome)}">${esc(iniciais(nome))}</span>`;
     }
 
     // "← Todos os gabinetes" (volta à listagem, de onde também se abre outro) e, com mais de um
@@ -52,39 +95,71 @@
         <button type="button" data-gabinete="${GC.CRISE_NOVO}" class="cr-voltar">← Todos os gabinetes</button>${outros}</nav>`;
     }
 
-    // Cabeçalho em duas partes: o texto (muda todo minuto: "aberto há") e os botões (estáveis).
-    function cabecalhoTexto(r) {
+    // ---------- Faixa escura do topo ----------
+    // Quem convocou: o gabinete não guarda a pessoa, mas a auditoria guarda o "Convocou gabinete de crise"
+    // (ocorrencia_gabinete) na ocorrência de origem, na hora da abertura. Sem esse registro, não se adivinha.
+    function convocadoPor(g) {
+      if (!g.ocorrenciaId || !GC.auditoria || !GC.auditoria.todos) return null;
+      try {
+        const ev = GC.auditoria.todos().find((e) => e.acao === 'ocorrencia_gabinete' && e.usuarioId && e.ref && e.ref.id === g.ocorrenciaId && Math.abs(e.t - g.abertoEm) < 5 * 60000);
+        return ev ? ev.quem : null;
+      } catch (e) { return null; }
+    }
+    // Texto (nível, título, modelo, quem convocou e as pastas): muda só quando a sala muda.
+    function faixaTexto(r) {
       const g = r.gabinete;
-      const origem = g.origem === 'previsao' ? 'preventivo · previsão de chuva' : 'convocado pelo prefeito';
-      return `
-            <p class="cr-sobre">${g.encerradoEm ? '✅ Gabinete de crise · encerrado' : '<span class="cr-pulso" aria-hidden="true"></span>Gabinete de crise · ao vivo'}</p>
-            <h2>${esc(g.titulo)}</h2>
-            <p class="cr-fatos"><span>📍 ${esc(r.bairro)}</span><span>${origem}</span><span>${g.encerradoEm ? 'durou' : 'aberto há'} <b>${GC.tempoTexto(r.abertoHaMin)}</b></span></p>`;
+      const fechado = !!g.encerradoEm;
+      // O gabinete não guarda nível numérico (o do protótipo, "Crise · nível 3"): fica a palavra. Com g.nivel um dia,
+      // ele aparece.
+      const nivelN = Number.isFinite(g.nivel) ? ` · nível ${g.nivel}` : ' · ao vivo';
+      const nivel = fechado ? 'Encerrado' : g.origem === 'previsao' ? 'Prontidão · preventivo' : `Crise${nivelN}`;
+      const quemConvocou = convocadoPor(g);
+      const quem = g.origem === 'previsao' ? `aberto pela previsão de chuva às ${hora(g.abertoEm)}`
+        : quemConvocou ? `convocado por ${esc(quemConvocou)} às ${hora(g.abertoEm)}` : `convocado às ${hora(g.abertoEm)}`;
+      return `<span class="cr2-nivel${fechado ? ' fim' : ''}">${fechado ? '' : '<i aria-hidden="true"></i>'}${nivel}</span>
+        <h2 class="cr2-titulo">${esc(g.titulo)}</h2>
+        <p class="cr2-sub">${g.modeloNome ? `Modelo "${esc(g.modeloNome)}" · ` : ''}${quem} · ${esc(r.bairro)} · ${esc(nomesAreas(g.areas))}</p>`;
+    }
+    // Quem está na sala: as iniciais de quem as pastas chamaram (portal do servidor).
+    function membrosHtml(r) {
+      const ms = r.membros || [];
+      const n = ms.length;
+      if (!n) return `<span class="cr2-membros-vazio">${r.gabinete.areas.length} ${r.gabinete.areas.length === 1 ? 'pasta' : 'pastas'}<small>ninguém chamado ainda</small></span>`;
+      const vis = ms.slice(0, 4);
+      return `<span class="cr2-membros" role="img" aria-label="${n} ${n === 1 ? 'pessoa' : 'pessoas'} na sala: ${esc(ms.map((m) => m.nome).join(', '))}">${vis.map((m) => `<span class="cr2-av ${tom(m.usuarioId)}" title="${esc(m.nome)}">${esc(iniciais(m.nome))}</span>`).join('')}${n > 4 ? `<span class="cr2-av mais">+${n - 4}</span>` : ''}</span>`;
+    }
+    // O relógio da sala corre a cada segundo (só o texto, por um temporizador próprio: nada se redesenha).
+    const relogioTexto = (g) => {
+      const s = Math.max(0, Math.floor(((g.encerradoEm || GC.agora()) - g.abertoEm) / 1000));
+      return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((x) => String(x).padStart(2, '0')).join(':');
+    };
+    const relogioHtml = (g) => `<span class="cr2-relogio"><span data-relogio>${relogioTexto(g)}</span><small>${g.encerradoEm ? 'de sala aberta' : 'sala aberta'}</small></span>`;
+    setInterval(() => {
+      if (el.hidden || !el.isConnected) return;
+      const g = ultimoEstado && ultimoEstado.atual ? ultimoEstado.atual.gabinete : null;
+      const s = el.querySelector('[data-relogio]');
+      if (g && s && !g.encerradoEm) s.textContent = relogioTexto(g);
+    }, 1000);
+
+    // Ações da faixa: Comunicado e Encerrar à vista; o que é de consulta no "⋯".
+    function faixaAcoes(r) {
+      const g = r.gabinete;
+      const aberto = !g.encerradoEm;
+      return `${aberto && pode('comunicar') ? '<button type="button" class="cr2-btn-leve" data-cr="ir-comunicado">Comunicado</button>' : ''}
+        <details class="cr-mais cr2-mais" data-flutua data-grupo="cab-mais"${abertoSe('cab-mais')}><summary class="cr2-btn-circ" aria-label="Mais ações da sala" title="Mais ações">${GC.icone('dots')}</summary>
+          <div class="cr-mais-menu" role="menu">
+            <button type="button" role="menuitem" data-cr="mapa">Ver no mapa</button>
+            <button type="button" role="menuitem" data-maia="O que falta neste gabinete?">Perguntar à Maia</button>
+            ${g.ocorrenciaId ? '<button type="button" role="menuitem" data-cr="alerta">Alerta de origem</button>' : ''}
+            <button type="button" role="menuitem" data-cr="afetados">Quem será afetado?</button>
+            <button type="button" role="menuitem" data-cr="baixar">Baixar registro</button>
+          </div>
+        </details>
+        ${aberto && pode('gerir') ? '<button type="button" class="cr2-btn-claro" data-cr="encerrar">Encerrar a sala</button>' : ''}`;
     }
 
-    // Ações do cabeçalho: duas de consulta à vista (mapa e Maia), as outras no "Mais". Encerrar é
-    // destrutivo e raro durante a crise: fica com contorno, sem disputar o olho com o que pede ação
-    // (quando a sala parece resolvida, a faixa "Sugerimos encerrar" traz o botão forte).
-    function cabecalhoAcoes(r) {
-      const g = r.gabinete;
-      return `
-            <button type="button" class="btn-sec" data-cr="mapa">Ver no mapa</button>
-            <button type="button" class="btn-sec btn-maia-tela" data-maia="O que falta neste gabinete?">🛞 Perguntar à Maia</button>
-            <details class="cr-mais" data-grupo="cab-mais"><summary class="btn-sec" aria-label="Mais ações">Mais</summary>
-              <div class="cr-mais-menu" role="menu">
-                ${g.ocorrenciaId ? '<button type="button" role="menuitem" data-cr="alerta">Alerta de origem</button>' : ''}
-                <button type="button" role="menuitem" data-cr="afetados">Quem será afetado?</button>
-                <button type="button" role="menuitem" data-cr="baixar">Baixar registro</button>
-              </div>
-            </details>
-            ${g.encerradoEm || !pode('gerir') ? '' : '<button type="button" class="btn-sec cr-encerrar" data-cr="encerrar">Encerrar gabinete</button>'}`;
-    }
-
-    // Próximo passo: uma frase com o que mais pede ação agora, na ordem de urgência. Sem minutos no
-    // texto: a faixa só muda quando a sala muda (o relógio não troca o botão debaixo do clique).
-    const PERTO_PCT = 70;
-    const usadoPct = (t) => (t.prazoMin ? Math.round(((t.prazoMin - t.restanteMin) / t.prazoMin) * 100) : 0);
-    const perto = (t) => !FIM(t) && !t.atrasada && usadoPct(t) >= PERTO_PCT;
+    // Próximo passo: uma frase com o que mais pede ação agora, na ordem de urgência, no balão da Maia. Sem minutos
+    // no texto: o balão só muda quando a sala muda (o relógio não troca o botão debaixo do clique).
     function proximoPasso(r) {
       const g = r.gabinete;
       if (g.encerradoEm || r.sugestaoEncerrar) return '';
@@ -93,15 +168,12 @@
       const aguardando = abertas.filter((t) => t.respostaPendente);
       const pertoDoPrazo = abertas.filter(perto);
       const questoesAbertas = (r.perguntas || []).filter((q) => !q.resposta).length;
-      const nomes = (l) => {
-        const n = [...new Set(l.map((t) => t.secretaria.nome))];
-        return n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}` : n[0];
-      };
+      const nomes = (l) => juntarNomes([...new Set(l.map((t) => areaDe(t.area).nome))]);
       const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
       let p = null;
       if (atrasadas.length) {
-        p = { nivel: 'alerta', texto: `<b>${plural(atrasadas.length, 'demanda atrasada', 'demandas atrasadas')}.</b> Cobre ${esc(nomes(atrasadas))}.`,
-          botao: pode('cobrar', atrasadas[0].area) ? `<button type="button" class="btn-primario" data-cobrar="${esc(atrasadas[0].id)}">📣 Cobrar ${esc(atrasadas[0].secretaria.nome)}</button>` : '' };
+        p = { nivel: 'alerta', texto: `<b>${plural(atrasadas.length, 'demanda fora do prazo', 'demandas fora do prazo')}.</b> Cobre ${esc(nomes(atrasadas))}.`,
+          botao: pode('cobrar', atrasadas[0].area) ? `<button type="button" class="btn-primario" data-cobrar="${esc(atrasadas[0].id)}">Cobrar ${esc(areaDe(atrasadas[0].area).nome)}</button>` : '' };
       } else if (!r.ultimoComunicado) {
         p = { nivel: 'pendente', texto: '<b>A população ainda não foi avisada.</b> Publique o primeiro comunicado.',
           botao: pode('comunicar') ? '<button type="button" class="btn-primario" data-cr="ir-comunicado">Escrever comunicado</button>' : '' };
@@ -115,28 +187,284 @@
       } else {
         p = { nivel: 'ok', texto: '<b>Tudo em dia.</b> As secretarias estão dentro do prazo.', botao: '' };
       }
-      return `<div class="cr-passo-faixa ${p.nivel}" role="status"><span class="cr-passo-rotulo">Agora</span><span class="cr-passo-texto">${p.texto}</span>${p.botao}</div>`;
+      return `<div class="balao-maia cr2-passo ${p.nivel}" role="status"><span class="maia-orbe" aria-hidden="true">🛞</span>
+        <div><p>${p.texto}</p><div class="cr2-passo-acoes">${p.botao}<button type="button" class="btn-sec" data-maia="O que falta neste gabinete?">Perguntar à Maia</button></div></div></div>`;
     }
 
-    function numeros(r) {
+    // ---------- Placar (só dados que já existem: GC.risco, a previsão, g.tarefas, g.perguntas, comunicados) ----------
+    const placa = (cor, rotulo, valor, tend, extra = '', aria = '') => `<div class="v2-pl ${cor} cr2-pl"${aria ? ` role="group" aria-label="${esc(aria)}"` : ''}><small>${rotulo}</small>${tend || ''}<b>${valor}</b>${extra}</div>`;
+    const contavel = (n) => `<span data-contar="${Number(n) || 0}">${num(n)}</span>`;
+    function placar(e) {
+      const r = e.atual;
       const g = r.gabinete;
-      const c = r.ultimoComunicado;
-      // Cada número diz o estado pela cor da borda: vermelho pede ação, verde está resolvido.
-      const pendenteComunicado = !c && !g.encerradoEm;
-      return `<div class="sec-indicadores">
-        <div class="sec-ind cr-kpi"><small>Secretarias acionadas</small><b>${g.areas.length}</b><span class="cr-kpi-icones">${g.areas.map((a) => (GC.data.areas.find((x) => x.id === a) || {}).emoji || '').join(' ')}</span></div>
-        <div class="sec-ind cr-kpi ${r.total && r.feitas === r.total ? 'ok' : ''}"><small>Demandas concluídas</small><b>${r.feitas}/${r.total} <em>${r.pct}%</em></b><div class="sec-barra"><i class="st-concluida" style="width:${r.pct}%"></i></div>${r.canceladas ? `<span class="cr-kpi-nota">${r.canceladas} ${r.canceladas === 1 ? 'cancelada' : 'canceladas'}</span>` : ''}</div>
-        <div class="sec-ind cr-kpi ${r.atrasadas ? 'alerta' : 'ok'}"><small>Demandas atrasadas</small><b>${r.atrasadas}</b><span class="${r.atrasadas ? 'pior' : 'melhor'}">${r.atrasadas ? 'cobre a secretaria' : 'tudo no prazo'}</span></div>
-        <div class="sec-ind cr-kpi"><small>Moradores afetados</small><b>${num(g.moradores)}</b><span class="cr-kpi-nota">estimativa</span></div>
-        <div class="sec-ind cr-kpi ${pendenteComunicado ? 'pendente' : c ? 'ok' : ''}"><small>Comunicado à população</small><b>${c ? num(c.alcance) : '—'}</b>${pendenteComunicado && pode('comunicar')
-          ? '<button type="button" class="cr-kpi-acao" data-cr="ir-comunicado">Escrever comunicado →</button>'
-          : `<span class="${c ? 'melhor' : 'pior'}">${c ? `pessoas alcançadas · às ${hora(c.t)}` : 'não publicado'}</span>`}</div>
-      </div>`;
+      const p = e.risco.previsao;
+      const doBairro = e.risco.areas.filter((a) => a.bairroId === g.bairroId || a.id === g.areaRiscoId);
+      // 1 · Famílias na área de risco (as áreas mapeadas do bairro); sem área mapeada, os moradores afetados.
+      let p1;
+      if (doBairro.length) {
+        const fam = doBairro.reduce((s, a) => s + (a.familias || 0), 0);
+        const altas = doBairro.filter((a) => a.nivel === 'alto').length;
+        p1 = placa('pessego', 'Famílias na área de risco', contavel(fam),
+          altas ? `<span class="tend ruim">${altas} em risco alto</span>` : `<span class="tend neutro">${doBairro.length} ${doBairro.length === 1 ? 'área' : 'áreas'}</span>`);
+      } else {
+        p1 = placa('pessego', 'Moradores afetados', contavel(g.moradores), '<span class="tend neutro">estimativa</span>');
+      }
+      // 2 · Demandas feitas, em barra.
+      const p2 = placa('ceu', 'Demandas da sala', `${contavel(r.feitas)}<span class="cr2-pl-de"> / ${r.total} ${r.total === 1 ? 'feita' : 'feitas'}</span>`,
+        r.atrasadas ? `<span class="tend ruim">${r.atrasadas} fora do prazo</span>` : '',
+        `<span class="v2-prog cr2-pl-prog" role="img" aria-label="${r.pct}% das demandas feitas"><i style="width:${r.pct}%"></i></span>`);
+      // 3 · Questões sem resposta.
+      const total = (r.perguntas || []).length;
+      const sem = total - r.respondidas;
+      const p3 = placa('lavanda', 'Questões sem resposta', contavel(sem), total ? `<span class="tend neutro">${r.respondidas} de ${total} respondidas</span>` : '');
+      // 4 · Próxima chuva forte (crise de chuva), com o que já choveu em sólido e a previsão hachurada; nas
+      // outras crises, o comunicado à população.
+      let p4;
+      if (g.grupo === 'chuva' && p && p.janelas && p.janelas.length) {
+        const area = areaEscolhida(doBairro, doBairro.find((a) => a.id === g.areaRiscoId));
+        const limite = limiteDaArea(p, area);
+        const passa = limite !== null && limite > 0 ? p.janelas.find((j) => j.mm >= limite) : null;
+        const max = Math.max(p.acumulado72h, ...p.janelas.map((j) => j.mm), limite > 0 ? limite : 0, 1);
+        const alt = (mm) => Math.max(8, Math.round((mm / max) * 100));
+        const barrinhas = `<span class="cr2-chuva" aria-hidden="true"><i class="ja" style="height:${alt(p.acumulado72h)}%"></i>${p.janelas.map((j) => `<i class="prev${limite !== null && j.mm >= limite ? ' acima' : ''}" style="height:${alt(j.mm)}%"></i>`).join('')}</span>`;
+        const valor = limite !== null && limite <= 0 ? 'já passou' : passa ? `em ~${passa.horas} h` : `${p.janelas[p.janelas.length - 1].mm} mm`;
+        const tend = limite !== null && limite <= 0 ? `<span class="tend ruim">limite de ${esc(area.nome)}</span>`
+          : passa ? `<span class="tend ruim">passa do limite</span>` : '<span class="tend neutro">em 24 h</span>';
+        const aria = `${passa || (limite !== null && limite <= 0) ? 'Próxima chuva forte' : 'Chuva prevista'}: ${valor}. Já choveu ${p.acumulado72h} mm em 72 h; previsão de ${p.janelas.map((j) => `${j.mm} mm em ${j.horas} h`).join(', ')}.`;
+        p4 = placa('cr2-pl-chuva', passa || (limite !== null && limite <= 0) ? 'Próxima chuva forte' : 'Chuva prevista', valor, tend, barrinhas, aria);
+      } else {
+        const c = r.ultimoComunicado;
+        p4 = placa('menta', 'Comunicado à população', c ? contavel(c.alcance) : '—', c ? `<span class="tend">às ${hora(c.t)}</span>` : '<span class="tend ruim">não publicado</span>',
+          `<span class="cr2-pl-nota">${c ? 'pessoas alcançadas' : 'a população ainda não foi avisada'}</span>`);
+      }
+      return `${p1}${p2}${p3}${p4}`;
     }
 
-    // Cada tarefa tem o texto que muda com o relógio (status e prazo) separado dos botões, que só
-    // mudam quando a tarefa avança: o relógio nunca troca o botão debaixo do clique.
-    // Barra do prazo: quanto do tempo da tarefa já passou (verde, âmbar a partir de 70%, vermelho estourado).
+    // ---------- Demandas: quadro, por secretaria ou tabela ----------
+    const FORMAS_SALA = { quadro: ['Quadro', 'layout-kanban'], lista: ['Por secretaria', 'list-details'], tabela: ['Tabela', 'table'] };
+    let forma = null;
+    const formaAtual = () => {
+      if (forma) return forma;
+      let f = 'quadro';
+      try { f = GC.formaDaTela ? GC.formaDaTela('crise', 'quadro') : 'quadro'; } catch (err) { /* sem preferência: o padrão */ }
+      forma = FORMAS_SALA[f] ? f : 'quadro';
+      return forma;
+    };
+    let animarVista = true; // a coleção entra com movimento só ao abrir a sala e ao trocar de forma
+    const COLUNAS = [{ id: 'a_fazer', nome: 'A fazer' }, { id: 'em_andamento', nome: 'Em andamento' }, { id: 'feita', nome: 'Feita' }];
+    const colunaDe = (t) => (FIM(t) ? 'feita' : t.status);
+    const POSICAO = { a_fazer: 0, em_andamento: 1, feita: 2 };
+
+    // Ordem de urgência: fora do prazo primeiro, depois o prazo mais curto; feitas no fim.
+    const ordenadas = (r) => r.tarefas.slice().sort((a, b) =>
+      FIM(a) - FIM(b) || (b.atrasada ? 1 : 0) - (a.atrasada ? 1 : 0) || a.restanteMin - b.restanteMin);
+
+    // O que a sala está esperando da demanda (cobrança, resposta), em pílula.
+    const marcasDemanda = (t) => {
+      const m = [];
+      if (t.respostaPendente) m.push('<span class="v2-sit atencao"><i></i>Aguardando resposta</span>');
+      else if (t.cobrancas && !FIM(t)) m.push(`<span class="v2-sit feito"><i></i>Cobrada ${t.cobrancas}×</span>`);
+      return m.length ? `<div class="cr2-marcas">${m.join('')}</div>` : '';
+    };
+
+    function cartaoDemanda(t, fechado) {
+      const arrasta = !fechado && !FIM(t) && pode('avancar', t.area);
+      return `<div class="v2-cc cr2-cc${t.atrasada ? ' atrasada' : ''}${FIM(t) ? ' feita' : ''}" data-demanda="${esc(t.id)}" tabindex="0" role="button" aria-haspopup="dialog"${arrasta ? ' draggable="true"' : ''}
+          aria-label="${esc(t.texto)} · ${esc(areaDe(t.area).nome)} · ${esc(nomeColuna(t))}">
+          <div class="v2-cc-topo">${secChip(t.area)}</div>
+          <h4>${esc(t.texto)}</h4>
+          ${marcasDemanda(t)}
+          <div class="v2-cc-topo">${avatar(t)}<span class="dir">${contagem(t)}</span></div>
+        </div>`;
+    }
+
+    function quadro(r, fechado) {
+      const lista = ordenadas(r);
+      return `<div class="v2-quadro cr2-quadro" style="--cols:3">${COLUNAS.map((c) => {
+        const itens = lista.filter((t) => colunaDe(t) === c.id);
+        return `<div class="v2-coluna cr2-coluna" data-coluna="${c.id}" role="group" aria-label="${c.nome}: ${itens.length}">
+          <div class="v2-coluna-t">${c.nome}<span class="n">${itens.length}</span></div>
+          ${itens.length ? itens.map((t) => cartaoDemanda(t, fechado)).join('') : '<p class="cr2-col-vazia">Nenhuma</p>'}
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    function porSecretaria(r) {
+      const lista = ordenadas(r);
+      const areas = [...new Set([...r.gabinete.areas, ...lista.map((t) => t.area)])];
+      return `<div class="v2-lst cr2-lst">${areas.map((a) => {
+        const ds = lista.filter((t) => t.area === a);
+        if (!ds.length) return '';
+        const validas = ds.filter((t) => t.status !== 'cancelada');
+        const f = validas.filter((t) => t.status === 'concluida').length;
+        const pct = validas.length ? Math.round((f / validas.length) * 100) : 0;
+        return `<div class="v2-lst-g">${secChip(a)}<span class="mono">${f} de ${validas.length} ${validas.length === 1 ? 'feita' : 'feitas'}</span><span class="v2-prog cr2-prog-g" role="img" aria-label="${pct}% feitas"><i style="width:${pct}%"></i></span></div>
+          ${ds.map((t) => `<button type="button" class="v2-lst-i" data-demanda="${esc(t.id)}" aria-haspopup="dialog">${avatar(t)}
+            <span class="cr2-lst-txt"><b${FIM(t) ? ' class="feita"' : ''}>${esc(t.texto)}</b><small>${t.responsavelId ? `com ${esc(nomeMembro(t.responsavelId))}` : 'com a secretaria'} · ${nomeColuna(t)}${t.respostaPendente ? ' · aguardando resposta' : ''}</small></span>
+            <span class="dir">${contagem(t)}${GC.icone('chevron-right')}</span></button>`).join('')}`;
+      }).join('')}</div>`;
+    }
+
+    const COLS_TABELA = [['texto', 'Demanda'], ['area', 'Secretaria'], ['resp', 'Responsável'], ['situacao', 'Situação'], ['prazo', 'Prazo']];
+    let ordemTabela = ['prazo', 1];
+    const chaveOrdem = (t, k) => (k === 'texto' ? t.texto.toLowerCase()
+      : k === 'area' ? areaDe(t.area).nome
+        : k === 'resp' ? (t.responsavelId ? nomeMembro(t.responsavelId) : '￿')
+          : k === 'situacao' ? POSICAO[colunaDe(t)]
+            : FIM(t) ? 1e9 : t.restanteMin);
+    function tabela(r) {
+      const [k, d] = ordemTabela;
+      const linhas = r.tarefas.slice().sort((a, b) => { const x = chaveOrdem(a, k); const y = chaveOrdem(b, k); return (x < y ? -1 : x > y ? 1 : 0) * d; });
+      return `<div class="v2-tbl-caixa"><table class="v2-tbl cr2-tbl" aria-label="Demandas da sala"><thead><tr>${COLS_TABELA.map(([c, n]) => `<th scope="col"${k === c ? ` aria-sort="${d > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-ordenar="${c}">${n}${GC.icone('chevron-down')}</button></th>`).join('')}</tr></thead>
+        <tbody>${linhas.map((t) => `<tr data-abrir data-demanda-linha="${esc(t.id)}">
+          <td class="t"><button type="button" class="cr2-tbl-abrir" data-demanda="${esc(t.id)}" aria-haspopup="dialog"><b>${esc(t.texto)}</b></button></td>
+          <td>${secChip(t.area)}</td>
+          <td><span class="cr2-resp">${avatar(t)}${t.responsavelId ? esc(nomeMembro(t.responsavelId)) : '<span class="cr2-suave">a secretaria</span>'}</span></td>
+          <td>${sitPill(t)}</td><td>${contagem(t)}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function colecao(r) {
+      const fechado = !!r.gabinete.encerradoEm;
+      if (!r.tarefas.length) return '<p class="painel-vazio">Nenhuma demanda nesta sala.</p>';
+      const f = formaAtual();
+      const corpo = f === 'tabela' ? tabela(r) : f === 'lista' ? porSecretaria(r) : quadro(r, fechado);
+      const entra = animarVista;
+      animarVista = false;
+      return `<div class="cr2-vista${entra ? ' v2-vista' : ''}" data-vista="${f}">${corpo}</div>`;
+    }
+
+    function barraDemandas(e) {
+      const f = formaAtual();
+      const nova = !e.atual.gabinete.encerradoEm && pode('gerir')
+        ? `<button type="button" class="btn-primario btn-seta cr2-nova-btn" data-cr="nova-demanda" aria-expanded="false" aria-controls="cr2-nova">Nova demanda<span class="seta" aria-hidden="true">${GC.icone('plus')}</span></button>` : '';
+      return `<div class="v2-barra-col cr2-barra-col"><h3 class="cr2-h">Demandas da sala</h3>
+        <div class="dir"><div class="v2-como"><span class="rot" id="cr2-como-rot">Mostrar como</span>
+          <div class="v2-seg p" role="group" aria-labelledby="cr2-como-rot">${Object.entries(FORMAS_SALA).map(([id, [nome, ic]]) => `<button type="button" data-forma="${id}" aria-pressed="${id === f}">${GC.icone(ic)}${nome}</button>`).join('')}</div></div>
+        ${nova}</div></div>`;
+    }
+
+    // ---------- Folha da demanda (à direita): o detalhe e todas as ações dela ----------
+    // Um botão principal pelo estado: responder (a secretaria cobrada), cobrar (fora ou perto do prazo) ou avançar.
+    function acoesDemanda(t, fechado) {
+      if (fechado || FIM(t) || !(pode('cobrar', t.area) || pode('avancar', t.area) || pode('gerir'))) return { principal: null, extras: [], podeResp: false, podePassar: false, naSala: [] };
+      const podeResp = !!t.respostaPendente && pode('responder', t.area);
+      const podeCob = pode('cobrar', t.area);
+      const podeAv = pode('avancar', t.area);
+      const urgente = t.atrasada || perto(t);
+      // Quem responde é a pasta: na visão da cidade, responder fica entre as outras (o gabinete cobra).
+      const daPasta = !(GC.visaoDe && GC.perfil) || GC.visaoDe(GC.perfil) === 'pasta';
+      const principal = podeResp && daPasta ? 'responder'
+        : urgente && podeCob && !t.respostaPendente ? 'cobrar'
+          : podeAv ? 'avancar' : podeCob && !t.respostaPendente ? 'cobrar' : podeResp ? 'responder' : null;
+      const extras = ['avancar', 'cobrar', 'responder', 'estender'].filter((x) => x !== principal
+        && (x === 'avancar' ? podeAv : x === 'cobrar' ? podeCob : x === 'responder' ? podeResp : pode('gerir')));
+      // O secretário passa a demanda a um servidor que está na sala (portal do servidor), ou a devolve à secretaria.
+      const g = ultimoEstado && ultimoEstado.atual ? ultimoEstado.atual.gabinete : null;
+      const naSala = g ? (g.membros || []).filter((m) => !m.saiuEm && m.area === t.area) : [];
+      const podePassar = !!g && !!GC.podeNoGabinete && GC.podeNoGabinete('passar', g, t) && (naSala.length > 0 || !!t.responsavelId);
+      return { principal, extras, podeResp, podePassar, naSala };
+    }
+    const ROTULO_ACAO = (t) => ({
+      responder: 'Responder à cobrança',
+      cobrar: t.respostaPendente ? 'Cobrar de novo' : 'Cobrar',
+      avancar: PROXIMO[t.status],
+      estender: '+30 min de prazo',
+    });
+    let formFolha = null; // 'resposta' | 'passar': o formulário aberto na folha (sobrevive ao redesenho)
+    function corpoDemanda(t) {
+      const fechado = !!ultimoEstado.atual.gabinete.encerradoEm;
+      const a = acoesDemanda(t, fechado);
+      const ultimaResp = t.respostas && t.respostas.length ? t.respostas[t.respostas.length - 1] : null;
+      const id = esc(t.id);
+      const formResp = a.podeResp ? `<form class="cr-form-resposta" data-form-resposta="${id}"${formFolha === 'resposta' ? '' : ' hidden'}><label class="cr-rotulo" for="cr2-resp-${id}">Resposta à cobrança</label><input id="cr2-resp-${id}" type="text" name="texto" maxlength="240" placeholder="O que está sendo feito e quando fica pronto"><button type="submit" class="btn-primario">Enviar resposta</button><small class="cr-erro" role="alert"></small></form>` : '';
+      const formPassar = a.podePassar ? `<form class="cr-form-resposta cr-form-passar" data-form-passar="${id}"${formFolha === 'passar' ? '' : ' hidden'}><label class="cr-rotulo" for="cr2-passar-${id}">Passar a demanda a</label><select id="cr2-passar-${id}" name="quem">
+            <option value="">A secretaria (sem pessoa)</option>${a.naSala.map((m) => `<option value="${esc(m.usuarioId)}"${m.usuarioId === t.responsavelId ? ' selected' : ''}>${esc(m.nome)}${m.cargo ? ` · ${esc(m.cargo)}` : ''}</option>`).join('')}
+          </select><button type="submit" class="btn-primario">Passar</button><small class="cr-erro" role="alert"></small></form>` : '';
+      return `<div class="cr2-folha-estado">${contagem(t)}${sitPill(t)}${t.respostaPendente ? '<span class="v2-sit atencao"><i></i>Aguardando resposta</span>' : ''}</div>
+        ${barraPrazo(t)}
+        <table class="v2-kv"><tbody>
+          <tr><td>Secretaria</td><td>${esc(areaDe(t.area).nome)}</td></tr>
+          <tr><td>Com quem</td><td>${t.responsavelId ? esc(nomeMembro(t.responsavelId)) : 'A secretaria (sem pessoa)'}</td></tr>
+          <tr><td>Passada pela sala</td><td>às ${hora(t.criadaEm)}</td></tr>
+          <tr><td>Prazo</td><td>${duracao(t.prazoMin)}</td></tr>
+          ${t.cobrancas ? `<tr><td>Cobranças</td><td>${t.cobrancas}</td></tr>` : ''}
+        </tbody></table>
+        ${!t.respostaPendente && ultimaResp ? `<div class="cr2-questao respondida"><b>Resposta da secretaria</b><p class="cr2-q-r">${esc(ultimaResp.texto)}<small>${ultimaResp.quem ? `${esc(ultimaResp.quem)} · ` : ''}às ${hora(ultimaResp.t)}</small></p></div>` : ''}
+        ${formResp}${formPassar}`;
+    }
+    function peDemanda(t) {
+      const a = acoesDemanda(t, !!ultimoEstado.atual.gabinete.encerradoEm);
+      const rot = ROTULO_ACAO(t);
+      const id = esc(t.id);
+      const attr = { responder: 'data-responder', cobrar: 'data-cobrar', avancar: 'data-avancar', estender: 'data-estender' };
+      const btn = (x, classe) => `<button type="button" class="${classe}" ${attr[x]}="${id}">${esc(rot[x])}</button>`;
+      const passar = a.podePassar ? `<button type="button" class="btn-sec" data-passar="${id}">${t.responsavelId ? 'Passar a outra pessoa' : 'Passar a um servidor'}</button>` : '';
+      const outros = a.extras.map((x) => btn(x, 'btn-sec')).join('') + passar;
+      return `${outros}${a.principal ? btn(a.principal, 'btn-primario') : ''}`;
+    }
+    const tarefaAtual = (id) => (ultimoEstado && ultimoEstado.atual ? ultimoEstado.atual.tarefas.find((t) => t.id === id) : null);
+    let folha = null; // { id, ref }
+    function abrirDemanda(id) {
+      const t = tarefaAtual(id);
+      if (!t || !GC.pecasV2) return;
+      formFolha = null;
+      const ref = GC.pecasV2.folha({
+        topo: secChip(t.area), titulo: esc(t.texto), sub: `${esc(nomeColuna(t))} · passada às ${hora(t.criadaEm)}`,
+        corpo: corpoDemanda(t), pe: `<div class="cr2-folha-pe">${peDemanda(t)}</div>`, rotulo: `Demanda: ${t.texto}`,
+        aoFechar: () => { folha = null; formFolha = null; },
+      });
+      folha = { id, ref };
+      ref.el.addEventListener('click', agirNaFolha);
+      ref.el.addEventListener('submit', enviarNaFolha);
+    }
+    function atualizarFolha() {
+      if (!folha) return;
+      const t = tarefaAtual(folha.id);
+      if (!t) { folha.ref.fechar(); return; }
+      const ativo = document.activeElement;
+      const escrevendo = folha.ref.el.contains(ativo) && ativo.matches('input, select, textarea');
+      const sub = folha.ref.el.querySelector('.v2-folha-cab .sub');
+      if (sub) sub.textContent = `${nomeColuna(t)} · passada às ${hora(t.criadaEm)}`;
+      if (!escrevendo) trocarEm(folha.ref.el.querySelector('.v2-folha-corpo'), corpoDemanda(t));
+      trocarEm(folha.ref.el.querySelector('.cr2-folha-pe'), peDemanda(t));
+    }
+    function agirNaFolha(ev) {
+      const b = ev.target.closest && ev.target.closest('button[data-avancar], button[data-cobrar], button[data-estender], button[data-responder], button[data-passar]');
+      if (!b || !folha || !ultimoEstado || !ultimoEstado.atual) return;
+      const gid = ultimoEstado.atual.gabinete.id;
+      const d = b.dataset;
+      if (d.avancar) cb.aoAvancar(gid, d.avancar);
+      else if (d.cobrar) cb.aoCobrar(gid, d.cobrar);
+      else if (d.estender) { if (cb.aoEstenderPrazo) cb.aoEstenderPrazo(gid, d.estender, 30); }
+      else {
+        const qual = d.responder ? 'resposta' : 'passar';
+        formFolha = formFolha === qual ? null : qual;
+        const t = tarefaAtual(folha.id);
+        if (t) trocarEm(folha.ref.el.querySelector('.v2-folha-corpo'), corpoDemanda(t));
+        const campo = formFolha && folha.ref.el.querySelector(formFolha === 'resposta' ? '[data-form-resposta] input' : '[data-form-passar] select');
+        if (campo) campo.focus();
+      }
+    }
+    function enviarNaFolha(ev) {
+      const f = ev.target;
+      if (!folha || !ultimoEstado || !ultimoEstado.atual) return;
+      const gid = ultimoEstado.atual.gabinete.id;
+      if (f.dataset.formResposta) {
+        ev.preventDefault();
+        const texto = f.querySelector('input').value.trim();
+        if (!texto) { f.querySelector('.cr-erro').textContent = 'Escreva a resposta.'; f.querySelector('input').focus(); return; }
+        formFolha = null;
+        if (cb.aoResponder) cb.aoResponder(gid, f.dataset.formResposta, texto);
+      } else if (f.dataset.formPassar) {
+        ev.preventDefault();
+        const ok = cb.aoPassarDemandaSala && cb.aoPassarDemandaSala(gid, f.dataset.formPassar, f.quem.value || null);
+        if (!ok) { f.querySelector('.cr-erro').textContent = 'Já está com essa pessoa.'; return; }
+        formFolha = null;
+        atualizarFolha();
+      }
+    }
+
+    // Barra do prazo: quanto do tempo da demanda já passou (âmbar a partir de 70%, vermelho fora do prazo).
     function barraPrazo(t) {
       if (FIM(t) || !t.prazoMin) return '';
       const usado = Math.min(100, Math.max(0, usadoPct(t)));
@@ -144,117 +472,83 @@
       return `<i class="cr-prazo-barra ${nivel}" aria-hidden="true"><b style="width:${usado}%"></b></i>`;
     }
 
-    // Nome de quem está com a demanda da sala (portal do servidor), pelos membros do gabinete.
-    const nomeMembro = (uid) => {
-      const g = ultimoEstado && ultimoEstado.atual ? ultimoEstado.atual.gabinete : null;
-      const m = g && (g.membros || []).find((x) => x.usuarioId === uid);
-      return m ? m.nome : (GC.buscarUsuario && GC.buscarUsuario(uid) ? GC.buscarUsuario(uid).nome : '');
+    // Arrastar no quadro: só para a frente (os mesmos "Iniciar" e "Concluir"), com permissão e "Desfazer".
+    const passosAte = (id, coluna) => {
+      const t = tarefaAtual(id);
+      if (!t || FIM(t) || !pode('avancar', t.area)) return 0;
+      return Math.max(0, POSICAO[coluna] - POSICAO[colunaDe(t)]);
     };
-    function tarefaMeta(t) {
-      const ultimaResp = t.respostas && t.respostas.length ? t.respostas[t.respostas.length - 1] : null;
-      return `<span class="cr-meta-linha">${t.responsavelId ? `<span class="cr-com">👤 com ${esc(nomeMembro(t.responsavelId))}</span> ` : ''}<span class="sec-status ${CLASSE[t.status]}">${STATUS[t.status]}</span> ${prazo(t)}${t.cobrancas ? ` <span class="cr-cobrada">📣 cobrada ${t.cobrancas}×</span>` : ''}${t.respostaPendente ? ' <span class="cr-aguarda">⏳ aguardando resposta da secretaria</span>' : ''}</span>${!t.respostaPendente && ultimaResp ? `<span class="cr-resposta">💬 ${esc(ultimaResp.texto)}</span>` : ''}${barraPrazo(t)}`;
+    let arrastando = null;
+    function mover(id, passos) {
+      const t = tarefaAtual(id);
+      if (!t || !passos || !ultimoEstado.atual) return;
+      const gid = ultimoEstado.atual.gabinete.id;
+      if (cb.aoMoverDemanda) cb.aoMoverDemanda(gid, id, passos);
+      else for (let i = 0; i < passos; i++) cb.aoAvancar(gid, id);
+      const depois = tarefaAtual(id);
+      const aviso = el.querySelector('.cr-sr');
+      if (aviso && depois) aviso.textContent = `${depois.texto}: ${nomeColuna(depois)}.`;
     }
-
-    const classeTarefa = (t) => `cr-t-${t.status}${t.atrasada ? ' atrasada' : ''}`;
-
-    // Ordem de urgência: atrasadas primeiro, depois o prazo mais curto; concluídas no fim.
-    const ordenadas = (r) => r.tarefas.slice().sort((a, b) =>
-      FIM(a) - FIM(b) || (b.atrasada ? 1 : 0) - (a.atrasada ? 1 : 0) || a.restanteMin - b.restanteMin);
-
-    // Um botão principal por linha, pelo estado: responder (a secretaria cobrada), cobrar (atrasada
-    // ou perto do prazo) ou avançar. O resto (+30 min, a outra ação) fica no "⋯" da linha.
-    function tarefaBotoes(t, fechado) {
-      if (fechado || FIM(t) || !(pode('cobrar', t.area) || pode('avancar', t.area) || pode('gerir'))) return '';
-      const id = esc(t.id);
-      const btn = (tipo, classe) => ({
-        responder: `<button type="button" class="${classe}" data-responder="${id}">💬 Responder à cobrança</button>`,
-        cobrar: `<button type="button" class="${classe}" data-cobrar="${id}">📣 ${t.respostaPendente ? 'Cobrar de novo' : 'Cobrar'}</button>`,
-        avancar: `<button type="button" class="${classe}" data-avancar="${id}">${PROXIMO[t.status]}</button>`,
-        estender: `<button type="button" class="${classe}" data-estender="${id}">+30 min de prazo</button>`,
-      })[tipo];
-      const podeResp = t.respostaPendente && pode('responder', t.area);
-      const podeCob = pode('cobrar', t.area);
-      const podeAv = pode('avancar', t.area);
-      const urgente = t.atrasada || perto(t);
-      // Quem responde é a pasta: na visão da cidade, responder fica no "⋯" (o gabinete cobra).
-      const daPasta = !(GC.visaoDe && GC.perfil) || GC.visaoDe(GC.perfil) === 'pasta';
-      const principal = podeResp && daPasta ? 'responder'
-        : urgente && podeCob && !t.respostaPendente ? 'cobrar'
-          : podeAv ? 'avancar' : podeCob && !t.respostaPendente ? 'cobrar' : podeResp ? 'responder' : null;
-      const extras = ['avancar', 'cobrar', 'responder', 'estender'].filter((x) => x !== principal
-        && (x === 'avancar' ? podeAv : x === 'cobrar' ? podeCob : x === 'responder' ? podeResp : pode('gerir')));
-      // A secretaria responde à cobrança do gabinete (o prefeito vê a resposta no registro e na tarefa).
-      const form = podeResp ? `<form class="cr-form-resposta" data-form-resposta="${id}" hidden><input type="text" name="texto" maxlength="240" placeholder="O que está sendo feito e quando fica pronto" aria-label="Resposta à cobrança"><button type="submit" class="btn-primario">Enviar</button><small class="cr-erro" role="alert"></small></form>` : '';
-      // O secretário passa a demanda a um servidor que está na sala (portal do servidor), ou a devolve à secretaria.
-      const g = ultimoEstado && ultimoEstado.atual ? ultimoEstado.atual.gabinete : null;
-      const daPastaNaSala = g ? (g.membros || []).filter((m) => !m.saiuEm && m.area === t.area) : [];
-      const podePassar = !!g && GC.podeNoGabinete && GC.podeNoGabinete('passar', g, t) && (daPastaNaSala.length > 0 || !!t.responsavelId);
-      const passar = podePassar ? `<button type="button" role="menuitem" data-passar="${id}">👤 ${t.responsavelId ? 'Passar a outra pessoa' : 'Passar a um servidor'}</button>` : '';
-      const formPassar = podePassar ? `<form class="cr-form-resposta cr-form-passar" data-form-passar="${id}" hidden><select name="quem" aria-label="Passar a demanda a">
-            <option value="">A secretaria (sem pessoa)</option>${daPastaNaSala.map((m) => `<option value="${esc(m.usuarioId)}"${m.usuarioId === t.responsavelId ? ' selected' : ''}>${esc(m.nome)}${m.cargo ? ` · ${esc(m.cargo)}` : ''}</option>`).join('')}
-          </select><button type="submit" class="btn-primario">Passar</button><small class="cr-erro" role="alert"></small></form>` : '';
-      const menu = extras.map((x) => btn(x, '')).join('').replace(/<button /g, '<button role="menuitem" ') + passar;
-      return `${principal ? btn(principal, principal === 'cobrar' && t.atrasada ? 'btn-primario cr-btn-urgente' : 'btn-primario') : ''}
-            ${menu ? `<details class="cr-mais cr-linha-mais" data-grupo="linha-${id}"${abertoSe(`linha-${t.id}`)}><summary class="btn-sec" aria-label="Mais ações para esta demanda" title="Mais ações">⋯</summary>
-              <div class="cr-mais-menu" role="menu">${menu}</div></details>` : ''}
-            ${form}${formPassar}`;
-    }
-
-    // Grupos na ordem de urgência; concluídas e canceladas recolhidas no fim.
-    const GRUPOS_TAREFA = [
-      { id: 'atrasadas', nome: 'Atrasadas', de: (t) => !FIM(t) && t.atrasada },
-      { id: 'andamento', nome: 'Em andamento', de: (t) => t.status === 'em_andamento' && !t.atrasada },
-      { id: 'afazer', nome: 'A fazer', de: (t) => t.status === 'a_fazer' && !t.atrasada },
-      { id: 'feitas', nome: 'Concluídas', de: FIM, recolhido: true },
-    ];
-    const gruposDe = (r) => {
-      const lista = ordenadas(r);
-      return GRUPOS_TAREFA.map((g) => ({ ...g, itens: lista.filter(g.de) })).filter((g) => g.itens.length);
+    el.addEventListener('dragstart', (ev) => {
+      const c = ev.target.closest && ev.target.closest('.cr2-cc[draggable="true"]');
+      if (!c) return;
+      arrastando = c.dataset.demanda;
+      c.classList.add('arrastando');
+      try { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', arrastando); } catch (err) { /* navegador sem dados no arrasto */ }
+    });
+    el.addEventListener('dragover', (ev) => {
+      const col = ev.target.closest && ev.target.closest('.cr2-coluna');
+      if (!col || !arrastando) return;
+      const ok = passosAte(arrastando, col.dataset.coluna) > 0;
+      el.querySelectorAll('.cr2-coluna').forEach((x) => x.classList.toggle('sobre-alvo', x === col && ok));
+      if (ok) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'move'; }
+    });
+    const fimArrasto = () => {
+      arrastando = null;
+      el.querySelectorAll('.arrastando, .sobre-alvo').forEach((x) => x.classList.remove('arrastando', 'sobre-alvo'));
     };
-    const idsTarefas = (r) => gruposDe(r).map((g) => `${g.id}:${g.itens.map((t) => t.id).join(',')}`).join('|');
+    el.addEventListener('drop', (ev) => {
+      const col = ev.target.closest && ev.target.closest('.cr2-coluna');
+      const id = arrastando;
+      if (!col || !id) return;
+      ev.preventDefault();
+      const n = passosAte(id, col.dataset.coluna);
+      fimArrasto();
+      if (n > 0) mover(id, n);
+    });
+    el.addEventListener('dragend', () => { if (arrastando) { fimArrasto(); if (ultimoEstado && ultimoEstado.atual) preencher(ultimoEstado); } });
 
-    function tarefas(r) {
-      const fechado = !!r.gabinete.encerradoEm;
-      const linha = (t) => `
-        <li class="${classeTarefa(t)}" data-tarefa="${esc(t.id)}">
-          <span class="cr-sec">${t.secretaria.emoji} ${esc(t.secretaria.nome)}</span>
-          <span class="cr-texto">${esc(t.texto)}</span>
-          <span class="cr-meta">${tarefaMeta(t)}</span>
-          <span class="cr-botoes">${tarefaBotoes(t, fechado)}</span>
-        </li>`;
-      const grupos = gruposDe(r);
-      if (!grupos.length) return '<p class="painel-vazio">Nenhuma demanda nesta sala.</p>';
-      return `<div class="cr-tarefas-grupos" data-ids="${esc(idsTarefas(r))}">${grupos.map((g) => {
-        const cab = `<span class="cr-grupo-nome">${g.nome}</span> <span class="cr-conta${g.id === 'atrasadas' ? ' alerta' : ''}">${g.itens.length}</span>`;
-        const ul = `<ul class="cr-tarefas">${g.itens.map(linha).join('')}</ul>`;
-        return g.recolhido
-          ? `<details class="cr-grupo cr-grupo-${g.id}" data-grupo="tarefas-${g.id}"${abertoSe(`tarefas-${g.id}`)}><summary class="cr-grupo-cab">${cab}</summary>${ul}</details>`
-          : `<section class="cr-grupo cr-grupo-${g.id}"><h4 class="cr-grupo-cab">${cab}</h4>${ul}</section>`;
-      }).join('')}</div>`;
-    }
-
-    // Mesmos grupos e mesma lista: atualiza tarefa por tarefa (só o pedaço que mudou). Mudou: redesenha.
-    function desenharTarefas(r) {
-      const fechado = !!r.gabinete.encerradoEm;
-      const ul = el.querySelector('.cr-tarefas-grupos');
-      if (!ul || ul.dataset.ids !== idsTarefas(r)) {
-        trocar('.cr-tarefas-wrap', tarefas(r));
-        r.tarefas.forEach((t) => {
-          const li = el.querySelector(`.cr-tarefas li[data-tarefa="${escCss(t.id)}"]`);
-          if (!li) return;
-          ultimo.set(li.querySelector('.cr-meta'), tarefaMeta(t));
-          ultimo.set(li.querySelector('.cr-botoes'), tarefaBotoes(t, fechado));
-        });
+    // Cliques da coleção (por delegação: a coleção se redesenha com o relógio).
+    el.addEventListener('click', (ev) => {
+      const forma2 = ev.target.closest && ev.target.closest('button[data-forma]');
+      if (forma2 && el.contains(forma2)) {
+        if (forma2.dataset.forma === formaAtual()) return;
+        forma = forma2.dataset.forma;
+        animarVista = true;
+        try { if (GC.guardarForma) GC.guardarForma('crise', forma); } catch (err) { /* sem preferência guardada: vale para a visita */ }
+        el.querySelectorAll('[data-forma]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.forma === forma)));
+        if (ultimoEstado && ultimoEstado.atual) trocar('.cr2-colecao', colecao(ultimoEstado.atual));
         return;
       }
-      r.tarefas.forEach((t) => {
-        const li = ul.querySelector(`li[data-tarefa="${escCss(t.id)}"]`);
-        if (!li) return;
-        if (li.className !== classeTarefa(t)) li.className = classeTarefa(t);
-        trocarEm(li.querySelector('.cr-meta'), tarefaMeta(t));
-        trocarEm(li.querySelector('.cr-botoes'), tarefaBotoes(t, fechado));
-      });
-    }
+      const ord = ev.target.closest && ev.target.closest('[data-ordenar]');
+      if (ord) {
+        const k = ord.dataset.ordenar;
+        ordemTabela = [k, ordemTabela[0] === k ? -ordemTabela[1] : 1];
+        if (ultimoEstado && ultimoEstado.atual) trocar('.cr2-colecao', colecao(ultimoEstado.atual));
+        const novo = el.querySelector(`[data-ordenar="${k}"]`);
+        if (novo) novo.focus();
+        return;
+      }
+      const d = ev.target.closest && ev.target.closest('.cr2-colecao [data-demanda], .cr2-colecao [data-demanda-linha]');
+      if (d) abrirDemanda(d.dataset.demanda || d.dataset.demandaLinha);
+    });
+    el.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      const c = ev.target.classList && ev.target.classList.contains('cr2-cc') ? ev.target : null;
+      if (!c) return;
+      ev.preventDefault();
+      abrirDemanda(c.dataset.demanda);
+    });
 
     // Barras da chuva prevista (acumulada por janela). Com uma área de risco escolhida, desenha a linha
     // do limite dela e pinta de vermelho as janelas que passam do limite. Deslizamento conta também o
@@ -305,10 +599,11 @@
 
     // Mini-mapa da sala (SVG, sem carregar outro mapa): o bairro do gabinete e os vizinhos, as áreas de
     // risco (a do gabinete em destaque) e as ocorrências abertas por perto; a de origem pulsa.
-    const COR_SEV = { critica: '#dc2626', alta: '#c2410c', media: '#eab308' };
+    // Cores da v2 (tokens.css): --g-alta, --g-media, --g-baixa como preenchimento; --tinta e --suave no resto.
+    const COR_SEV = { critica: '#e5484d', alta: '#f5923e', media: '#f2c94c' };
     // As mesmas cores da camada de risco do mapa (e a mesma hachura a 16°: área nunca é só mancha de cor).
-    const COR_RISCO = (GC.mapaLogica && GC.mapaLogica.COR_RISCO) || { alto: '#dc2626', medio: '#eab308', baixo: '#5b6b70' };
-    const COR_HACHURA = { alto: COR_RISCO.alto, medio: '#17262b', baixo: COR_RISCO.baixo };
+    const COR_RISCO = (GC.mapaLogica && GC.mapaLogica.COR_RISCO) || { alto: '#e5484d', medio: '#f2c94c', baixo: '#6b7080' };
+    const COR_HACHURA = { alto: COR_RISCO.alto, medio: '#14161c', baixo: COR_RISCO.baixo };
     function miniMapa(e) {
       const g = e.atual.gabinete;
       const foco = GC.data.bairros.find((b) => b.id === g.bairroId);
@@ -334,10 +629,11 @@
       const bairros = GC.data.bairros.filter((b) => Array.isArray(b.poligono) && b.poligono.some((x) => dentro(P(x))));
       const riscos = e.risco.areas.filter((a) => Array.isArray(a.poligono) && a.poligono.some((x) => dentro(P(x))));
       const pontos = (e.pontos || []).filter((o) => dentro(P([o.lat, o.lng])));
+      const equipes = pontos.filter((o) => o.equipe); // equipe a caminho ou no local da ocorrência
       const svg = `<svg class="cr-minimapa-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa de ${esc(foco.nome)}: ${riscos.length} ${riscos.length === 1 ? 'área de risco' : 'áreas de risco'} e ${pontos.length} ${pontos.length === 1 ? 'ocorrência aberta' : 'ocorrências abertas'} por perto">
           ${bairros.map((b) => `<path d="${caminho(b.poligono)}" class="cr-mm-bairro${b.id === foco.id ? ' foco' : ''}"><title>${esc(b.nome)}</title></path>`).join('')}
           ${GC.grafismo && riscos.length ? `<defs>${Object.entries(COR_HACHURA).map(([k, c]) => GC.grafismo.hachuraSvg(`cr-mm-hachura-${k}`, c)).join('')}</defs>` : ''}
-          ${riscos.map((a) => `<path d="${caminho(a.poligono)}" class="cr-mm-risco${a.id === g.areaRiscoId ? ' do-gabinete' : ''}" style="--cor:${COR_RISCO[a.nivel] || '#5b6b70'}"><title>${esc(a.nome)} · risco ${NIVEL_TEXTO[a.nivel] || a.nivel}</title></path>${GC.grafismo ? `<path d="${caminho(a.poligono)}" class="cr-mm-hachura" fill="url(#cr-mm-hachura-${COR_HACHURA[a.nivel] ? a.nivel : 'baixo'})" aria-hidden="true"/>` : ''}`).join('')}
+          ${riscos.map((a) => `<path d="${caminho(a.poligono)}" class="cr-mm-risco${a.id === g.areaRiscoId ? ' do-gabinete' : ''}" style="--cor:${COR_RISCO[a.nivel] || '#6b7080'}"><title>${esc(a.nome)} · risco ${NIVEL_TEXTO[a.nivel] || a.nivel}</title></path>${GC.grafismo ? `<path d="${caminho(a.poligono)}" class="cr-mm-hachura" fill="url(#cr-mm-hachura-${COR_HACHURA[a.nivel] ? a.nivel : 'baixo'})" aria-hidden="true"/>` : ''}`).join('')}
           ${bairros.filter((b) => b.id !== foco.id && b.centro && dentro(P(b.centro))).map((b) => { const [x, y] = P(b.centro); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="cr-mm-nome">${esc(b.nome)}</text>`; }).join('')}
           ${(() => {
             // O nome do bairro do gabinete vai acima do contorno (abaixo, se não couber): nunca sob o
@@ -353,7 +649,11 @@
             const [x, y] = P([o.lat, o.lng]);
             const eOrigem = o.id === g.ocorrenciaId;
             const doBairro = eOrigem || o.bairroId === g.bairroId;
-            return `<g class="cr-mm-ponto${eOrigem ? ' origem' : ''}${doBairro ? '' : ' fora'}" data-ponto="${esc(o.id)}" tabindex="0" role="button" aria-label="${esc(o.titulo)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${eOrigem ? 7 : doBairro ? 5 : 3.5}" fill="${COR_SEV[o.severidade] || '#2563eb'}"><title>${esc(o.titulo)}</title></circle>${eOrigem ? `<circle class="cr-mm-anel" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"/>` : ''}</g>`;
+            return `<g class="cr-mm-ponto${eOrigem ? ' origem' : ''}${doBairro ? '' : ' fora'}" data-ponto="${esc(o.id)}" tabindex="0" role="button" aria-label="${esc(o.titulo)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${eOrigem ? 7 : doBairro ? 5 : 3.5}" fill="${COR_SEV[o.severidade] || '#6b7080'}"><title>${esc(o.titulo)}</title></circle>${eOrigem ? `<circle class="cr-mm-anel" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"/>` : ''}</g>`;
+          }).join('')}
+          ${equipes.map((o) => {
+            const [x, y] = P([o.lat, o.lng]);
+            return `<g class="cr-mm-equipe${o.noLocal ? ' no-local' : ''}" aria-hidden="true"><rect x="${(x + 5).toFixed(1)}" y="${(y - 13).toFixed(1)}" width="10" height="10" rx="3"/><title>${esc(o.equipe)} · ${o.noLocal ? 'no local' : 'a caminho'}</title></g>`;
           }).join('')}
         </svg>`;
       const noBairro = pontos.filter((o) => o.id !== g.ocorrenciaId && o.bairroId === g.bairroId).length;
@@ -365,6 +665,7 @@
           ${origem ? '<li><i class="origem"></i>Ocorrência de origem</li>' : ''}
           ${noBairro ? `<li><i class="ponto"></i>${noBairro} ${noBairro === 1 ? 'outra aberta' : 'outras abertas'} no bairro</li>` : ''}
           ${vizinhas ? `<li><i class="ponto fora"></i>${vizinhas} nos vizinhos</li>` : ''}
+          ${equipes.length ? `<li><i class="equipe"></i>${equipes.length} ${equipes.length === 1 ? 'equipe em campo' : 'equipes em campo'} · ${equipes.filter((o) => o.noLocal).length} no local</li>` : ''}
         </ul>`;
     }
 
@@ -384,7 +685,7 @@
         <div class="cr-fases" role="group" aria-label="Modelo do comunicado">${GC.FASES_COMUNICADO.map((f) => `
           <button type="button" data-fase="${f.id}" aria-pressed="${f.id === fase}">${esc(f.nome)}</button>`).join('')}
         </div>
-        <label class="cr-rotulo" for="cr-texto">Texto completo · WhatsApp, redes e rádio (revise antes de publicar)</label>
+        <label class="cr-rotulo" for="cr-texto">Texto completo · WhatsApp, redes e rádio</label>
         <textarea id="cr-texto" rows="5" aria-describedby="cr-contador">${esc(r.texto)}</textarea>
         <small class="cr-contador" id="cr-contador"></small>
         <div class="cr-sms-bloco">
@@ -393,13 +694,14 @@
           <small class="cr-contador" id="cr-contador-sms"></small>
         </div>
         <fieldset class="cr-canais"><legend>Canais</legend>${GC.CANAIS_COMUNICADO.map((c, i) => `
-          <label class="cr-canal"><input type="checkbox" name="canal" value="${c.id}"${i < 2 ? ' checked' : ''}><span><b>${esc(c.nome)}</b><small>~${num(c.alcance(g))} pessoas</small></span></label>`).join('')}
+          <label class="cr-canal"><input type="checkbox" name="canal" value="${c.id}"${i < 2 ? ' checked' : ''}><span><b>${esc(c.nome)}</b><small>~${num(c.alcance(g))}</small></span></label>`).join('')}
         </fieldset>
+        ${GC.textoInscritosAvisos ? `<small class="cr-inscritos"><i class="ti ti-device-mobile-message" aria-hidden="true"></i> ${esc(GC.textoInscritosAvisos(g.bairroId))}</small>` : ''}
         <p class="cr-erro" role="alert" hidden></p>
         <p class="cr-ok" role="status" hidden></p>
         <div class="cr-form-rodape">
           <span class="cr-alcance" aria-live="polite"></span>
-          <button type="submit" class="btn-primario">📣 Publicar comunicado</button>
+          <button type="submit" class="btn-primario btn-seta">Publicar comunicado<span class="seta" aria-hidden="true">${GC.icone('send')}</span></button>
         </div>
       </form>`;
     }
@@ -430,13 +732,25 @@
       { id: 'ocorrencia', nome: 'Ocorrência', tipos: ['oc'] },
     ];
     let filtroRegistro = 'tudo';
-
+    // Registro ao vivo: a novidade entra em cima (com um movimento curto, uma vez); os últimos à vista, o resto no
+    // "Ver todo o registro" (sem rolagem dentro do cartão).
+    const ICONE_REGISTRO = { oc: 'alert-triangle', eq: 'users', com: 'speakerphone', cob: 'bell-ringing', fim: 'circle-check', gab: 'building', sec: 'checklist' };
+    const MAX_REGISTRO = 8;
+    let registroTodo = false;
+    let vistosRegistro = null; // linhas já mostradas nesta sala (as que chegam depois entram com movimento)
+    const chaveRegistro = (x) => `${x.t}|${x.quem}|${x.texto}`;
     function registro(r) {
       const f = FILTROS_REGISTRO.find((x) => x.id === filtroRegistro) || FILTROS_REGISTRO[0];
       const linhas = f.tipos ? r.registro.filter((x) => f.tipos.includes(tipoRegistro(x))) : r.registro;
+      const primeira = !vistosRegistro;
+      if (primeira) vistosRegistro = new Set();
+      const novas = new Set(linhas.map(chaveRegistro).filter((k) => !primeira && !vistosRegistro.has(k)));
+      linhas.forEach((x) => vistosRegistro.add(chaveRegistro(x)));
       if (!linhas.length) return '<p class="painel-vazio">Nada deste tipo no registro.</p>';
-      return `<ol class="cr-registro">${linhas.map((x) => `
-        <li class="cr-reg-${tipoRegistro(x)}"><time>${hora(x.t)}</time><div><b>${esc(x.quem)}</b><span>${esc(x.texto)}</span></div></li>`).join('')}</ol>`;
+      const vis = registroTodo ? linhas : linhas.slice(0, MAX_REGISTRO);
+      const mais = linhas.length > MAX_REGISTRO ? `<button type="button" class="cr-link cr2-reg-mais" data-registro-todo>${registroTodo ? 'Mostrar só os últimos' : `Ver todo o registro (${linhas.length})`}</button>` : '';
+      return `<ol class="cr2-feed">${vis.map((x) => { const tipo = tipoRegistro(x); return `
+        <li class="cr-reg-${tipo}${novas.has(chaveRegistro(x)) ? ' novo' : ''}"><span class="q" aria-hidden="true">${GC.icone(ICONE_REGISTRO[tipo])}</span><span><b>${esc(x.quem)}</b> ${esc(x.texto)}</span><time class="mono">${hora(x.t)}</time></li>`; }).join('')}</ol>${mais}`;
     }
 
     function filtrosRegistro() {
@@ -487,14 +801,15 @@
     // Nova tarefa avulsa (só quem gere o gabinete, com a sala aberta).
     function formTarefa(e) {
       if (e.atual.gabinete.encerradoEm || !pode('gerir')) return '';
-      return `<details class="cr-nova-tarefa"><summary>+ Nova demanda</summary>
+      // Aberto pelo botão "Nova demanda" da barra da coleção (data-cr="nova-demanda").
+      return `<div class="cr2-nova" id="cr2-nova" hidden>
         <form class="cr-form-tarefa">
           <label><span>Secretaria</span><select name="area">${GC.data.areas.map((a) => `<option value="${esc(a.id)}">${esc(a.secretaria ? a.secretaria.nome : a.nome)}</option>`).join('')}</select></label>
           <label class="cr-form-tarefa-texto"><span>O que fazer</span><input name="texto" maxlength="160" placeholder="Ex.: Liberar a escola municipal como abrigo"></label>
           <label><span>Prazo</span><select name="prazo">${[30, 45, 60, 90, 120].map((m) => `<option value="${m}"${m === 60 ? ' selected' : ''}>${GC.tempoTexto(m)}</option>`).join('')}</select></label>
           <button type="submit" class="btn-primario">Criar demanda</button>
           <p class="cr-erro" role="alert" hidden></p>
-        </form></details>`;
+        </form></div>`;
     }
 
     // ---------- Questões da sala (vêm do modelo; quem gere põe outras ou tira) ----------
@@ -509,19 +824,20 @@
       const tira = aberto && pode('gerir');
       const form = (q, escondido) => `<form class="cr-form-questao" data-form-questao="${esc(q.id)}"${escondido ? ' hidden' : ''}>
           <input maxlength="300" placeholder="Resposta" aria-label="Resposta para: ${esc(q.texto)}" value="${esc(q.resposta || '')}">
-          <button type="submit" class="btn-sec">${q.resposta ? 'Salvar' : 'Responder'}</button>
+          <button type="submit" class="btn-sec">${q.resposta ? 'Salvar resposta' : 'Responder'}</button>
         </form>`;
-      const para = (q) => (q.para ? `<small class="cr-questao-para">para ${esc(q.para.usuarioId ? q.para.nome : (GC.data.areas.find((a) => a.id === q.para.area) || { nome: q.para.area }).nome)}</small>` : '');
-      const item = (q) => `<li class="${q.resposta ? 'respondida' : 'pendente'}">
-          <div class="cr-questao-topo"><b>${esc(q.texto)} ${para(q)}</b><span class="cr-questao-acoes">${!q.resposta && responde ? `<button type="button" class="cr-link" data-mudar-questao="${esc(q.id)}">Responder</button>` : ''}${tira && !q.resposta ? `<button type="button" class="cr-link cr-link-suave" data-tirar-questao="${esc(q.id)}">Tirar</button>` : ''}</span></div>
+      // Para quem é a questão: a pasta em pílula (ou a pessoa da sala).
+      const para = (q) => (!q.para ? '' : q.para.usuarioId ? `<span class="cr2-sec">${GC.icone('user')} ${esc(q.para.nome)}</span>` : secChip(q.para.area));
+      const item = (q) => `<li class="cr2-questao ${q.resposta ? 'respondida' : 'pendente'}">
+          ${para(q)}<b>${esc(q.texto)}</b>
           ${q.resposta
-            ? `<p class="cr-questao-resposta">${esc(q.resposta)}<small>${q.quem ? `${esc(q.quem)} · ` : ''}às ${hora(q.respondidaEm)}${responde ? ` · <button type="button" class="cr-link" data-mudar-questao="${esc(q.id)}">Mudar</button>` : ''}</small></p>${responde ? form(q, true) : ''}`
-            : (responde ? form(q, true) : '<p class="cr-nota">Ainda sem resposta.</p>')}
+            ? `<p class="cr2-q-r">${esc(q.resposta)}<small>${q.quem ? `${esc(q.quem)} · ` : ''}às ${hora(q.respondidaEm)}${responde ? ` · <button type="button" class="cr-link" data-mudar-questao="${esc(q.id)}">Mudar</button>` : ''}</small></p>`
+            : `<p class="cr2-q-pend">${GC.icone('clock')}<span>sem resposta</span><span class="cr2-q-acoes">${tira ? `<button type="button" class="cr-link cr-link-suave" data-tirar-questao="${esc(q.id)}">Tirar</button>` : ''}${responde ? `<button type="button" class="cr2-btn-p" data-mudar-questao="${esc(q.id)}">Responder</button>` : ''}</span></p>`}
+          ${responde ? form(q, true) : ''}
         </li>`;
-      const faltam = lista.length - r.respondidas;
       // Sem resposta primeiro: é o que a sala ainda precisa descobrir.
       const ordem = lista.slice().sort((a, b) => (a.resposta ? 1 : 0) - (b.resposta ? 1 : 0));
-      return `<p class="cr-questoes-conta">${faltam ? `<b>${faltam} sem resposta</b> · ` : ''}${r.respondidas} de ${lista.length} respondidas</p><ul class="cr-questoes">${ordem.map(item).join('')}</ul>`;
+      return `<ul class="cr2-questoes">${ordem.map(item).join('')}</ul>`;
     }
     function formQuestao(e) {
       if (e.atual.gabinete.encerradoEm || !pode('gerir')) return '';
@@ -551,7 +867,7 @@
         return `<li class="cr-eq-pasta${pedido ? ' pedido' : ''}"><b>${esc(nomeArea(a))}</b>
             ${pedido ? `<p class="cr-eq-pedido">📣 A sala pediu alguém: ${esc(pedido.motivo)}</p>` : ''}
             ${ms.length ? `<ul class="cr-eq-membros">${ms.map((m) => `<li><span>👤 <b>${esc(m.nome)}</b>${m.cargo ? ` · ${esc(m.cargo)}` : ''}<small> · chamado(a) às ${hora(m.chamadoEm)}${m.vistoEm ? ' · já viu' : ' · ainda não abriu'}</small></span>${aberto && chama ? `<button type="button" class="cr-link cr-link-suave" data-dispensar="${esc(m.usuarioId)}">Tirar da sala</button>` : ''}</li>`).join('')}</ul>` : '<p class="cr-nota">Ninguém da pasta chamado ainda.</p>'}
-            ${livres.length ? `<form class="cr-form-chamar" data-chamar-area="${esc(a)}"><select name="quem" aria-label="Servidor da ${esc(nomeArea(a))}">${livres.map((u) => `<option value="${esc(u.id)}">${esc(u.nome)} · ${esc(u.cargo)}</option>`).join('')}</select><button type="submit" class="btn-sec">Chamar para a sala</button></form>` : ''}
+            ${livres.length ? `<form class="cr-form-chamar" data-chamar-area="${esc(a)}"><select name="quem" aria-label="Servidor da ${esc(nomeArea(a))}">${livres.map((u) => { const d = GC.disponibilidadeServidor ? GC.textoDisponibilidade(GC.disponibilidadeServidor(u)) : ''; return `<option value="${esc(u.id)}">${esc(u.nome)} · ${esc(u.cargo)}${d ? ` · ${esc(d)}` : ''}</option>`; }).join('')}</select><button type="submit" class="btn-sec">Chamar para a sala</button></form>` : ''}
           </li>`;
       }).join('');
       const pedir = aberto && podeNo('pedir') ? `<details class="cr-nova-tarefa"><summary>+ Pedir alguém de uma pasta</summary>
@@ -580,7 +896,10 @@
         const q = cb.aoAdicionarQuestao ? cb.aoAdicionarQuestao(e.atual.gabinete.id, texto, para) : null;
         if (!q) { form.texto.setCustomValidity('Essa questão já está na sala.'); form.texto.reportValidity(); form.texto.setCustomValidity(''); return; }
         form.texto.value = '';
-        form.closest('details').open = false;
+        const caixa = form.closest('.cr2-nova');
+        if (caixa) caixa.hidden = true;
+        const b = el.querySelector('[data-cr="nova-demanda"]');
+        if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); }
       };
     }
 
@@ -613,7 +932,7 @@
         <p class="cr-dialogo-sub">${esc(x.titulo)}</p>
         <label class="cr-rotulo" for="cr-modelo">Modelo</label>
         <select id="cr-modelo">${modelos.map((m) => `<option value="${esc(m.id)}"${m.id === modeloId ? ' selected' : ''}>${esc(m.nome)}</option>`).join('')}</select>
-        <p class="cr-nota">O que vem do modelo pode mudar aqui e vale só para este gabinete. As secretarias com demanda são notificadas ao abrir.${pode('modelos') ? ' <button type="button" class="cr-link" data-editar-modelo>Editar o modelo →</button>' : ''}</p>
+        <p class="cr-nota">O que vem do modelo pode mudar aqui e vale só para este gabinete. As secretarias com demanda são notificadas ao abrir.${pode('modelos') ? ' <button type="button" class="cr-link" data-editar-modelo>Editar o modelo</button>' : ''}</p>
         <div class="cr-preparar-corpo">${corpo()}</div>
         <p class="cr-erro" role="alert" hidden></p>
         <div class="cr-dialogo-botoes cr-preparar-rodape">
@@ -669,7 +988,7 @@
     // detalhe: vermelho só no que está ao vivo ou pede ação.
     const bairroNome = (id) => (GC.data.bairros.find((b) => b.id === id) || { nome: id }).nome;
     const areaDe = (id) => GC.data.areas.find((x) => x.id === id) || { nome: id, emoji: '' };
-    const SEV = { critica: ['Crítica', 'st-critico'], alta: ['Alta', 'st-critico'], media: ['Média', 'st-atencao'] };
+    const SEV = { critica: [GC.nomeUrgencia('critica'), 'st-critico'], alta: [GC.nomeUrgencia('alta'), 'st-critico'], media: [GC.nomeUrgencia('media'), 'st-atencao'] };
     const juntarNomes = (n) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}` : n[0] || '');
     const nomesAreas = (areas) => juntarNomes(areas.map((a) => areaDe(a).nome));
     const MAX_DECISOES = 3;
@@ -778,7 +1097,7 @@
           <small class="cr-sala-fatos">📍 ${esc(r.bairro)} · ${ativo ? `aberto às ${hora(g.abertoEm)}` : `durou ${GC.tempoTexto(r.abertoHaMin)}`}</small>
           <span class="cr-sala-prog"><span class="sec-barra"><i class="st-concluida" style="width:${r.pct}%"></i></span><small>${r.feitas}/${r.total} demandas</small></span>
           <span class="cr-sala-alertas">${ativo && r.atrasadas ? `<span class="cr-atrasada">⏰ ${r.atrasadas} ${r.atrasadas === 1 ? 'atrasada' : 'atrasadas'}</span>` : ''}${ativo && !r.ultimoComunicado ? '<span class="cr-sala-pend">comunicado pendente</span>' : ''}${!ativo && g.motivoEncerramento ? `<span class="cr-sala-motivo">${esc(g.motivoEncerramento)}</span>` : ''}</span>
-          <span class="cr-sala-abrir">${ativo ? 'Abrir sala' : 'Ver balanço'} →</span>
+          <span class="cr-sala-abrir">${ativo ? 'Abrir sala' : 'Ver balanço'}</span>
         </button>`;
     }
 
@@ -862,7 +1181,7 @@
       const noGrafico = areaEscolhida(areas, areas.find((a) => a.nivel === 'alto' && !a.atingida) || areas.find((a) => a.nivel === 'alto'));
       const linha = (a) => `
         <li class="${noGrafico && a.id === noGrafico.id ? 'no-grafico' : ''}">
-          <span class="cr-risco-nome"><span class="cr-risco-linha"><button type="button" class="cr-risco-ver" data-area-grafico="${esc(a.id)}" aria-pressed="${!!noGrafico && a.id === noGrafico.id}" title="Ver o limite no gráfico"><b>${esc(a.nome)}</b></button>${ativas.has(a.id) ? `<button type="button" class="cr-link" data-gabinete="${esc(ativas.get(a.id))}">gabinete aberto →</button>` : a.atingida ? '<span class="cr-chip">já atingida</span>' : ''}</span><small>${esc(bairroNome(a.bairroId))} · ${esc(a.tipo)}</small></span>
+          <span class="cr-risco-nome"><span class="cr-risco-linha"><button type="button" class="cr-risco-ver" data-area-grafico="${esc(a.id)}" aria-pressed="${!!noGrafico && a.id === noGrafico.id}" title="Ver o limite no gráfico"><b>${esc(a.nome)}</b></button>${ativas.has(a.id) ? `<button type="button" class="cr-link" data-gabinete="${esc(ativas.get(a.id))}">gabinete aberto</button>` : a.atingida ? '<span class="cr-chip">já atingida</span>' : ''}</span><small>${esc(bairroNome(a.bairroId))} · ${esc(a.tipo)}</small></span>
           <span class="cr-risco-num"><b>${a.familias}</b><small>famílias</small></span>
           <span class="cr-risco-num"><b>${a.horasAte ? `~${a.horasAte} h` : '—'}</b><small>até o limite</small></span>
         </li>`;
@@ -964,8 +1283,8 @@
       dlg.className = 'cr-dialogo';
       dlg.setAttribute('aria-labelledby', 'cr-dialogo-titulo');
       dlg.innerHTML = `<form method="dialog" class="cr-dialogo-form">
-        <h3 id="cr-dialogo-titulo">Encerrar o gabinete?</h3>
-        <p class="cr-dialogo-sub">${esc(g.titulo)} · aberto há ${GC.tempoTexto(r.abertoHaMin)}</p>
+        <h3 id="cr-dialogo-titulo">Encerrar o gabinete “${esc(g.titulo)}”?</h3>
+        <p class="cr-dialogo-sub">Aberto há ${GC.tempoTexto(r.abertoHaMin)}</p>
         ${pend.length ? `<div class="cr-dialogo-pend"><b>${pend.length} ${pend.length === 1 ? 'demanda ainda em aberto' : 'demandas ainda em aberto'}</b>
           <ul>${pend.map((t) => `<li><span class="sec-status ${CLASSE[t.status]}">${STATUS[t.status]}</span> ${esc(t.secretaria.nome)}: ${esc(t.texto)}</li>`).join('')}</ul>
           <label class="cr-check"><input type="checkbox" name="cancelar" checked> Marcar as pendentes como canceladas</label></div>`
@@ -973,7 +1292,7 @@
         <label class="cr-rotulo" for="cr-motivo">Motivo do encerramento (vai para o registro e o balanço)</label>
         <textarea id="cr-motivo" rows="2" maxlength="200" placeholder="Ex.: Água baixou e as vias foram liberadas">${esc(r.sugestaoEncerrar || '')}</textarea>
         <div class="cr-dialogo-botoes">
-          <button type="submit" value="voltar" class="btn-sec">Voltar</button>
+          <button type="submit" value="voltar" class="btn-sec" autofocus>Cancelar</button>
           <button type="submit" value="ok" class="btn-primario cr-btn-encerrar">Encerrar gabinete</button>
         </div>
       </form>`;
@@ -994,7 +1313,7 @@
       });
       dlg.addEventListener('close', () => { if (dlg.isConnected) dlg.remove(); });
       if (typeof dlg.showModal === 'function') dlg.showModal();
-      else if (window.confirm('Encerrar o gabinete?')) { dlg.remove(); cb.aoEncerrar(g.id, { cancelarPendentes: true }); }
+      else if (window.confirm(`Encerrar o gabinete “${g.titulo}”?`)) { dlg.remove(); cb.aoEncerrar(g.id, { cancelarPendentes: true }); }
     }
 
     function ligar(e) {
@@ -1019,6 +1338,24 @@
         if (primeira) primeira.focus({ preventScroll: true });
       });
       acao('encerrar', () => abrirEncerrar(ultimoEstado.atual));
+      // "Nova demanda" abre o formulário embaixo da barra da coleção.
+      acao('nova-demanda', () => {
+        const caixa = el.querySelector('#cr2-nova');
+        const b = el.querySelector('[data-cr="nova-demanda"]');
+        if (!caixa || !b) return;
+        caixa.hidden = !caixa.hidden;
+        b.setAttribute('aria-expanded', String(!caixa.hidden));
+        if (!caixa.hidden) caixa.querySelector('input[name="texto"]').focus();
+      });
+      el.querySelectorAll('[data-registro-todo]').forEach((b) => {
+        b.onclick = () => {
+          registroTodo = !registroTodo;
+          trocar('.cr-registro-wrap', registro(ultimoEstado.atual));
+          ligar(ultimoEstado);
+          const novo = el.querySelector('[data-registro-todo]');
+          if (novo) novo.focus();
+        };
+      });
       el.querySelectorAll('[data-avancar]').forEach((b) => { b.onclick = () => cb.aoAvancar(g.id, b.dataset.avancar); });
       el.querySelectorAll('[data-cobrar]').forEach((b) => { b.onclick = () => cb.aoCobrar(g.id, b.dataset.cobrar); });
       el.querySelectorAll('[data-responder]').forEach((b) => {
@@ -1202,7 +1539,7 @@
       };
     }
 
-    // Tarefa que acabou de estourar o prazo: o leitor de tela anuncia e a linha pisca uma vez.
+    // Demanda que acabou de sair do prazo: o leitor de tela anuncia e o cartão realça uma vez.
     const atrasadasVistas = new Map();
     function avisarAtrasos(r) {
       const g = r.gabinete;
@@ -1213,94 +1550,136 @@
       const novas = r.tarefas.filter((t) => agora.has(t.id) && !antes.has(t.id));
       if (!novas.length) return;
       const aviso = el.querySelector('.cr-sr');
-      if (aviso) aviso.textContent = `Prazo estourado: ${novas.map((t) => `${t.secretaria.nome}, ${t.texto}`).join('; ')}.`;
+      if (aviso) aviso.textContent = `Fora do prazo: ${novas.map((t) => `${areaDe(t.area).nome}, ${t.texto}`).join('; ')}.`;
       novas.forEach((t) => {
-        const li = el.querySelector(`.cr-tarefas li[data-tarefa="${escCss(t.id)}"]`);
-        if (!li) return;
-        li.classList.remove('cr-pisca');
-        void li.offsetWidth; // reinicia a animação
-        li.classList.add('cr-pisca');
+        const c = el.querySelector(`.cr2-colecao [data-demanda="${escCss(t.id)}"]`);
+        if (!c) return;
+        c.classList.remove('cr-pisca');
+        void c.offsetWidth; // reinicia a animação
+        c.classList.add('cr-pisca');
       });
     }
+
+    // Clima fixo da sala: "tensa" (palco coral, respiração curta) enquanto uma sala ativa está à vista. O <body>
+    // recebe o clima (tokens.css: [data-clima]) só para o palco; o da cidade, no <html>, não muda.
+    let climaPosto = false;
+    function climaDaSala() {
+      const g = ultimoEstado && ultimoEstado.atual ? ultimoEstado.atual.gabinete : null;
+      const tensa = !!g && !g.encerradoEm && !el.hidden && el.isConnected;
+      if (tensa && document.body.dataset.clima !== 'tensa') { document.body.dataset.clima = 'tensa'; climaPosto = true; }
+      else if (!tensa && climaPosto) { delete document.body.dataset.clima; climaPosto = false; }
+    }
+    if (typeof MutationObserver === 'function') new MutationObserver(climaDaSala).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+
+    const comunicadoSit = (r) => (r.gabinete.encerradoEm ? '' : r.ultimoComunicado
+      ? `<span class="v2-sit ok"><i></i>publicado às ${hora(r.ultimoComunicado.t)}</span>`
+      : '<span class="v2-sit atencao"><i></i>não publicado</span>');
+    const questoesConta = (r) => {
+      const total = (r.perguntas || []).length;
+      const faltam = total - r.respondidas;
+      return total ? `${faltam ? `<b>${faltam} sem resposta</b> · ` : ''}${r.respondidas} de ${total} respondidas` : '';
+    };
 
     function mostrar(e) {
       ultimoEstado = e;
       if (!e.atual) {
         atualId = null;
         encerradoAntes = null;
+        if (folha) folha.ref.fechar(true);
+        climaDaSala();
         vazio(e);
         return;
       }
       const g = e.atual.gabinete;
-      if (atualId !== g.id) areaGrafico = null;
+      if (atualId !== g.id) {
+        areaGrafico = null;
+        vistosRegistro = null;
+        registroTodo = false;
+        animarVista = true;
+        if (folha) folha.ref.fechar(true);
+      }
       atualId = g.id;
       encerradoAntes = !!g.encerradoEm;
-      // Ao lado das ações: o mini-mapa da área e, só em crise de chuva (alagamento, deslizamento...),
-      // a chuva prevista com o limite da área de risco.
-      // Duas colunas que crescem cada uma no seu ritmo: à esquerda o que se faz (ações e comunicado),
-      // à direita o que se consulta (questões, área, chuva e registro). Nada estica para alinhar alturas.
-      el.innerHTML = `
+      // Faixa escura, placar e, embaixo, duas colunas que crescem cada uma no seu ritmo: à esquerda o que se faz
+      // (o próximo passo, as demandas e a equipe), à direita o que se consulta e se avisa (questões, mapa,
+      // comunicado e o registro ao vivo). Nada estica para alinhar alturas.
+      el.innerHTML = `<div class="cr2${g.encerradoEm ? ' encerrada' : ''}"${g.encerradoEm ? '' : ' data-clima="tensa"'}>
         ${abas(e)}
         <p class="cr-sr" role="status" aria-live="polite"></p>
-        <div class="cr-cab ${g.encerradoEm ? 'encerrado' : 'ativo'}"><header class="sec-topo cr-topo"><div class="cr-cab-texto"></div><span class="sec-acoes cr-cab-acoes"></span></header></div>
-        <div class="cr-passo-wrap"></div>
+        <header class="cr2-faixa cartao-escuro">
+          <div class="cr2-faixa-texto"></div>
+          <div class="cr2-faixa-membros"></div>
+          ${relogioHtml(g)}
+          <div class="cr2-faixa-acoes"></div>
+        </header>
         <div class="cr-sugestao-wrap"></div>
         <div class="cr-balanco-wrap"></div>
-        <div class="sec-ind-wrap cr-ind"></div>
-        <div class="sec-grade cr-sala-grade">
-          <div class="cr-coluna">
-            <section class="painel-card cr-acoes"><h3>Ações por secretaria</h3><div class="cr-tarefas-wrap"></div>${formTarefa(e)}</section>
-            <section class="painel-card cr-comunicado"><h3>Comunicado à população</h3><div class="cr-form-wrap">${formulario(e)}</div><div class="cr-publicados-wrap"></div></section>
+        <div class="v2-placar cr2-placar"></div>
+        <div class="cr2-grade">
+          <div class="cr2-principal">
+            <div class="cr-passo-wrap"></div>
+            <section class="cr2-cartao cr2-demandas" aria-label="Demandas da sala">${barraDemandas(e)}${formTarefa(e)}<div class="cr2-colecao"></div></section>
+            <section class="cr2-cartao cr-equipe-card"><div class="cr2-topo"><h3>Equipe da sala</h3><span class="sub">quem as pastas chamaram</span></div><div class="cr-equipe-wrap"></div></section>
           </div>
-          <div class="cr-coluna">
-            <section class="painel-card cr-equipe-card"><h3>Equipe da sala</h3><div class="cr-equipe-wrap"></div></section>
-            <section class="painel-card cr-questoes-card"><div class="cr-registro-topo"><h3>Questões da sala</h3><small class="cr-modelo-nome"></small></div><div class="cr-questoes-wrap"></div>${formQuestao(e)}</section>
-            <section class="painel-card"><div class="cr-registro-topo"><h3>Área afetada</h3><button type="button" class="btn-sec" data-cr="mapa">Abrir no mapa</button></div><div class="cr-minimapa"></div></section>
-            ${g.grupo === 'chuva' ? '<section class="painel-card"><h3>Chuva prevista (acumulada)</h3><div class="cr-chuva"></div></section>' : ''}
-            <section class="painel-card">
-              <div class="cr-registro-topo"><h3>Registro da crise</h3><button type="button" class="btn-sec" data-cr="baixar">Baixar</button></div>
+          <aside class="cr2-lado" aria-label="Ao lado da sala">
+            <section class="cr2-cartao cr-questoes-card"><div class="cr2-topo"><h3>Questões da sala</h3><span class="sub cr2-questoes-conta"></span></div><div class="cr-questoes-wrap"></div>${formQuestao(e)}<small class="cr-modelo-nome"></small></section>
+            <section class="cr2-cartao"><div class="cr2-topo"><h3>No mapa</h3><span class="sub">área de risco e equipes</span><button type="button" class="cr2-btn-p dir" data-cr="mapa">Abrir no mapa</button></div><div class="cr-minimapa"></div>
+              ${g.grupo === 'chuva' ? '<details class="cr2-chuva-det" data-grupo="chuva-det"><summary>Chuva prevista e o limite da área</summary><div class="cr-chuva"></div></details>' : ''}</section>
+            <section class="cr2-cartao cr-comunicado"><div class="cr2-topo"><h3>Comunicado</h3><span class="cr2-com-sit dir"></span></div><div class="cr-form-wrap">${formulario(e)}</div><div class="cr-publicados-wrap"></div></section>
+            <section class="cr2-cartao cr2-registro-card">
+              <div class="cr2-topo"><h3>Registro</h3>${g.encerradoEm ? '' : '<span class="ponto-vivo" aria-hidden="true"></span><span class="sub">ao vivo</span>'}<button type="button" class="cr2-btn-p dir" data-cr="baixar">Baixar</button></div>
               <div class="cr-filtros" role="group" aria-label="Filtrar o registro"></div>
-              <div class="cr-registro-wrap"></div>
+              <div class="cr-registro-wrap" aria-live="polite"></div>
             </section>
-          </div>
-        </div>`;
+          </aside>
+        </div>
+      </div>`;
       preencher(e);
       ligar(e);
       ligarFormulario(e);
       ligarFormTarefa(e);
       ligarFormQuestao(e);
+      climaDaSala();
     }
 
     // Preenche (ou atualiza) as partes que mudam; cada uma só é trocada se o HTML dela mudou.
+    const usando = (wrap) => !!wrap && wrap.contains(document.activeElement) && document.activeElement.matches('input, select, textarea');
     function preencher(e) {
-      trocar('.cr-cab-texto', cabecalhoTexto(e.atual));
-      trocar('.cr-cab-acoes', cabecalhoAcoes(e.atual));
-      trocar('.cr-passo-wrap', proximoPasso(e.atual));
-      trocar('.cr-sugestao-wrap', sugestao(e.atual));
-      trocar('.cr-balanco-wrap', balancoHtml(e.atual));
-      trocar('.cr-ind', numeros(e.atual));
-      desenharTarefas(e.atual);
-      trocar('.cr-questoes-wrap', questoes(e.atual));
-      // A equipe tem formulários (chamar, pedir, responder dúvida): não troca com um deles em uso.
-      const eq = el.querySelector('.cr-equipe-wrap');
-      if (eq && !(eq.contains(document.activeElement) && document.activeElement.matches('input, select'))) trocar('.cr-equipe-wrap', equipe(e.atual));
-      trocar('.cr-modelo-nome', e.atual.gabinete.modeloNome ? `modelo: ${esc(e.atual.gabinete.modeloNome)}` : '');
+      const r = e.atual;
+      trocar('.cr2-faixa-texto', faixaTexto(r));
+      trocar('.cr2-faixa-membros', membrosHtml(r));
+      trocar('.cr2-faixa-acoes', faixaAcoes(r));
+      const rel = el.querySelector('[data-relogio]');
+      if (rel) rel.textContent = relogioTexto(r.gabinete);
+      trocar('.cr-passo-wrap', proximoPasso(r));
+      trocar('.cr-sugestao-wrap', sugestao(r));
+      trocar('.cr-balanco-wrap', balancoHtml(r));
+      trocar('.cr2-placar', placar(e));
+      if (!arrastando) trocar('.cr2-colecao', colecao(r)); // não troca o quadro no meio de um arrasto
+      // Formulários em uso (responder questão, chamar, pedir, responder dúvida) não são trocados.
+      if (!usando(el.querySelector('.cr-questoes-wrap'))) trocar('.cr-questoes-wrap', questoes(r));
+      trocar('.cr2-questoes-conta', questoesConta(r));
+      if (!usando(el.querySelector('.cr-equipe-wrap'))) trocar('.cr-equipe-wrap', equipe(r));
+      trocar('.cr-modelo-nome', r.gabinete.modeloNome ? `Questões do modelo "${esc(r.gabinete.modeloNome)}"` : '');
       trocar('.cr-minimapa', miniMapa(e));
       if (el.querySelector('.cr-chuva')) trocar('.cr-chuva', chuva(e));
-      trocar('.cr-publicados-wrap', publicados(e.atual));
+      trocar('.cr2-com-sit', comunicadoSit(r));
+      trocar('.cr-publicados-wrap', publicados(r));
       trocar('.cr-filtros', filtrosRegistro());
-      trocar('.cr-registro-wrap', registro(e.atual));
-      avisarAtrasos(e.atual);
+      trocar('.cr-registro-wrap', registro(r));
+      avisarAtrasos(r);
+      atualizarFolha();
     }
 
-    // O relógio e as ações redesenham a tela; os formulários (comunicado, nova tarefa) ficam intactos
+    // O relógio e as ações redesenham a tela; os formulários (comunicado, nova demanda) ficam intactos
     // (o prefeito pode estar escrevendo), a não ser que o gabinete mude ou seja encerrado.
     function atualizar(e) {
       if (!e.atual || e.atual.gabinete.id !== atualId || !!e.atual.gabinete.encerradoEm !== encerradoAntes) return mostrar(e);
-      if (!el.querySelector('.cr-cab-texto')) return mostrar(e);
+      if (!el.querySelector('.cr2-faixa-texto')) return mostrar(e);
       ultimoEstado = e;
       preencher(e);
       ligar(e);
+      climaDaSala();
     }
 
     return { mostrar, atualizar };

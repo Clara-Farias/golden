@@ -38,7 +38,7 @@
     const urgente = s.atencao(areas).todas[0];
     const partes = [
       `Resumo da semana ${areas ? `da ${area(areas[0]).secretaria.nome}` : `de ${cidade()}`}.`,
-      `Agora há ${plural(k.criticas, 'ocorrência crítica aberta', 'ocorrências críticas abertas')} e ${plural(k.estouradas, 'com prazo estourado', 'com prazo estourado')}.`,
+      `Agora há ${plural(k.criticas, 'ocorrência crítica aberta', 'ocorrências críticas abertas')} e ${plural(k.estouradas, 'fora do prazo', 'fora do prazo')}.`,
       urgente ? `O ponto mais urgente é: ${urgente.titulo}.` : '',
       ruins.length ? `Pedem atenção: ${nomes(ruins)}.` : '',
       bons.length ? `Melhoraram: ${nomes(bons)}.` : '',

@@ -5,6 +5,8 @@
   // #/auditoria[/periodo:1|30|tudo][/tipo:<grupo>][/acao:<ação>][/sec:<área>][/pessoa:<id>][/atencao][/entradas]
   // (js/rotas.js). Entradas e saídas ficam escondidas de fábrica ("Mostrar entradas e saídas" as traz) e, à vista,
   // se juntam por pessoa e dia (GC.agruparAuditoria), abrindo ao clicar em "N vezes".
+  // A hora (ou o clique na linha) abre a folha do evento à direita (GC.pecasV2.folha): o registro inteiro, a pessoa,
+  // o que ela fez perto disso e os atalhos "Ver tudo de…", "Ver só…" e abrir o item.
   // No celular, cada evento vira um cartão e os filtros além da busca e do período ficam atrás de "Filtros".
   // O recorte por perfil (o setor só vê a pasta) chega pronto em estado.eventos (js/auditoria.js).
   const esc = (t) => GC.escaparHtml(t);
@@ -14,7 +16,7 @@
   const PERIODO_PADRAO = '7';
   const OCORRENCIAS_E_CRISE = 'ocorrencias,crise';
   const VAZIO = { usuarioId: '', grupo: '', acao: '', area: '', periodo: PERIODO_PADRAO, atencao: false, entradas: false };
-  const CORES_AVATAR = 6;
+  const CORES_AVATAR = 5; // as placas da v2 sem a lavanda (css/conta.css, .au-av-0 a 4)
 
   const inicioDoDia = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   function rotuloDia(t, agora) {
@@ -40,14 +42,16 @@
     let parte = [];
     const abertos = new Set();
 
+    // Identidade v2 (aplicacao-v2.md §6 e §7): título sem ícone, exportar em círculo, números em placas pastel,
+    // filtros soltos no palco (busca em pílula, período no .v2-seg, chaves em .chip-filtro) e a tabela na moldura.
     el.innerHTML = `
-      <header class="sec-topo"><div><h2>🔍 Auditoria</h2><p class="au-sub"></p></div>
-        <span class="sec-acoes"><button type="button" class="btn-sec au-csv"><i class="ti ti-download" aria-hidden="true"></i> Baixar CSV</button></span></header>
+      <header class="sec-topo au-topo"><div><h2>Auditoria</h2><p class="au-sub"></p></div>
+        <span class="sec-acoes"><button type="button" class="btn-circ au-csv" aria-label="Baixar a planilha (CSV) do que está filtrado"><i class="ti ti-download" aria-hidden="true"></i></button></span></header>
       <div class="alr-kpis au-kpis"></div>
-      <form class="rel-cartao au-filtros" role="search" aria-label="Filtrar a auditoria">
+      <form class="au-filtros" role="search" aria-label="Filtrar a auditoria">
         <div class="au-linha">
           <label class="au-busca"><i class="ti ti-search" aria-hidden="true"></i><input type="search" name="texto" placeholder="Buscar pessoa, ocorrência…" aria-label="Buscar pessoa, ocorrência ou detalhe na auditoria"></label>
-          <div class="au-periodo" role="group" aria-label="Período">${PERIODOS.map(([v, r]) => `<button type="button" data-periodo="${v}" aria-pressed="false">${r}</button>`).join('')}</div>
+          <div class="v2-seg p au-periodo" role="group" aria-label="Período">${PERIODOS.map(([v, r]) => `<button type="button" data-periodo="${v}" aria-pressed="false">${r}</button>`).join('')}</div>
           <button type="button" class="btn-sec au-abrir-filtros" aria-expanded="false" aria-controls="au-mais-filtros"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Filtros<span class="au-conta-filtros"></span></button>
         </div>
         <div class="au-linha au-mais-filtros" id="au-mais-filtros">
@@ -56,8 +60,8 @@
           <label>Ação<select name="acao"></select></label>
           <label class="au-area">Secretaria<select name="area"></select></label>
           <span class="au-chaves">
-            <button type="button" class="au-chave au-so-atencao" aria-pressed="false"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Só o que pede atenção</button>
-            <button type="button" class="au-chave au-entradas" aria-pressed="false"><i class="ti ti-login-2" aria-hidden="true"></i> <span class="au-entradas-txt">Mostrar entradas e saídas</span></button>
+            <button type="button" class="chip-filtro au-chave au-so-atencao" aria-pressed="false"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Só o que pede atenção</button>
+            <button type="button" class="chip-filtro au-chave au-entradas" aria-pressed="false"><i class="ti ti-login-2" aria-hidden="true"></i> <span class="au-entradas-txt">Mostrar entradas e saídas</span></button>
             <button type="button" class="au-limpar" hidden><i class="ti ti-x" aria-hidden="true"></i> Limpar filtros</button>
           </span>
         </div>
@@ -145,8 +149,93 @@
       const abrir = ev.target.closest('[data-abrir]');
       if (abrir && opcoes.aoAbrir) { const e = parte[Number(abrir.dataset.abrir)]; if (e && e.ref) opcoes.aoAbrir(e.ref); return; }
       if (ev.target.closest('.au-limpar-vazio')) { form.querySelector('.au-limpar').click(); return; }
-      if (ev.target.closest('.au-mais')) { mostrar += POR_PAGINA; redesenhar(); }
+      if (ev.target.closest('.au-mais')) { mostrar += POR_PAGINA; redesenhar(); return; }
+      // A hora, ou qualquer ponto da linha fora dos links, abre a folha do evento.
+      const ver = ev.target.closest('[data-ver]') || (!ev.target.closest('button, a') && ev.target.closest('tr[data-ev]'));
+      if (ver) { const e = parte[Number(ver.dataset.ver ?? ver.dataset.ev)]; if (e) abrirFolha(e); }
     };
+
+    // ---- Folha do evento (GC.pecasV2.folha, à direita): o registro inteiro, a pessoa, o item e o que a mesma
+    // pessoa fez logo antes e logo depois. Os botões dela filtram a tela (fechando a folha) ou abrem o item.
+    let folha = null; // { id, f }
+    const marcarLinhas = () => el.querySelectorAll('tr[data-ev]').forEach((tr) => {
+      const e = parte[Number(tr.dataset.ev)];
+      tr.classList.toggle('au-sel', !!(folha && e && e.id === folha.id));
+    });
+    const fecharFolha = () => { if (folha) { const f = folha.f; folha = null; f.fechar(true); marcarLinhas(); } };
+    window.addEventListener('hashchange', fecharFolha);
+    const semAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const primeiroNome = (nome) => String(nome || '').split(/\s+/)[0];
+    const quantoTempo = (t) => { const min = Math.max(0, Math.round((estado.agora - t) / 60000)); return min < 1 ? 'agora há pouco' : `há ${GC.tempoTexto ? GC.tempoTexto(min) : `${min} min`}`; };
+    const quando = (t) => {
+      const d = new Date(t);
+      const dia = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      return `${dia[0].toUpperCase()}${dia.slice(1)}, às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+    };
+    const PERFIL_NOME = { prefeito: 'Visão da cidade', setor: 'Visão da secretaria', servidor: 'Portal do servidor', cidadao: 'Portal do cidadão' };
+    // Até 3 antes e 3 depois da mesma pessoa, no mesmo dia, entre o que o perfil vê (sem os filtros da tela).
+    function vizinhos(e) {
+      if (!e.usuarioId) return [];
+      const dia = inicioDoDia(e.t);
+      const daPessoa = estado.eventos.filter((x) => x.usuarioId === e.usuarioId && inicioDoDia(x.t) === dia);
+      const k = daPessoa.findIndex((x) => x.id === e.id);
+      return k < 0 ? [] : daPessoa.slice(Math.max(0, k - 3), k + 4);
+    }
+    function corpoFolha(e) {
+      const a = GC.ACOES_AUDITORIA[e.acao];
+      const { nomeArea } = estado;
+      const ini = e.usuarioId ? iniciais(e.quem) : '';
+      const av = ini ? `<span class="au-av au-av-${corAvatar(e.area || e.usuarioId)} au-folha-av" aria-hidden="true">${esc(ini)}</span>`
+        : '<span class="au-av au-av-anonimo au-folha-av" aria-hidden="true"><i class="ti ti-user-question"></i></span>';
+      const pessoa = `<div class="au-folha-pessoa">${av}<span><b>${esc(e.quem)}</b><small>${esc([e.cargo, e.area && !semAcento(e.cargo).includes(semAcento(nomeArea(e.area)).replace(/^secretaria (municipal )?/, '')) ? nomeArea(e.area) : ''].filter(Boolean).join(' · ') || 'Sem cadastro no painel')}</small></span>
+        ${e.usuarioId && e.usuarioId !== f.usuarioId ? `<button type="button" class="btn-sec au-folha-filtro" data-folha-pessoa="${esc(e.usuarioId)}">Ver tudo de ${esc(primeiroNome(e.quem))}</button>` : ''}</div>`;
+      const atencao = a.atencao ? `<p class="au-folha-atencao"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Pede atenção: entra em “Só o que pede atenção”, com os acessos recusados, bloqueios e telas fora do perfil.</p>` : '';
+      const linhas = [
+        ['Em quê', e.alvo ? esc(e.alvo) : '<span class="suave">Nada além da ação</span>'],
+        e.areaAlvo ? ['Secretaria do item', esc(nomeArea(e.areaAlvo))] : null,
+        e.detalhe ? ['Detalhe', esc(e.detalhe)] : null,
+        ['Tipo', esc((GC.GRUPOS_AUDITORIA.find((g) => g.id === a.grupo) || {}).nome || a.grupo)],
+        e.perfil ? ['Painel em uso', esc(PERFIL_NOME[e.perfil] || e.perfil)] : null,
+        ['Registro', `<span class="mono">${esc(e.id)}</span>${String(e.id).startsWith('s') ? ' <small class="suave">simulado</small>' : ''}`],
+      ].filter(Boolean);
+      const viz = vizinhos(e);
+      const lista = viz.length > 1 ? `<section><h4 class="au-folha-rot">O que ${esc(primeiroNome(e.quem))} fez perto disso</h4><ol class="au-folha-viz">${viz.map((x) => {
+        const ax = GC.ACOES_AUDITORIA[x.acao];
+        const atual = x.id === e.id;
+        const txt = `<span class="mono">${hora(x.t)}</span><span><b>${esc(ax.nome)}</b>${x.alvo ? `<small>${esc(x.alvo)}</small>` : ''}</span>`;
+        return `<li>${atual ? `<span class="au-folha-viz-i atual" aria-current="true">${txt}</span>` : `<button type="button" class="au-folha-viz-i" data-folha-ev="${esc(x.id)}">${txt}<i class="ti ti-chevron-right" aria-hidden="true"></i></button>`}</li>`;
+      }).reverse().join('')}</ol></section>` : '';
+      return `${pessoa}${atencao}<table class="v2-kv au-folha-kv"><tbody>${linhas.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>${lista}`;
+    }
+    function peFolha(e) {
+      const a = GC.ACOES_AUDITORIA[e.acao];
+      const abre = e.ref && estado.abrivel && estado.abrivel(e.ref) && opcoes.aoAbrir;
+      const filtrar = e.acao !== f.acao ? `<button type="button" class="btn-sec" data-folha-acao="${esc(e.acao)}">Ver só “${esc(a.nome)}”</button>` : '';
+      const abrir = abre ? `<button type="button" class="btn-primario btn-seta" data-folha-abrir>${ROTULO_REF[e.ref.tipo]}<span class="seta"><i class="ti ti-arrow-up-right" aria-hidden="true"></i></span></button>` : '';
+      return filtrar + abrir;
+    }
+    function abrirFolha(e) {
+      if (!GC.pecasV2 || !GC.pecasV2.folha) return;
+      const a = GC.ACOES_AUDITORIA[e.acao];
+      const grupo = (GC.GRUPOS_AUDITORIA.find((g) => g.id === a.grupo) || {}).nome || '';
+      const topo = `<div class="au-folha-topo" data-grupo="${esc(a.grupo)}"><span class="au-ic" aria-hidden="true"><i class="ti ti-${a.icone}"></i></span><span class="mono">${esc(grupo)}</span>${a.atencao ? '<span class="au-folha-selo">Pede atenção</span>' : ''}</div>`;
+      const f2 = GC.pecasV2.folha({
+        rotulo: `Evento da auditoria: ${a.nome}`, topo, titulo: esc(a.nome),
+        sub: `${esc(quando(e.t))} · ${esc(quantoTempo(e.t))}`, corpo: corpoFolha(e), pe: peFolha(e),
+        aoFechar: () => { if (folha && folha.f === f2) { folha = null; marcarLinhas(); } },
+      });
+      f2.el.classList.add('au-folha');
+      folha = { id: e.id, f: f2 };
+      marcarLinhas();
+      f2.el.onclick = (ev) => {
+        const b = ev.target.closest('button');
+        if (!b) return;
+        if (b.dataset.folhaPessoa) { fecharFolha(); mudar({ usuarioId: b.dataset.folhaPessoa }); return; }
+        if (b.dataset.folhaAcao) { fecharFolha(); mudar({ acao: b.dataset.folhaAcao, grupo: '' }); return; }
+        if (b.hasAttribute('data-folha-abrir')) { const ref = e.ref; fecharFolha(); opcoes.aoAbrir(ref); return; }
+        if (b.dataset.folhaEv) { const x = estado.eventos.find((y) => y.id === b.dataset.folhaEv); if (x) abrirFolha(x); }
+      };
+    }
     const redesenhar = () => { if (GC.redesenharMantendo) GC.redesenharMantendo(el, ['.rel-tabela-wrap'], desenhar); else desenhar(); };
 
     function desde() { return f.periodo === 'tudo' ? null : inicioDoDia(estado.agora) - (Number(f.periodo) - 1) * DIA; }
@@ -219,11 +308,13 @@
       const linhas = [e.detalhe ? `<small>${esc(e.detalhe)}</small>` : '', sec ? `<small class="au-alvo-sec"><i class="ti ti-building" aria-hidden="true"></i> ${esc(nomeArea(sec))}</small>` : ''].join('');
       return `<td class="au-alvo${alvo || linhas ? '' : ' au-sem'}">${alvo}${linhas}</td>`;
     }
-    const celulaHora = (e, texto = hora(e.t)) => `<td class="au-hora"><time datetime="${new Date(e.t).toISOString()}" title="${esc(GC.dataHoraAuditoria(e.t))}">${texto}</time></td>`;
+    // A hora abre a folha do evento (o clique no resto da linha também, menos nos links dela).
+    const celulaHora = (e, i, texto = hora(e.t)) => `<td class="au-hora"><button type="button" class="au-ver" data-ver="${i}" aria-label="Ver o detalhe: ${esc(GC.ACOES_AUDITORIA[e.acao].nome)}, ${esc(GC.dataHoraAuditoria(e.t))}"><time datetime="${new Date(e.t).toISOString()}">${texto}</time></button></td>`;
+    const marcaSel = (e) => (folha && folha.id === e.id ? ' au-sel' : '');
 
     function linhaEvento(e, i) {
       const a = GC.ACOES_AUDITORIA[e.acao];
-      return `<tr class="${a.atencao ? 'au-atencao' : ''}">${celulaHora(e)}${celulaPessoa(e)}${celulaAcao(e)}${celulaAlvo(e, i)}</tr>`;
+      return `<tr class="${a.atencao ? 'au-atencao' : ''}${marcaSel(e)}" data-ev="${i}">${celulaHora(e, i)}${celulaPessoa(e)}${celulaAcao(e)}${celulaAlvo(e, i)}</tr>`;
     }
     // Grupo de entradas (ou saídas) da mesma pessoa no dia: uma linha com o intervalo e "N vezes", que abre a lista.
     function linhasGrupo(g) {
@@ -231,9 +322,9 @@
       const maisVelho = g.vezes[g.vezes.length - 1].e;
       const intervalo = `${hora(maisVelho.t)}<span class="au-ate">–${hora(g.e.t)}</span>`;
       const botao = `<button type="button" class="au-vezes" data-grupo-abrir="${esc(g.chave)}" aria-expanded="${aberto}" title="${aberto ? 'Recolher' : 'Ver cada uma'}">${g.vezes.length} vezes <i class="ti ti-chevron-${aberto ? 'up' : 'down'}" aria-hidden="true"></i></button>`;
-      const cab = `<tr class="au-grupo${aberto ? ' aberto' : ''}">${celulaHora(g.e, intervalo)}${celulaPessoa(g.e)}${celulaAcao(g.e, botao)}${celulaAlvo(g.e, g.i)}</tr>`;
+      const cab = `<tr class="au-grupo${aberto ? ' aberto' : ''}${marcaSel(g.e)}" data-ev="${g.i}">${celulaHora(g.e, g.i, intervalo)}${celulaPessoa(g.e)}${celulaAcao(g.e, botao)}${celulaAlvo(g.e, g.i)}</tr>`;
       if (!aberto) return [cab];
-      return [cab, ...g.vezes.map(({ e, i }) => `<tr class="au-sublinha">${celulaHora(e)}<td class="au-quem au-sem"></td><td class="au-acao au-sem"></td>${celulaAlvo(e, i)}</tr>`)];
+      return [cab, ...g.vezes.map(({ e, i }) => `<tr class="au-sublinha${marcaSel(e)}" data-ev="${i}">${celulaHora(e, i)}<td class="au-quem au-sem"></td><td class="au-acao au-sem"></td>${celulaAlvo(e, i)}</tr>`)];
     }
 
     function desenhar() {
@@ -257,11 +348,11 @@
         if (!tend.anterior) return `<span class="au-delta-ref">sem comparação · gráfico dos últimos ${tend.serie.length} dias</span>`;
         const a = r[chave], b = tend.anterior[chave], d = a - b;
         const ref = `<span class="au-delta-ref">vs ${ROT_ANTES[f.periodo]} (${n(b)})</span>`;
-        if (!d) return `<span class="au-delta igual"><i class="ti ti-equal" aria-hidden="true"></i> igual</span>${ref}`;
+        if (!d) return `<span class="tend neutro au-delta igual"><i class="ti ti-equal" aria-hidden="true"></i> igual</span>${ref}`;
         const txt = b >= 10 ? `${Math.round(Math.abs(d) / b * 100)}%` : n(Math.abs(d));
         const cls = subirEhRuim ? (d > 0 ? 'ruim' : 'bom') : 'neutro';
         const seta = d > 0 ? 'arrow-up-right' : 'arrow-down-right';
-        return `<span class="au-delta ${cls}"><i class="ti ti-${seta}" aria-hidden="true"></i> <span class="so-leitor">${d > 0 ? 'subiu' : 'caiu'} </span>${d > 0 ? '+' : '−'}${txt}</span>${ref}`;
+        return `<span class="tend ${cls} au-delta"><i class="ti ti-${seta}" aria-hidden="true"></i> <span class="so-leitor">${d > 0 ? 'subiu' : 'caiu'} </span>${d > 0 ? '+' : '−'}${txt}</span>${ref}`;
       }
       const ROT_BARRA = (p) => (tend.passo === 'hora' ? `${new Date(p.t).getHours()}h`
         : new Date(p.t).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'numeric' }));
@@ -275,18 +366,20 @@
         }).join('');
         return `<span class="au-spark" aria-hidden="true">${barras}</span>`;
       }
+      // O número conta do valor de antes (data-contar-chave): trocar o filtro não volta ao zero.
       const corpo = (chave, rot, icone, unidade, subirEhRuim) => `
         <span class="au-num-topo"><small>${rot}</small><span class="au-num-ic" aria-hidden="true"><i class="ti ti-${icone}"></i></span></span>
-        <span class="au-num-valor"><b>${n(r[chave])}</b>${variacao(chave, subirEhRuim)}</span>
+        <span class="au-num-valor"><b data-contar="${r[chave]}" data-contar-chave="au-${chave}">${n(r[chave])}</b>${variacao(chave, subirEhRuim)}</span>
         ${grafico(chave, unidade)}`;
-      const numero = (chave, rot, icone, unidade) => `<div class="rel-numero au-num" data-num="${chave}">${corpo(chave, rot, icone, unidade, false)}</div>`;
-      const atalho = (kpi, chave, rot, icone, unidade, ligado, dica, subirEhRuim, cls = '') => `<button type="button" class="rel-numero au-num au-kpi ${cls}" data-num="${chave}" data-kpi="${kpi}" aria-pressed="${ligado}" title="${dica}">
+      // Placa pastel por número (a cor é só fundo de número); "Acessos recusados" fica pêssego quando há algum.
+      const numero = (chave, rot, icone, unidade, cor) => `<div class="rel-numero placa ${cor} au-num" data-num="${chave}">${corpo(chave, rot, icone, unidade, false)}</div>`;
+      const atalho = (kpi, chave, rot, icone, unidade, ligado, dica, subirEhRuim, cor) => `<button type="button" class="rel-numero placa ${cor} au-num au-kpi" data-num="${chave}" data-kpi="${kpi}" aria-pressed="${ligado}" title="${dica}">
         ${corpo(chave, rot, icone, unidade, subirEhRuim)}<span class="au-kpi-acao">${ligado ? '<i class="ti ti-x" aria-hidden="true"></i> Tirar o filtro' : '<i class="ti ti-filter" aria-hidden="true"></i> Ver só esses'}</span></button>`;
       el.querySelector('.au-kpis').innerHTML = [
-        numero('eventos', 'Eventos', 'activity', 'eventos'),
-        numero('pessoas', 'Pessoas', 'users', 'pessoas'),
-        atalho('ocorrencias', 'ocorrencias', 'Em ocorrências e crise', 'urgent', 'ações', f.grupo === OCORRENCIAS_E_CRISE, 'Ver só as ações em ocorrências e gabinetes de crise', false),
-        atalho('atencao', 'recusas', 'Acessos recusados', 'lock-x', 'recusados', f.atencao, 'Ver só o que pede atenção: acessos recusados, bloqueios e telas fora do perfil', true, r.recusas ? 'au-num-alerta' : ''),
+        numero('eventos', 'Eventos', 'activity', 'eventos', 'nevoa'),
+        numero('pessoas', 'Pessoas', 'users', 'pessoas', 'ceu'),
+        atalho('ocorrencias', 'ocorrencias', 'Em ocorrências e crise', 'urgent', 'ações', f.grupo === OCORRENCIAS_E_CRISE, 'Ver só as ações em ocorrências e gabinetes de crise', false, 'lavanda'),
+        atalho('atencao', 'recusas', 'Acessos recusados', 'lock-x', 'recusados', f.atencao, 'Ver só o que pede atenção: acessos recusados, bloqueios e telas fora do perfil', true, r.recusas ? 'pessego' : 'nevoa'),
       ].join('');
 
       const caixa = el.querySelector('.au-lista');

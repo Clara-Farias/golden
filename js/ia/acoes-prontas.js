@@ -31,8 +31,17 @@
     { id: 'pior-bairro', icone: 'map-pin-exclamation', nome: 'Bairro mais crítico', descricao: 'Os bairros pela gravidade do que está aberto.', formato: 'Análise + gráfico', pergunta: 'Qual bairro está pior hoje?' },
     { id: 'porque', icone: 'trending-down', nome: 'Por que piorou', descricao: 'O indicador que mais piorou, os bairros que puxaram e o prazo da secretaria.', formato: 'Análise', pergunta: 'Por que piorou?' },
     { id: 'sazonal', icone: 'calendar-month', nome: 'O que preparar para os próximos meses', descricao: 'A temporada em curso, o que preparar agora para a próxima e os compromissos de preparo atrasados.', formato: 'Análise + gráfico', pergunta: 'O que preparar para os próximos meses?' },
+    { id: 'antecipar', icone: 'radar', nome: 'O que dá para antecipar', descricao: 'O que vira problema nas próximas horas e dias (chuva nas encostas, remédio que acaba, evento com frente atrasada), com a demanda de prevenção pronta.', formato: 'Análise', pergunta: 'O que dá para antecipar?' },
     { id: 'entregas', icone: 'package', nome: 'O que vamos entregar', descricao: 'As entregas dos próximos 30 dias, as paradas, atrasadas ou em risco e o que já foi concluído no ano.', formato: 'Análise + gráfico', pergunta: 'O que vamos entregar nos próximos 30 dias?' },
     { id: 'entregas-risco', icone: 'alert-triangle', nome: 'Entregas em risco', descricao: 'As entregas paradas, atrasadas ou com o ritmo abaixo do esperado, da mais grave para a menos grave.', formato: 'Análise + mapa', pergunta: 'Quais entregas estão em risco ou atrasadas?' },
+    { id: 'contratos-vencem', icone: 'file-certificate', nome: 'Contratos que vencem em 90 dias', descricao: 'O que vence, o que ainda não tem decisão de prorrogar ou licitar e as obras que passam da vigência.', formato: 'Análise + gráfico', pergunta: 'Quais contratos vencem nos próximos 90 dias?' },
+    { id: 'contratos-sla', icone: 'gauge', nome: 'Contratos fora do SLA', descricao: 'Quem ficou abaixo da meta no último mês, há quantos meses, e as multas e glosas do ano.', formato: 'Análise + gráfico', pergunta: 'Quais contratos estão fora do SLA?' },
+    { id: 'orcamento-execucao', icone: 'coin', nome: 'Como está a execução do orçamento', descricao: 'Empenhado, liquidado e pago contra o esperado, a projeção até dezembro e quem está com o pagamento atrasado.', formato: 'Análise + gráfico', pergunta: 'Como está a execução do orçamento?' },
+    { id: 'contratos-licitacao', icone: 'gavel', nome: 'Contratos sem licitação a tempo', descricao: 'O que vence em 90 dias sem licitação que termine antes, e as licitações que atrasam o contrato ou o recurso.', formato: 'Análise + gráfico', pergunta: 'Quais contratos estão sem licitação a tempo?' },
+    { id: 'orcamento-recursos', icone: 'building-bank', nome: 'Recursos que podem voltar', descricao: 'Transferências, emendas e convênios com prazo perto e pouco executado, com o ofício pedindo a prorrogação.', formato: 'Análise + gráfico', pergunta: 'Tem recurso de fora que pode ser devolvido?' },
+    { id: 'dea-risco', icone: 'receipt', nome: 'O que pode virar dívida este ano', descricao: 'Contratos sem cobertura e ordens sem empenho que viram despesa de exercícios anteriores se ninguém agir até 31/12.', formato: 'Análise + gráfico', pergunta: 'O que pode virar dívida de exercícios anteriores este ano?' },
+    { id: 'dea-ano', icone: 'receipt', nome: 'Quanto pagamos de anos anteriores', descricao: 'A dívida de anos que fecharam paga com o orçamento de agora, por secretaria e motivo, e o que pede apuração.', formato: 'Análise', pergunta: 'Quanto o orçamento deste ano paga de exercícios anteriores?' },
+    { id: 'orcamento-pisos', icone: 'scale', nome: 'Vamos cumprir os pisos?', descricao: 'Educação e Saúde contra o mínimo da lei e a despesa com pessoal na LRF, com a projeção do ano.', formato: 'Análise + gráfico', pergunta: 'Vamos cumprir os pisos da Saúde e da Educação?' },
     { id: 'cruzar', icone: 'chart-dots', nome: 'Cruzar dois indicadores', descricao: 'Bairro a bairro: onde as duas coisas estão ruins ao mesmo tempo, com o mapa e a planilha.', formato: 'Análise + mapa', pergunta: 'Cruze B.O.s com quedas de energia', perguntaSetor: 'Cruze satisfação com ocorrências abertas' },
     { id: 'fazer-hoje', icone: 'inbox', nome: 'O que vai estourar', nomeSetor: 'O que fazer hoje', descricao: 'O que vai estourar o prazo nas próximas 2 h sem equipe; para a pasta, a caixa de entrada em ordem de urgência.', formato: 'Análise', pergunta: 'O que vai estourar nas próximas 2 horas?', perguntaSetor: 'O que eu preciso fazer hoje?' },
     { id: 'metas-reuniao', icone: 'target-arrow', nome: 'Metas e reunião de resultados', nomeSetor: 'Preparar a reunião de resultados', descricao: 'As metas que esperam pacto, os planos de ação atrasados e a pauta da reunião com a pasta.', formato: 'Análise', pergunta: 'Como estão as metas pactuadas?', perguntaSetor: 'Prepare a reunião de resultados' },
@@ -44,7 +53,6 @@
     { id: 'oficio', icone: 'file-text', nome: 'Ofício de cobrança', descricao: 'Para a secretaria, com as ocorrências fora do prazo e o pedido de um plano em 48 h.', formato: 'Texto editável + PDF', pergunta: 'Escreva um ofício de cobrança', soGeral: true },
     { id: 'comunicado', icone: 'speakerphone', nome: 'Comunicado à população', descricao: 'Sobre a ocorrência mais grave, com a orientação e a versão SMS.', formato: 'Texto + SMS + PDF', pergunta: 'Escreva um comunicado à população' },
     { id: 'nota', icone: 'news', nome: 'Nota à imprensa', descricao: 'Casos do mês, variação, prazo e o atendimento do momento.', formato: 'Texto editável + PDF', pergunta: 'Escreva uma nota à imprensa' },
-    { id: 'post', icone: 'brand-instagram', nome: 'Legenda para redes sociais', descricao: 'Entregas, números do mês e a próxima entrega; versão longa e curta. Junte com um card.', formato: 'Legenda + versão curta', pergunta: 'Escreva a legenda do post para as redes sociais' },
     { id: 'resposta', icone: 'message-reply', nome: 'Resposta ao cidadão', descricao: 'A situação do caso em aberto no bairro, sem prometer prazo vencido.', formato: 'Texto editável + PDF', pergunta: 'Escreva uma resposta ao cidadão' },
   ];
 
@@ -68,10 +76,21 @@
 
   // Em lote: a Maia lista o que vai fazer e só age no botão de confirmar.
   const AGIR = [
-    { id: 'cobrar-atrasadas', icone: 'bell-ringing', nome: 'Cobrar as atrasadas', descricao: 'Lista as ocorrências com prazo estourado e cobra todas depois da sua confirmação.', formato: 'Pede confirmação', pergunta: 'Cobrar todas as atrasadas', soGeral: true },
+    { id: 'cobrar-atrasadas', icone: 'bell-ringing', nome: 'Cobrar as atrasadas', descricao: 'Lista as ocorrências fora do prazo e cobra todas depois da sua confirmação.', formato: 'Pede confirmação', pergunta: 'Cobrar todas as atrasadas', soGeral: true },
     { id: 'priorizar-criticas', icone: 'bolt', nome: 'Priorizar as críticas', descricao: 'Lista as críticas em aberto e prioriza todas depois da sua confirmação.', formato: 'Pede confirmação', pergunta: 'Priorize todas as críticas' },
   ];
 
+  // Comunicação (js/ia/tema-comunicacao.js): só para quem escreve publicações (comunicacao.escrever).
+  const COMUNICAR = [
+    { id: 'com-pautas', icone: 'bulb', nome: 'Pautas da semana', descricao: 'O que vale virar publicação agora, a partir das entregas, das temporadas e dos números que melhoraram.', formato: 'Análise', pergunta: 'Quais pautas você sugere para publicar nas redes?' },
+    { id: 'com-inauguracao', icone: 'building-community', nome: 'Publicação da próxima inauguração', descricao: 'O texto e o card da entrega mais forte da semana, abertos na tela Comunicação para revisar.', formato: 'Texto + card', pergunta: 'Escreva a publicação da próxima inauguração' },
+    { id: 'com-aprovacao', icone: 'checklist', nome: 'O que espera aprovação', descricao: 'As publicações em revisão, quem escreveu e o que a conferência encontrou.', formato: 'Análise', pergunta: 'Quais publicações estão esperando aprovação?' },
+    { id: 'com-mencoes', icone: 'messages', nome: 'Menções da semana', descricao: 'O que estão falando da Prefeitura nas redes: sentimento, temas que sobem e o que pede resposta.', formato: 'Análise + gráfico', pergunta: 'O que estão falando da Prefeitura nas redes?' },
+    { id: 'com-responder', icone: 'message-reply', nome: 'Comentários para responder', descricao: 'Os comentários que pedem resposta, os negativos primeiro. A resposta só sai quando alguém clica.', formato: 'Análise', pergunta: 'Quais comentários nas redes pedem resposta?' },
+    { id: 'com-plano', icone: 'calendar-event', nome: 'Plano editorial do mês', descricao: 'As publicações do mês, as datas que pedem comunicação, as pautas e o melhor horário por rede.', formato: 'PDF ou Word', pergunta: 'Gere o plano editorial do mês' },
+  ];
+
+  const PERMISSAO_GRUPO = { escrever: 'maia.rascunho', gerar: 'maia.rascunho', divulgar: 'maia.rascunho', comunicacao: 'maia.rascunho', agir: 'maia.sugerir_acao' };
   // Atalhos acima do campo, sem tela aberta: os pedidos mais comuns.
   const ATALHOS = ['primeiro', 'resumo-semana', 'oficio', 'comunicado', 'pior-bairro'];
 
@@ -91,11 +110,18 @@
       { id: 'gerar', titulo: 'Gerar arquivo', acoes: GERAR.filter(vale).map(doPerfil) },
       { id: 'divulgar', titulo: 'Para as redes e para ouvir', acoes: DIVULGAR.filter(vale) },
       { id: 'agir', titulo: 'Agir em lote', acoes: AGIR.filter(vale) },
+      { id: 'comunicacao', titulo: 'Comunicação', acoes: perfil && GC.pode && GC.pode('comunicacao.escrever', null, { perfil }) ? COMUNICAR : [] },
       { id: 'perguntas', titulo: 'Perguntas de exemplo', acoes: sugestoes.slice(0, 4).map((s, i) => ({ id: `pergunta-${i}`, icone: 'message-question', nome: s, pergunta: s })) },
-    ].filter((g) => g.acoes.length);
+    ].filter((g) => g.acoes.length)
+      // Perfil que só abre algumas telas (a assessoria de comunicação): só o que é dele e o que vai para as redes.
+      .filter((g) => !(GC.telasDoPerfil && perfil && GC.telasDoPerfil(perfil)) || ['tela', 'comunicacao', 'divulgar', 'perguntas'].includes(g.id))
+      // O que a Maia pode fazer pelo perfil (permissões maia.*, tela #/governanca): textos e arquivos pedem
+      // maia.rascunho; ações em lote, maia.sugerir_acao.
+      .filter((g) => !perfil || !GC.pode || !PERMISSAO_GRUPO[g.id] || GC.pode(PERMISSAO_GRUPO[g.id], null, { perfil }));
     const todas = grupos.flatMap((g) => g.acoes);
     const comuns = ATALHOS.map((id) => todas.find((a) => a.id === id)).filter(Boolean);
-    const atalhos = [...daTela, ...comuns].slice(0, 4);
+    const daComunicacao = comuns.length ? [] : ((grupos.find((g) => g.id === 'comunicacao') || {}).acoes || []);
+    const atalhos = [...daTela, ...comuns, ...daComunicacao].slice(0, 4);
     return { grupos, atalhos };
   };
 })(window.GC = window.GC || {});

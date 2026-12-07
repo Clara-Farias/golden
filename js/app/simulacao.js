@@ -18,7 +18,7 @@
   const PRESENCA_VALE_MS = 45000;
   const SEGUNDOS_POR_MIN = 1000;
   const EVIDENCIA_SIMULADA = 'Equipe concluiu o atendimento no local. Área liberada e registro fotográfico no sistema da secretaria.';
-  const SEV_AVISO = { critica: 'Crítica', alta: 'Alta', media: 'Média' };
+  const SEV_AVISO = GC.NOME_URGENCIA;
 
   GC.criarAppSimulacao = function (app) {
     const { $, store, areasPerfil, daPasta, doPerfil } = app;
@@ -53,7 +53,7 @@
 
     // Aviso quando algo novo chega: os números mudam com a tela parada e o prefeito precisa saber por quê.
     // Alerta novo vira um cartão (css/aviso-novo.css): ícone da secretaria na cor da gravidade, que chega
-    // como o pino (movimento.md, item 2) e recebe o alvo (item 3); o que, onde e quantas pessoas
+    // como o pino (identidade-visual/proposta-v2.md, movimento) e recebe o alvo (item 3); o que, onde e quantas pessoas
     // (tom-de-voz.md); "Ver no mapa" e "Ver detalhes". A barra embaixo é o tempo que falta: parar o mouse
     // em cima (ou o foco do teclado) segura o aviso. Chegando outro com o cartão aberto, ele troca e conta
     // quantos chegaram; o "+N" leva à Central de alertas.
@@ -106,7 +106,7 @@
       chegaramJuntos = aviso.hidden || aviso.classList.contains('saindo') ? 1 : chegaramJuntos + 1;
       const afetados = o.afetados ? ` · cerca de ${Number(o.afetados).toLocaleString('pt-BR')} ${o.afetados === 1 ? 'pessoa afetada' : 'pessoas afetadas'}` : '';
       const mais = chegaramJuntos > 1
-        ? `<button type="button" class="aviso-mais" data-aviso="central" title="Abrir a Central de alertas">+${chegaramJuntos - 1} ${chegaramJuntos === 2 ? 'outro' : 'outros'} agora</button>` : '';
+        ? `<button type="button" class="aviso-mais" data-aviso="central" title="Abrir a Central de alertas">+${chegaramJuntos - 1} ${chegaramJuntos === 2 ? 'outro' : 'outros'}</button>` : '';
       const cont = $('alertas-contador');
       const acender = () => { if (cont) { cont.classList.remove('num-mudou'); void cont.offsetWidth; cont.classList.add('num-mudou'); } };
       if (naLinhaTempo()) {
@@ -119,7 +119,7 @@
       mostrarAviso(`
         <span class="aviso-icone" aria-hidden="true"><span class="aviso-icone-alvo"></span><span class="aviso-icone-tile">${a ? a.emoji : '⚠'}</span></span>
         <span class="aviso-corpo">
-          <span class="aviso-topo"><span class="aviso-rotulo">Novo alerta</span><span class="aviso-sev">${SEV_AVISO[o.severidade]}</span><span class="aviso-agora">agora</span>${mais}</span>
+          <span class="aviso-topo"><span class="aviso-rotulo">Novo alerta</span><span class="aviso-sev">${SEV_AVISO[o.severidade]}</span>${mais}</span>
           <b class="aviso-titulo">${esc(o.titulo)}</b>
           <span class="aviso-meta">${esc(b ? b.nome : '')}${afetados} · encaminhado à ${esc(a ? a.nome : 'secretaria')}</span>
           <span class="aviso-acoes">
@@ -127,7 +127,7 @@
             <button type="button" class="aviso-btn" data-aviso="mapa">Ver no mapa</button>
           </span>
         </span>`, { id: o.id, alerta: true, sev: o.severidade });
-      // Número mudou (movimento.md, item 7): o contador do botão Alertas acende uma vez.
+      // Número mudou (identidade-visual/proposta-v2.md, movimento): o contador do botão Alertas acende uma vez.
       acender();
     }
 
@@ -139,7 +139,7 @@
     const temGente = (area) => {
       try { return Date.now() - Number(window.localStorage.getItem(chavePresenca(area)) || 0) < PRESENCA_VALE_MS; } catch (e) { return false; }
     };
-    if (perfilAtual.id === 'setor' && perfilAtual.area) {
+    if (GC.visaoDe(perfilAtual) === 'pasta' && perfilAtual.area) {
       const marcar = () => { try { window.localStorage.setItem(chavePresenca(perfilAtual.area), String(Date.now())); } catch (e) { /* sem armazenamento */ } };
       marcar();
       setInterval(marcar, PRESENCA_MS);
@@ -173,7 +173,7 @@
     }
     // 6 em 10 dão previsão; 2 justificam (e mandam previsão depois); 1 pede recurso; 1 pede novo prazo.
     function secretariaSimulada(id) {
-      if (!SIMULAR || perfilAtual.id !== 'prefeito') return;
+      if (!SIMULAR || GC.visaoDe(perfilAtual) !== 'cidade') return;
       const [min, max] = RESPOSTA_SIMULADA_MS;
       depois(min + Math.random() * (max - min), () => {
         const c = ainda(id, ['aberta']);
@@ -194,7 +194,7 @@
     }
     // O prefeito decidiu o novo prazo pedido pela secretaria simulada: aprovado, ela cumpre; recusado, manda previsão.
     if (cb) cb.assinar((e) => {
-      if (e.tipo !== 'decisao' || perfilAtual.id !== 'prefeito' || !e.cobranca || temGente(e.cobranca.area)) return;
+      if (e.tipo !== 'decisao' || GC.visaoDe(perfilAtual) !== 'cidade' || !e.cobranca || temGente(e.cobranca.area)) return;
       const c = e.cobranca;
       const r = c.respostas[c.respostas.length - 1];
       if (!c.respostas.some((x) => x.tipo === 'novo_prazo' && x.simulada)) return;
@@ -213,7 +213,7 @@
       const titulo = c.retrato.titulo;
       const sec = secretariaNome(c.area);
       const oid = store.buscar(c.ocorrenciaId) ? c.ocorrenciaId : null;
-      if (perfilAtual.id === 'prefeito') {
+      if (GC.visaoDe(perfilAtual) === 'cidade') {
         if (!r || !LADO_SECRETARIA.includes(r.tipo)) return;
         const extra = r.texto ? ` ${r.texto}` : '';
         if (r.tipo === 'previsao') chat.secretaria(c.area, `${sec}: equipe chega em ${GC.tempoTexto(r.minutos)} em "${titulo}".${extra}`);
@@ -227,7 +227,7 @@
         } else if (r.tipo === 'evidencia' && !r.semEvidencia) chat.secretaria(c.area, `${sec}: "${titulo}" resolvida.${extra}`);
         return;
       }
-      if (perfilAtual.id !== 'setor' || c.area !== perfilAtual.area) return;
+      if (GC.visaoDe(perfilAtual) !== 'pasta' || c.area !== perfilAtual.area) return;
       if (nova) avisar(`📣 <b>O prefeito cobrou</b> ${GC.escaparHtml(titulo)} · responda em até ${GC.tempoTexto(Math.max(1, Math.round((c.prazoRespostaEm - GC.agora()) / 60000)))} <u>ver</u>`, oid);
       else if (r && r.tipo === 'recobranca') avisar(`📣 <b>O prefeito cobrou de novo</b> ${GC.escaparHtml(titulo)} <u>ver</u>`, oid);
       else if (r && r.tipo === 'decisao_recurso') avisar(`📣 O prefeito <b>${r.aprovado ? 'aprovou' : 'negou'} o recurso</b>: ${GC.escaparHtml(titulo)} <u>ver</u>`, oid);
@@ -237,7 +237,7 @@
     // janela de 2 h sem equipe. As que já estavam na janela ao abrir não viram aviso (estão na caixa de entrada).
     const antecipadas = new Set();
     function checarAntecipadas(avisarAgora = true) {
-      if (perfilAtual.id !== 'setor' || !GC.vaoEstourar) return;
+      if (GC.visaoDe(perfilAtual) !== 'pasta' || !GC.vaoEstourar) return;
       GC.vaoEstourar(store.ocorrencias([perfilAtual.area]), GC.agora()).forEach((o) => {
         if (antecipadas.has(o.id)) return;
         antecipadas.add(o.id);
@@ -282,14 +282,14 @@
       const titulo = GC.escaparHtml(a.retrato.titulo);
       const de = GC.escaparHtml(secretariaNome(a.de));
       const para = GC.escaparHtml(secretariaNome(a.para));
-      if (perfilAtual.id === 'prefeito') {
+      if (GC.visaoDe(perfilAtual) === 'cidade') {
         if (r && r.tipo === 'escalado') {
           chat.secretaria(a.de, `${secretariaNome(a.de)} levou a você o pedido de ajuda à ${secretariaNome(a.para)} sobre "${a.retrato.titulo}": ${GC.resumoAjuda(a).replace(/^🤝 /, '')}. Determine ou arquive em Alertas → Cobranças.`);
           avisar(`🤝 <b>${de}</b> levou a você um pedido à ${para}: ${titulo} <u>ver</u>`, oid);
         }
         return;
       }
-      if (perfilAtual.id !== 'setor') return;
+      if (GC.visaoDe(perfilAtual) !== 'pasta') return;
       if (r && r.tipo === 'determinado' && a.para === perfilAtual.area) avisar(`🤝 <b>O prefeito determinou</b>: ajude a ${de} em até 2 h · ${titulo} <u>ver</u>`, oid);
       if (novo && a.para === perfilAtual.area) avisar(`🤝 <b>${de} pede ajuda</b>: ${GC.escaparHtml(GC.PEDIDOS_AJUDA[a.tipo].toLowerCase())} · ${titulo} <u>ver</u>`, oid);
       if (r && a.de === perfilAtual.area && AVISO_AJUDA[r.tipo]) {
@@ -299,7 +299,7 @@
     }
     if (aj) {
       aj.assinar((e) => {
-        if (e.tipo === 'novo' && e.ajuda && perfilAtual.id === 'setor' && e.ajuda.de === perfilAtual.area && !temGente(e.ajuda.para)) pastaSimulada(e.ajuda.id);
+        if (e.tipo === 'novo' && e.ajuda && GC.visaoDe(perfilAtual) === 'pasta' && e.ajuda.de === perfilAtual.area && !temGente(e.ajuda.para)) pastaSimulada(e.ajuda.id);
         aj.todas().forEach((a) => {
           const antes = vistoAj.get(a.id);
           const agoraMarca = marcaAj(a);
@@ -321,7 +321,7 @@
       em_campo: 'A equipe já está no local. O atraso foi na chegada do material; o serviço termina ainda hoje.',
     };
     function explicacaoSimulada(id) {
-      if (!SIMULAR || perfilAtual.id !== 'prefeito') return;
+      if (!SIMULAR || GC.visaoDe(perfilAtual) !== 'cidade') return;
       const [min, max] = RESPOSTA_SIMULADA_MS;
       depois(min + Math.random() * (max - min), () => {
         const r = ap.buscar(id);
@@ -338,14 +338,20 @@
       const titulo = GC.escaparHtml(r.retrato.titulo);
       const eu = GC.usuarioAtual ? GC.usuarioAtual() : null;
       if (novo && r.tipo === 'delegacao' && eu && r.para === eu.id) { avisar(`👤 <b>${GC.escaparHtml(r.de.quem)} delegou a você</b> ${titulo} <u>ver</u>`, oid); return; }
-      if (perfilAtual.id === 'prefeito') {
+      if (GC.visaoDe(perfilAtual) === 'cidade') {
         if (p && p.tipo === 'resposta') {
           chat.secretaria(r.area, `${secretariaNome(r.area)} explica "${r.retrato.titulo}": ${p.texto}`);
           avisar(`❓ <b>${GC.escaparHtml(secretariaNome(r.area))} explicou</b> ${titulo} <u>ler</u>`, oid);
         } else if (p && p.tipo === 'retorno') avisar(`👤 <b>${GC.escaparHtml(p.quem)} deu o retorno</b> ${titulo} <u>ver</u>`, oid);
+        // Respostas da secretaria (aba Cobranças, "Respostas das secretarias").
+        else if (novo && r.tipo === 'contestacao') avisar(`🚫 <b>${GC.escaparHtml(secretariaNome(r.area))} contesta o falso alarme</b> ${titulo} <u>decidir</u>`, oid);
+        else if (p && p.tipo === 'retomada_pedida') avisar(`🕰 <b>${GC.escaparHtml(secretariaNome(r.area))} pede para retomar</b> ${titulo} <u>decidir</u>`, oid);
+        else if (p && p.tipo === 'outro_horario') avisar(`📅 <b>${GC.escaparHtml(secretariaNome(r.area))} pede outro horário</b> ${titulo} <u>remarcar</u>`, oid);
+        else if (p && p.tipo === 'confirmada') avisar(`📅 <b>${GC.escaparHtml(secretariaNome(r.area))} confirmou a agenda</b> ${titulo} <u>ver</u>`, oid);
+        else if (p && p.tipo === 'pauta') avisar(`📅 <b>${GC.escaparHtml(secretariaNome(r.area))} mandou a pauta</b> ${titulo} <u>ler</u>`, oid);
         return;
       }
-      if (perfilAtual.id !== 'setor' || r.area !== perfilAtual.area) return;
+      if (GC.visaoDe(perfilAtual) !== 'pasta' || r.area !== perfilAtual.area) return;
       if (novo && r.tipo === 'explicacao') avisar(`❓ <b>O prefeito pede explicação</b> ${titulo} · responda em até ${GC.tempoTexto(Math.max(1, Math.round((r.prazoRespostaEm - GC.agora()) / 60000)))} <u>ver</u>`, oid);
       else if (p && p.tipo === 'pergunta') avisar(`❓ <b>O prefeito perguntou de novo</b> ${titulo} <u>ver</u>`, oid);
       else if (novo && r.tipo === 'adiamento') avisar(`🕰 <b>O prefeito adiou</b> ${titulo}: ${GC.escaparHtml(GC.MOTIVOS_ADIAMENTO[r.motivo].toLowerCase())} <u>ver</u>`, oid);
@@ -355,6 +361,9 @@
       } else if (novo && r.tipo === 'agenda') avisar(`📅 <b>${GC.escaparHtml(GC.FORMAS_AGENDA[r.forma])} com o prefeito</b> ${GC.escaparHtml(GC.quandoAgenda(r.quando))} · ${titulo} <u>ver</u>`, oid);
       else if (novo && r.tipo === 'orgao') avisar(`🏢 <b>O prefeito acionou ${GC.escaparHtml(r.orgaoNome)}</b> sobre ${titulo} <u>ver</u>`, oid);
       else if (novo && r.tipo === 'aviso') avisar(`📢 <b>O prefeito avisou a população</b> sobre ${titulo} <u>ver</u>`, oid);
+      else if (p && p.tipo === 'mantido') avisar(`🕰 <b>O prefeito manteve o adiamento</b> ${titulo} <u>ver</u>`, oid);
+      else if (p && p.tipo === 'remarcada') avisar(`📅 <b>O prefeito remarcou a agenda</b> para ${GC.escaparHtml(GC.quandoAgenda(r.quando))} · ${titulo} <u>ver</u>`, oid);
+      else if (p && p.tipo === 'contestacao_mantida') avisar(`🚫 <b>O prefeito manteve o falso alarme</b> ${titulo} <u>ver</u>`, oid);
     }
     // Acompanhar (estrela do detalhe): quem acompanha recebe um aviso quando a ocorrência anda, na cidade ou
     // em outra aba. O que a própria pessoa faz nesta aba já aparece no aviso "Desfazer".
@@ -401,7 +410,7 @@
           const antes = vistoPc.get(p.indicadorId) || 0;
           if (antes === pcMarca(p)) return;
           vistoPc.set(p.indicadorId, pcMarca(p));
-          if (perfilAtual.id === 'setor' && p.area !== perfilAtual.area) return;
+          if (GC.visaoDe(perfilAtual) === 'pasta' && p.area !== perfilAtual.area) return;
           p.historico.slice(antes).filter((h) => h.lado !== meuLado).forEach((h) => {
             const quem = h.lado === 'prefeito' ? 'O prefeito' : GC.escaparHtml(secretariaNome(p.area));
             const ind = GC.escaparHtml(nomeInd(p.indicadorId));
@@ -459,19 +468,30 @@
       // Gestos do gabinete (js/acoes-prefeito.js) que mudam a ocorrência: a pasta fica sabendo.
       if ((GC.TIPOS_GABINETE || []).includes(e.tipo)) {
         const o = store.buscar(e.oid);
-        if (!o || !doPerfil(o) || GC.visaoDe(perfilAtual) !== 'pasta') return;
+        if (!o || GC.visaoDe(perfilAtual) !== 'pasta') return;
+        // A pasta que perdeu a ocorrência (ela some da lista dela): diz para onde foi e por quê.
+        if (e.tipo === 'definir_pasta' && e.area && e.area !== o.area && !doPerfil(o) && (!areasPerfil || areasPerfil.includes(e.area))) {
+          avisar(`🧭 <b>O prefeito passou à ${GC.escaparHtml(secretariaNome(o.area))}</b> ${titulo}: “${GC.escaparHtml(e.motivo || '')}”. Saiu da sua pasta.`, null);
+          return;
+        }
+        if (!doPerfil(o)) return;
         if (e.tipo === 'definir_pasta') avisar(`🧭 <b>O prefeito definiu: é da ${GC.escaparHtml(secretariaNome(o.area))}</b> · ${titulo} <u>ver</u>`, oid);
         else if (e.tipo === 'reabrir') avisar(`🔓 <b>O prefeito reabriu</b> ${titulo}: ${GC.escaparHtml((GC.MOTIVOS_REABRIR || {})[e.motivo] || '')} <u>ver</u>`, oid);
         else if (e.tipo === 'falso_alarme') avisar(`🚫 <b>O prefeito marcou como falso alarme</b> ${titulo}`, null);
+        else if (e.tipo === 'priorizar') {
+          const at = GC.prazoDe(o).atendimento;
+          const resta = at.cumpridoEm ? '' : ` · equipe em campo em até ${GC.tempoCurto(Math.max(1, at.restanteMin))}`;
+          avisar(`⚡ <b>O prefeito priorizou</b> ${titulo}: o tempo que faltava caiu pela metade${resta} <u>ver</u>`, oid);
+        }
         return;
       }
       if (e.tipo === 'devolver') {
         const de = secretariaNome(e.area);
         const para = secretariaNome(e.para);
-        if (perfilAtual.id === 'prefeito') {
+        if (GC.visaoDe(perfilAtual) === 'cidade') {
           chat.secretaria(e.area, `${de} devolveu "${e.titulo}" para a ${para}: ${e.motivo}`);
           avisar(`↩ <b>${GC.escaparHtml(de)}</b> devolveu ${titulo} para a ${GC.escaparHtml(para)} <u>ver</u>`, oid);
-        } else if (perfilAtual.id === 'setor' && perfilAtual.area === e.para) {
+        } else if (GC.visaoDe(perfilAtual) === 'pasta' && perfilAtual.area === e.para) {
           avisar(`↩ <b>Chegou devolvida</b> da ${GC.escaparHtml(de)}: ${titulo} · “${GC.escaparHtml(e.motivo)}” <u>ver</u>`, oid);
         }
       }
@@ -481,7 +501,7 @@
         if (eu && eu.id === e.usuarioId) avisar(`👤 <b>Delegada a você</b>: ${titulo} <u>ver</u>`, oid);
       }
       // Com cobrança, a resposta da cobrança já avisou o prefeito.
-      if (e.tipo === 'resolver' && perfilAtual.id === 'prefeito' && !(cb && cb.daOcorrencia(e.oid))) {
+      if (e.tipo === 'resolver' && GC.visaoDe(perfilAtual) === 'cidade' && !(cb && cb.daOcorrencia(e.oid))) {
         chat.secretaria(e.area, `${secretariaNome(e.area)}: "${e.titulo}" resolvida. ${e.texto}`);
       }
     });
@@ -550,8 +570,13 @@
         if (c) secretariaSimulada(c.id);
       } else if (e.tipo === 'acao') {
         if (o.acaoPrefeito === 'gabinete') o.areasEnvolvidas.filter((a) => !areasPerfil || areasPerfil.includes(a)).forEach((a) => chat.secretaria(a, GC.textoSecretaria(o, 'gabinete', a)));
-        else if (daPasta(o)) chat.secretaria(o.area, GC.textoSecretaria(o, FALA_ACAO[o.acaoPrefeito]));
-        AVANCOS_MS.forEach((ms) => setTimeout(() => store.avancar(o.id), ms));
+        // A equipe só sai sozinha na apresentação de uma aba (?simular=1, sem a aba da pasta aberta): fora disso,
+        // quem despacha e resolve é a secretaria (operação da pasta), como na cobrança. A fala "equipe deslocada"
+        // da secretaria vem junto, só quando é verdade.
+        if (SIMULAR && GC.visaoDe(perfilAtual) === 'cidade' && !temGente(o.area)) {
+          if (o.acaoPrefeito !== 'gabinete' && daPasta(o)) chat.secretaria(o.area, GC.textoSecretaria(o, FALA_ACAO[o.acaoPrefeito]));
+          AVANCOS_MS.forEach((ms) => setTimeout(() => { const x = store.buscar(o.id); if (x && !temGente(x.area)) store.avancar(x.id); }, ms));
+        }
       }
       // Resolvida com evidência da cobrança: a secretaria já falou (anunciar), sem repetir a fala genérica.
       const cobrancaFalou = () => { const c = cb && cb.daOcorrencia(o.id); const ev = c && c.respostas[c.respostas.length - 1]; return !!(ev && ev.tipo === 'evidencia' && !ev.semEvidencia); };
@@ -589,7 +614,7 @@
           escaladas.add(chave);
           if (!doPerfil(o)) return;
           const b = GC.data.bairros.find((x) => x.id === o.bairroId);
-          const pede = e.acao === 'propor_cobranca' ? 'O botão para cobrar a secretaria já está no alerta.' : 'Ele subiu para "Precisam de você".';
+          const pede = e.acao === 'propor_cobranca' ? 'O botão para cobrar a secretaria já está no alerta.' : 'Ele subiu para "Pendentes".';
           app.chat.ia({ texto: `🔔 ${o.titulo}${b ? ` (${b.nome})` : ''} está há ${GC.tempoTexto(GC.idadeMin(o))} sem equipe em campo. A regra “${o.regraDisparo.nome}” pede escalar. ${pede}` }, { aviso: { rotulo: 'Escalonamento' } });
         });
       });
@@ -613,14 +638,36 @@
     // (aqui ou em outra aba). O que nasce passa pelo store.adicionar e dispara o aviso de alerta novo.
     const medir = () => { if (store.avaliarRegras) store.avaliarRegras(); };
     setTimeout(medir, 1500);
+    // Comunicação: a publicação agendada sai na hora marcada (foi uma pessoa que agendou). Com o painel fechado, sai
+    // ao abrir, com o horário original.
+    const publicarAgendadas = () => { if (GC.comunicacao && GC.comunicacao.publicarVencidos().length) app.render(); };
+    publicarAgendadas();
+    setInterval(publicarAgendadas, 60000);
     if (store.regrasAlerta) {
       let pendente = null;
       store.regrasAlerta.assinar(() => { clearTimeout(pendente); pendente = setTimeout(medir, 300); });
     }
+    // Avisos da Maia (js/ia/sinais.js): o sinal de até 6 h e confiança alta vira um aviso na aba Atividade, uma vez por
+    // sinal, sem som (não compete com o alerta novo). A lista é a da doca, já no recorte da pasta e sem os dispensados.
+    const sinaisAvisados = new Set();
+    function avisarSinais() {
+      if (!app.doca || !app.doca.sinais || !app.chat || modoDemo) return;
+      app.doca.sinais().filter((s) => s.horizonteH <= 6 && s.confianca === 'alta' && !sinaisAvisados.has(s.id)).forEach((s) => {
+        sinaisAvisados.add(s.id);
+        const acao = (s.acoes || []).find((a) => GC.acaoSinalPermitida(a));
+        app.chat.ia({ texto: `✨ ${GC.textoSinal(s)}`, acoes: acao ? [acao] : [] }, { aviso: { rotulo: 'A Maia vê chegando' } });
+      });
+    }
+    setTimeout(avisarSinais, 2500);
+    // Pulso e clima da cidade (js/clima-cidade.js): ao abrir e a cada passo. O clima só troca depois de 30 min na faixa.
+    const medirClima = () => { if (GC.climaCidade) GC.climaCidade.atualizar(store, GC.data); };
+    medirClima();
     setInterval(() => {
       if (store.sincronizarRegras) store.sincronizarRegras();
       medir();
+      medirClima();
       avisarEscaladas();
+      avisarSinais();
       if (modoDemo || !store.passoAutomatico()) app.render();
     }, PASSO_CIDADE_MS);
 

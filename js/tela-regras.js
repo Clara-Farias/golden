@@ -4,7 +4,7 @@
   // e chama as ações de js/app/telas.js, que gravam e auditam.
   // Spec: docs/specs/2026-11-12-vila-dourada-regras-de-alerta-design.md (fase 2).
   const esc = (t) => GC.escaparHtml(t);
-  const SEV = { critica: 'Crítica', alta: 'Alta', media: 'Média' };
+  const SEV = GC.NOME_URGENCIA;
   const OPS = [['>', 'acima de'], ['>=', 'pelo menos'], ['<', 'abaixo de'], ['<=', 'no máximo'], ['=', 'igual a']];
   const ORIGENS = [['', 'Todas as origens'], ['padrao', 'Do sistema'], ['personalizada', 'Criadas por vocês'], ['maia', 'Da Maia']];
   const MOTIVOS = {
@@ -75,12 +75,12 @@
       const { setor } = estado;
       const podeCriar = setor ? pode('criar', { area: setor }) : pode('criar', { area: '*' });
       el.innerHTML = `
-        <header class="sec-topo"><div><h2>🔔 Regras de alerta</h2>
+        <header class="sec-topo au-topo"><div><h2>Regras de alerta</h2>
           <p>${setor ? `O que faz um alerta da ${esc(nomeArea(setor))} nascer, com que gravidade e prazo.` : 'O que faz cada alerta nascer, onde vale, com que gravidade e com que prazo.'}</p></div>
           <span class="sec-acoes"><a class="btn-sec" href="#/prazos"><i class="ti ti-clock-cog" aria-hidden="true"></i> Parâmetros de prazo</a>${podeCriar ? '<a class="btn-primario rg-nova" href="#/regras/nova"><i class="ti ti-plus" aria-hidden="true"></i> Nova regra</a>' : ''}</span></header>
         ${avisoHtml()}
         <div class="rg-kpis" role="group" aria-label="Situação das regras"></div>
-        <form class="rel-cartao au-filtros rg-filtros" role="search" aria-label="Filtrar regras">
+        <form class="au-filtros rg-filtros" role="search" aria-label="Filtrar regras">
           <div class="au-linha">
             <label class="au-busca"><i class="ti ti-search" aria-hidden="true"></i><input type="search" name="texto" value="${esc(f.texto)}" placeholder="Buscar regra…" aria-label="Buscar regra"></label>
             ${setor ? '' : `<label>Secretaria<select name="area"><option value="">Todas</option>${estado.areas.map((a) => `<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join('')}</select></label>`}
@@ -122,19 +122,20 @@
       const base = filtradas(true);
       const n = (s) => base.filter((r) => naSituacao(r, s)).length;
       const disparos = base.reduce((s, r) => s + (r.origem === 'padrao' && !r.rascunho ? r.disparos30d : 0), 0);
-      const kpi = (s, rot, v, dica, cls = '') => {
+      // Placa pastel por número (css/conta.css, peças au-* da v2); pausadas e rascunhos ficam pêssego quando há algum.
+      const kpi = (s, rot, v, dica, cor = 'nevoa') => {
         const ligado = f.situacao === s;
-        return `<button type="button" class="rel-numero au-kpi rg-kpi ${cls}" data-situacao="${s}" aria-pressed="${ligado}">
+        return `<button type="button" class="rel-numero placa ${cor} au-num au-kpi rg-kpi" data-situacao="${s}" aria-pressed="${ligado}">
           <small>${rot}</small><b>${v}</b><span class="rg-kpi-dica">${ligado && s !== 'todas' ? '<i class="ti ti-x" aria-hidden="true"></i> Tirar o filtro' : dica}</span></button>`;
       };
       const pausadas = n('pausadas');
       const rascunhos = n('rascunhos');
       caixa.innerHTML = [
         kpi('todas', 'Regras', base.length, `${disparos} disparo${disparos === 1 ? '' : 's'} em 30 dias`),
-        kpi('ativas', 'Ativas', n('ativas'), 'disparando alertas'),
-        kpi('pausadas', 'Pausadas', pausadas, pausadas ? 'alertas ficam retidos' : 'nenhuma fora do ar', pausadas ? 'rg-kpi-alerta' : ''),
-        kpi('rascunhos', 'Rascunhos', rascunhos, rascunhos ? 'esperando revisão' : 'nada para revisar', rascunhos ? 'rg-kpi-alerta' : ''),
-        kpi('modificadas', 'Modificadas', n('modificadas'), 'mudaram do padrão'),
+        kpi('ativas', 'Ativas', n('ativas'), 'disparando alertas', 'ceu'),
+        kpi('pausadas', 'Pausadas', pausadas, pausadas ? 'alertas ficam retidos' : 'nenhuma fora do ar', pausadas ? 'pessego' : 'nevoa'),
+        kpi('rascunhos', 'Rascunhos', rascunhos, rascunhos ? 'esperando revisão' : 'nada para revisar', rascunhos ? 'pessego' : 'nevoa'),
+        kpi('modificadas', 'Modificadas', n('modificadas'), 'mudaram do padrão', 'lavanda'),
       ].join('');
     }
 
@@ -143,7 +144,7 @@
     function resumoLimites(a) {
       const gs = a.recorrenteGravidades.map((g) => SEV[g].toLowerCase());
       return [
-        'prazo estourado',
+        'fora do prazo',
         'escalada por regra',
         a.antecipar !== false ? `vai estourar (a partir de ${a.quasePct}% do prazo)` : '',
         a.conjunta ? 'mais de uma secretaria' : '',
@@ -155,9 +156,9 @@
       const podeMudar = estado.podeLimites;
       const padrao = JSON.stringify([a.recorrenteMin, a.recorrenteGravidades, a.conjunta, a.quasePct, a.antecipar !== false]) === JSON.stringify([6, ['critica', 'alta'], true, 75, true]);
       return `<details class="rel-cartao rg-limites"${limitesAberto ? ' open' : ''}>
-        <summary><i class="ti ti-chevron-right rg-seta" aria-hidden="true"></i><b>O que vai para “Precisam de você”</b><small>${esc(resumoLimites(a))}${padrao ? '' : ' · <span class="rel-etq">mudado</span>'}</small></summary>
+        <summary><i class="ti ti-chevron-right rg-seta" aria-hidden="true"></i><b>O que vai para “Pendentes”</b><small>${esc(resumoLimites(a))}${padrao ? '' : ' · <span class="rel-etq">mudado</span>'}</small></summary>
         <form class="rg-limites-form" novalidate><fieldset class="rg-tudo"${podeMudar ? '' : ' disabled'}>
-          <p class="rg-dica">Prazo estourado e alerta escalado por regra sempre entram. O resto depende destes limites, que valem para a cidade toda.</p>
+          <p class="rg-dica">Fora do prazo e alerta escalado por regra sempre entram. O resto depende destes limites, que valem para a cidade toda.</p>
           <label class="rg-linha rg-inline">Caso repetido a partir de <input type="number" name="recorrenteMin" min="1" max="99" step="1" value="${a.recorrenteMin}"> chamados da mesma secretaria no bairro em 30 dias</label>
           <div class="rg-radios" role="group" aria-label="Gravidades que contam como caso repetido"><span>Conta para:</span>${Object.entries(SEV).map(([v, n]) => `<label><input type="checkbox" name="recorrenteGravidades" value="${v}"${a.recorrenteGravidades.includes(v) ? ' checked' : ''}> ${n}</label>`).join('')}</div>
           <label class="rg-radios"><span><input type="checkbox" name="antecipar"${a.antecipar !== false ? ' checked' : ''}> Avisar antes de estourar: entra quando o alerta usa a fração do prazo da barra laranja, sem equipe em campo</span></label>
@@ -184,7 +185,7 @@
             antecipar: fm.antecipar.checked,
             quasePct: Math.round(Number(fm.quasePct.value)),
           });
-          aviso = res && res.ok ? { texto: 'Limites salvos. "Precisam de você" já segue os novos.' } : { texto: MOTIVOS[res && res.motivo] || 'Não foi possível salvar.', erro: true };
+          aviso = res && res.ok ? { texto: 'Limites salvos. "Pendentes" já segue os novos.' } : { texto: MOTIVOS[res && res.motivo] || 'Não foi possível salvar.', erro: true };
           estado = opcoes.estado();
           desenharLista();
           aviso = null;
@@ -230,7 +231,10 @@
       const caixa = el.querySelector('.rg-lista');
       const lista = filtradas();
       if (!lista.length) {
-        caixa.innerHTML = `<p class="au-vazio"><i class="ti ti-bell-search" aria-hidden="true"></i> Nenhuma regra com esses filtros.</p>`;
+        caixa.innerHTML = `<div class="au-vazio"><p><i class="ti ti-bell-search" aria-hidden="true"></i> Nenhuma regra com esses filtros.</p>
+          <p class="au-vazio-dica">Tente outro termo ou volte a ver todas as regras.</p>
+          <button type="button" class="btn-sec au-limpar-vazio"><i class="ti ti-x" aria-hidden="true"></i> Limpar filtros</button></div>`;
+        caixa.querySelector('.au-limpar-vazio').onclick = () => el.querySelector('.au-limpar').click();
         return;
       }
       // Devoluções (js/operacao.js): a secretaria disse que a regra mandou para a pasta errada (contadas por tipo).
@@ -284,7 +288,7 @@
     const PAUSAS_MENU =[[60, 'por 1 hora'], [240, 'por 4 horas'], [1440, 'por 24 horas'], [10080, 'por 7 dias'], [0, 'até reativar']];
     function menuLinha(r) {
       const podeEditar = pode('editar', r);
-      const abrir = podeEditar ? (r.rascunho ? 'Revisar' : 'Editar') : 'Ver';
+      const abrir = podeEditar ? (r.rascunho ? 'Revisar' : 'Editar') : 'Ver regra';
       const item = (ic, txt, attrs) => `<${attrs.href ? 'a' : 'button type="button"'} class="rg-menu-item" role="menuitem" ${attrs.href ? `href="${attrs.href}"` : attrs.dados}><i class="ti ${ic}" aria-hidden="true"></i> ${esc(txt)}</${attrs.href ? 'a' : 'button'}>`;
       const blocos = [
         [
@@ -296,7 +300,7 @@
           : [`<span class="rg-menu-tit">Pausar</span>`, ...PAUSAS_MENU.map(([m, n]) => item(m ? 'ti-clock-pause' : 'ti-player-pause', n, { dados: `data-menu-pausar="${m}" data-regra="${esc(r.id)}"` }))]) : [],
         [r.modificada && pode('restaurar', r) ? item('ti-restore', 'Restaurar o padrão', { dados: `data-restaurar="${esc(r.id)}"` }) : ''],
       ].map((b) => b.filter(Boolean).join('')).filter(Boolean);
-      return `<details class="rg-menu-linha"><summary class="rg-mais" title="Mais ações" aria-label="${esc(`Ações da regra ${r.nome}`)}"><i class="ti ti-dots" aria-hidden="true"></i></summary>
+      return `<details class="rg-menu-linha" data-flutua><summary class="rg-mais" title="Mais ações" aria-label="${esc(`Ações da regra ${r.nome}`)}"><i class="ti ti-dots" aria-hidden="true"></i></summary>
         <div class="rg-menu" role="menu">${blocos.join('<hr class="rg-menu-sep">')}</div></details>`;
     }
 
@@ -567,7 +571,7 @@
           <form class="rg-form" novalidate>
             <fieldset class="rg-tudo"${podeMudar ? '' : ' disabled'}>
             <section class="rel-cartao rg-passo"><h3><span class="rg-num">1</span> O que é</h3>
-              <label class="rg-linha">Nome<input type="text" name="nome" maxlength="120" value="${esc(form.nome)}" required placeholder="Ex.: Alagamento no Centro"></label>
+              <label class="rg-linha">Nome<input type="text" name="nome" maxlength="120" autocomplete="off" value="${esc(form.nome)}" required placeholder="Ex.: Alagamento no Centro"></label>
               <div class="rg-linha">Tipo de ocorrência${tipoSel}</div>
               ${area ? `<p class="rg-dica">Secretaria: <b>${esc(nomeArea(area))}</b> (vem do tipo)</p>` : ''}
             </section>
@@ -596,7 +600,7 @@
               <button type="button" class="btn-sec rg-add" data-add="sobe"><i class="ti ti-arrow-big-up-lines" aria-hidden="true"></i> Subir a gravidade conforme as pessoas afetadas</button>
             </section>
             <section class="rel-cartao rg-passo"><h3><span class="rg-num">5</span> Prazos</h3>
-              <p class="rg-dica">Dois prazos, contados desde que o alerta nasce: pôr equipe em campo (o do "prazo estourado") e resolver (o do "% no prazo").</p>
+              <p class="rg-dica">Dois prazos, contados desde que o alerta nasce: pôr equipe em campo (o do "fora do prazo") e resolver (o do "% no prazo").</p>
               <p class="rg-sub">Pôr equipe em campo</p>
               <div class="rg-opcoes" role="radiogroup" aria-label="Prazo para pôr equipe em campo">
                 ${opcao('prazoModo', 'gravidade', !prazoProprio, 'ti-stack-2', 'O da gravidade', escadaPrazos(prazos))}
@@ -611,7 +615,7 @@
               ${solucaoPropria ? `<label class="rg-linha rg-prazo">Prazo<input type="number" name="solucaoValor" min="1" step="1" value="${emDias ? form.prazoSolucaoMin / 1440 : Math.round(form.prazoSolucaoMin / 60)}"><select name="solucaoUnidade"><option value="d"${emDias ? ' selected' : ''}>dias</option><option value="h"${emDias ? '' : ' selected'}>horas</option></select></label>` : ''}
             </section>
             <section class="rel-cartao rg-passo"><h3><span class="rg-num">6</span> Escalar <small class="rg-opcional">opcional</small></h3>
-              <p class="rg-dica rg-dica-topo">Se o alerta ficar sem equipe em campo, ele sobe para "Precisam de você". A cobrança só é proposta: quem cobra é o Gabinete.</p>
+              <p class="rg-dica rg-dica-topo">Se o alerta ficar sem equipe em campo, ele sobe para "Pendentes". A cobrança só é proposta: quem cobra é o Gabinete.</p>
               <ol class="rg-conds">${form.escalonamento.map(linhaEscala).join('')}</ol>
               ${form.escalonamento.length < 3 ? '<button type="button" class="btn-sec rg-add" data-add="escala"><i class="ti ti-stairs-up" aria-hidden="true"></i> Adicionar degrau de escalonamento</button>' : ''}
             </section>
@@ -636,7 +640,7 @@
         ${podeMudar ? `<div class="rg-barra">
           <p class="rg-barra-estado" aria-live="polite"></p>
           <a class="btn-sec" href="#/regras">Cancelar</a>
-          <button type="button" class="btn-primario rg-salvar">${nova ? 'Criar regra' : r.rascunho ? 'Salvar e ativar' : 'Salvar'}</button></div>` : ''}`;
+          <button type="button" class="btn-primario rg-salvar">${nova ? 'Criar regra' : r.rascunho ? 'Salvar e ativar' : 'Salvar regra'}</button></div>` : ''}`;
       ligarEditor();
       desenharPrevia();
       desenharTeste();

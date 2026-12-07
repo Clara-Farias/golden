@@ -106,7 +106,7 @@
         <div class="mc-tipos">${tipos}</div>
         <p class="mc-numeros">${m.tarefas.length} ${m.tarefas.length === 1 ? 'demanda' : 'demandas'} · ${m.perguntas.length} ${m.perguntas.length === 1 ? 'questão' : 'questões'}${pastas.length ? ` · chama ${pastas.map(nomeArea).join(', ')}` : ''}</p>
         <div class="mc-cartao-acoes">
-          <button type="button" class="btn-sec" data-ir-modelo="${esc(m.id)}">${pode() ? '✎ Editar' : 'Ver'}</button>
+          <button type="button" class="btn-sec" data-ir-modelo="${esc(m.id)}">${pode() ? '✎ Editar' : 'Ver modelo'}</button>
           ${pode() ? `<button type="button" class="cr-link" data-duplicar="${esc(m.id)}">Duplicar</button>` : ''}
         </div>
       </li>`;
@@ -145,7 +145,7 @@
       const so = pode() ? '' : ' disabled';
       el.innerHTML = `
         <nav class="cr-abas" aria-label="Modelos"><button type="button" class="cr-voltar" data-voltar>← Modelos de gabinete</button></nav>
-        <form class="mc-form" novalidate>
+        <form class="mc-form" novalidate data-validar>
           <header class="sec-topo"><div>
             <p class="cr-sobre mc-sobre">📋 ${novo ? 'Novo modelo' : 'Modelo de gabinete'}</p>
             <h2>${novo ? (rota.base === 'geral' ? 'Novo modelo' : `Novo modelo a partir de "${esc(base.nome)}"`) : `${esc(m.emoji || '🚨')} ${esc(m.nome)}`}</h2>
@@ -153,7 +153,7 @@
           </div></header>
           <div class="sec-grade mc-grade">
             <section class="painel-card">
-              <label class="mc-campo"><span>Nome do modelo</span><input name="nome" maxlength="60" value="${esc(m.nome)}" required${so}></label>
+              <label class="mc-campo"><span>Nome do modelo</span><input name="nome" maxlength="60" autocomplete="off" value="${esc(m.nome)}" required${so}></label>
               <h4>Tipos de ocorrência que abrem com este modelo</h4>
               <div class="mc-tipos-escolha">${tiposHtml(m)}</div>
               ${m.padrao ? '<p class="mc-dica">Tipo sem modelo também abre com este.</p>' : ''}
@@ -186,6 +186,7 @@
       form.onsubmit = (ev) => {
         ev.preventDefault();
         if (!pode()) return;
+        if (!form.reportValidity()) return; // campo vazio ou fora do limite: a mensagem fica nele (js/formularios.js)
         const dados = Object.assign({
           nome: form.nome.value, emoji: m.emoji,
           tipos: [...form.querySelectorAll('[name="tipo"]:checked')].map((i) => i.value),

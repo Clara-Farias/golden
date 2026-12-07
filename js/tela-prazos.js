@@ -8,7 +8,7 @@
   // lugar dela. Com espaço, o efeito nas ocorrências de agora fica numa coluna ao lado; sem espaço, na barra presa
   // embaixo, que só aparece com mudança por salvar ou um aviso.
   const esc = (t) => GC.escaparHtml(t);
-  const SEV = { critica: 'Crítica', alta: 'Alta', media: 'Média' };
+  const SEV = GC.NOME_URGENCIA;
   const SEVS = ['critica', 'alta', 'media'];
   const UNIDADES = [['min', 1, 'min'], ['h', 60, 'horas'], ['dias', 1440, 'dias']];
   const FATOR = Object.fromEntries(UNIDADES.map(([u, f]) => [u, f]));
@@ -64,6 +64,7 @@
     let rascunho = null; // valores sendo editados (null = igual ao salvo)
     let unidades = {}; // nome do campo → unidade escolhida
     let aviso = null; // { texto, erro }
+    let tocados = new Set(); // campos que a pessoa já deixou: só eles mostram erro (nunca enquanto digita)
 
     const valoresVistos = () => rascunho || estado.valores;
 
@@ -142,8 +143,8 @@
 
     function tabela() {
       const v = valoresVistos();
-      const cab = `<div class="pzp-tab-cab" aria-hidden="true"><span>Gravidade</span>${COLUNAS.map(([k, sub]) => `<span class="pzp-col-${k}"><b>${esc(ROTULO[k])}</b><small>${esc(sub)}</small></span>`).join('')}</div>`;
-      const linhas = SEVS.map((s) => `<div class="pzp-tab-linha" data-sev="${s}" role="group" aria-label="Gravidade ${SEV[s].toLowerCase()}">
+      const cab = `<div class="pzp-tab-cab" aria-hidden="true"><span>Urgência</span>${COLUNAS.map(([k, sub]) => `<span class="pzp-col-${k}"><b>${esc(ROTULO[k])}</b><small>${esc(sub)}</small></span>`).join('')}</div>`;
+      const linhas = SEVS.map((s) => `<div class="pzp-tab-linha" data-sev="${s}" role="group" aria-label="Urgência ${SEV[s].toLowerCase()}">
           <div class="pzp-tab-sev"><span class="pzp-selo ${s}">${SEV[s]}</span></div>
           ${COLUNAS.map(([k]) => `<div class="pzp-tab-cel pzp-col-${k}">${campo(`${k}.${s}`, ROTULO[k], { tabela: true, sev: SEV[s].toLowerCase() })}</div>`).join('')}
           <div class="pzp-trilha" data-trilha="${s}" aria-hidden="true">${trilha(s, v)}</div>
@@ -178,10 +179,10 @@
             <p class="pzp-nota"><i class="ti ti-info-circle" aria-hidden="true"></i><span><b>Vale para os alertas novos.</b> Os abertos guardam os prazos com que nasceram, e uma regra de alerta pode ter prazos próprios.</span></p>
             <p class="pzp-legenda" aria-hidden="true"><span><i class="pzp-seg-at"></i> Pôr equipe em campo</span><span><i class="pzp-seg-so"></i> Resolver</span><span><i class="pzp-seg-fo"></i> Folga sem aprovação</span><span><i class="pzp-leg-aviso"></i> Vai estourar</span><span class="pzp-legenda-nota">Cada barra na escala da própria gravidade.</span></p>
             ${tabela()}
-            ${linha('antecipaMin', 'Quanto antes do prazo de pôr equipe em campo o alerta entra em "vai estourar" na caixa do secretário e em "Precisam de você". É a marca escura nas barras.')}
+            ${linha('antecipaMin', 'Quanto antes do prazo de pôr equipe em campo o alerta entra em "vai estourar" na caixa do secretário e em "Pendentes". É a marca escura nas barras.')}
           </section>
           <section class="rel-cartao pzp-bloco"><h3>Outros prazos</h3>
-            ${linha('pausaTetoMin', 'A pasta pausa quando a espera não depende dela (concessionária, cidadão, clima, material). Pausada além disto, volta a "Precisam de você" e o prefeito pode cobrar.')}
+            ${linha('pausaTetoMin', 'A pasta pausa quando a espera não depende dela (concessionária, cidadão, clima, material). Pausada além disto, volta a "Pendentes" e o prefeito pode cobrar.')}
             ${linha('ajudaMin', 'Quanto a secretaria tem para aceitar ou recusar um pedido de ajuda de outra pasta.')}
             ${linha('determinadaMin', 'Quanto a pasta tem para cumprir a ajuda que o prefeito determinou.')}
           </section>
@@ -189,7 +190,7 @@
             <div class="pzp-barra-texto"><p class="pzp-msg" data-msg aria-live="polite"></p><div class="pzp-efeito" data-efeito="barra"></div></div>
             <span class="pzp-botoes">
               <button type="button" class="btn-sec" data-acao="descartar" hidden>Descartar</button>
-              <button type="submit" class="btn-primario" data-acao="salvar" hidden><i class="ti ti-device-floppy" aria-hidden="true"></i> Salvar</button>
+              <button type="submit" class="btn-primario" data-acao="salvar" hidden><i class="ti ti-device-floppy" aria-hidden="true"></i> Salvar prazos</button>
             </span></div>` : ''}
         </form>
         ${pode ? `<aside class="pzp-lado" aria-label="Efeito das mudanças"><section class="rel-cartao pzp-bloco pzp-efeito-cartao">
@@ -229,6 +230,7 @@
       const pendentes = diferentes(v, salvos);
       rascunho = pendentes.length ? v : null;
       let erros = 0;
+      let errosVisiveis = 0;
       nomes().forEach((nome) => {
         const caixa = el.querySelector(`.pzp-campo[data-campo="${nome}"]`);
         if (!caixa) return;
@@ -236,9 +238,11 @@
         const x = ler(v, k, s);
         const erro = erroDe(nome, v);
         if (erro) erros += 1;
-        caixa.classList.toggle('com-erro', !!erro);
-        caixa.querySelector('input').setAttribute('aria-invalid', erro ? 'true' : 'false');
-        caixa.querySelector('.pzp-erro').textContent = erro || '';
+        const visivel = erro && tocados.has(nome) ? erro : '';
+        if (visivel) errosVisiveis += 1;
+        caixa.classList.toggle('com-erro', !!visivel);
+        if (visivel) caixa.querySelector('input').setAttribute('aria-invalid', 'true'); else caixa.querySelector('input').removeAttribute('aria-invalid');
+        caixa.querySelector('.pzp-erro').textContent = visivel;
         // O equivalente só aparece quando diz algo novo ("36 horas" → "1 dia e 12 h"; "2 horas" não repete "2 h").
         const u = unidades[nome];
         const n = Number.isFinite(x) ? x / FATOR[u] : NaN;
@@ -254,7 +258,7 @@
         caixa.classList.toggle('alterado', longe);
       });
       trilhas(v);
-      barra(pendentes.length, erros, v);
+      barra(pendentes.length, errosVisiveis, v, erros);
     }
     function trilhas(v) {
       SEVS.forEach((s) => {
@@ -263,7 +267,8 @@
       });
     }
 
-    function barra(nPendentes, erros, v) {
+    // erros = os que estão à vista (a mensagem); errosReais = todos (o efeito não mede valor errado).
+    function barra(nPendentes, erros, v, errosReais = erros) {
       const caixa = el.querySelector('.pzp-barra');
       if (!caixa) return;
       const msg = caixa.querySelector('[data-msg]');
@@ -274,12 +279,11 @@
       caixa.hidden = nPendentes === 0 && !aviso;
       salvar.hidden = descartar.hidden = nPendentes === 0;
       if (fabrica) fabrica.hidden = nPendentes > 0 || !GC.mudancasParametrosPrazo(estado.fabrica, estado.valores).length;
-      salvar.disabled = erros > 0;
       msg.classList.toggle('erro', !!(aviso && aviso.erro) || erros > 0);
       if (aviso && aviso.erro) msg.textContent = aviso.texto;
       else if (nPendentes) msg.textContent = erros ? `${vezes(erros, 'campo precisa', 'campos precisam')} de correção antes de salvar.` : `${vezes(nPendentes, 'mudança', 'mudanças')} por salvar.`;
       else msg.textContent = aviso ? aviso.texto : '';
-      const ef = efeito(v, nPendentes, erros);
+      const ef = efeito(v, nPendentes, errosReais);
       el.querySelectorAll('[data-efeito]').forEach((alvo) => { alvo.innerHTML = htmlEfeito(ef, alvo.dataset.efeito === 'lado'); });
     }
 
@@ -322,7 +326,11 @@
     function ligar() {
       const raiz = el.querySelector('.pzp');
       const form = el.querySelector('.pzp-form');
-      form.addEventListener('input', (e) => { if (e.target.matches('input[name]')) { aviso = null; vivo(); } });
+      form.addEventListener('input', (e) => { if (e.target.matches('input[name]')) { aviso = null; tocados.delete(e.target.name); vivo(); } });
+      // Erro só depois de sair do campo; voltar a ele apaga a mensagem até a próxima saída.
+      // Só redesenha quando a mensagem muda: o vivo() troca o botão "fábrica", e um clique nele se perderia.
+      form.addEventListener('focusout', (e) => { if (e.target.matches('input[name]')) { tocados.add(e.target.name); if (erroDe(e.target.name, lerForm())) vivo(); } });
+      form.addEventListener('focusin', (e) => { if (!e.target.matches('input[name]')) return; const comErro = !!e.target.closest('.com-erro'); tocados.delete(e.target.name); if (comErro) vivo(); });
       form.addEventListener('change', (e) => {
         const sel = e.target.closest('select[data-unidade]');
         if (!sel) return;
@@ -350,16 +358,19 @@
         }
         const acao = e.target.closest('[data-acao]');
         if (!acao) return;
-        if (acao.dataset.acao === 'descartar') { rascunho = null; unidades = {}; aviso = { texto: 'Mudanças descartadas.' }; desenhar(); }
+        if (acao.dataset.acao === 'descartar') { rascunho = null; unidades = {}; tocados = new Set(); aviso = { texto: 'Mudanças descartadas.' }; desenhar(); }
         if (acao.dataset.acao === 'fabrica') restaurar();
       });
       form.addEventListener('submit', (e) => { e.preventDefault(); salvar(); });
     }
 
     function salvar() {
+      // Salvar nunca fica apagado: com erro, mostra todos e leva ao primeiro, que continua com a mensagem.
+      tocados = new Set(nomes());
       vivo();
       const primeiro = el.querySelector('.pzp-campo.com-erro input');
-      if (primeiro) { primeiro.focus(); return; }
+      if (primeiro) { primeiro.focus(); tocados.add(primeiro.name); vivo(); primeiro.scrollIntoView({ block: 'center' }); return; }
+      tocados = new Set();
       if (!rascunho) return;
       const res = aoSalvar(rascunho) || { ok: false };
       if (!res.ok) {

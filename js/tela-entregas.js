@@ -18,11 +18,21 @@
     const t = +chave.slice(0, 4) * 12 + (+chave.slice(5, 7) - 1) + n;
     return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
   }
-  const mesesEntre = (de, ate) => (+ate.slice(0, 4) * 12 + +ate.slice(5, 7)) - (+de.slice(0, 4) * 12 + +de.slice(5, 7));
   const diasEntre = (de, ate) => Math.round((Date.UTC(+ate.slice(0, 4), +ate.slice(5, 7) - 1, +ate.slice(8, 10)) - Date.UTC(+de.slice(0, 4), +de.slice(5, 7) - 1, +de.slice(8, 10))) / 86400000);
   const nomeMes = (chave) => `${GC.entregas.MESES[+chave.slice(5, 7) - 1]} de ${chave.slice(0, 4)}`;
   const curtoMes = (chave) => GC.entregas.CURTOS[+chave.slice(5, 7) - 1];
+  const mesCurtoAno = (iso) => `${curtoMes(iso)}/${iso.slice(2, 4)}`; // "mar/27"
+  const mesAnoLongo = (iso) => nomeMes(chaveMes(iso)); // "março de 2027"
   const celular = () => !!(window.matchMedia && window.matchMedia('(max-width: 720px)').matches);
+
+  // Quanto a remarcação empurrou a data, pelos dias de verdade (não pela troca de mês do calendário: 26/10 → 03/12
+  // são 38 dias, não "+2 meses"). Até 45 dias, em dias; depois, em meses arredondados (30,4 dias cada).
+  GC.textoRemarcada = (de, ate) => {
+    const d = diasEntre(de, ate);
+    if (Math.abs(d) < 45) return `${d < 0 ? '−' : '+'}${plural(Math.abs(d), 'dia', 'dias')}`;
+    const m = Math.round(Math.abs(d) / 30.4);
+    return `${d < 0 ? '−' : '+'}${plural(m, 'mês', 'meses')}`;
+  };
 
   // Rota → mês olhado (aaaa-mm); sem mês ou mês inválido, o de hoje.
   GC.mesDaRotaEntregas = (rota) => (rota && /^\d{4}-(0[1-9]|1[0-2])$/.test(rota.mes || '') ? rota.mes : chaveMes(GC.relogio.hoje));
@@ -46,15 +56,14 @@
     hora: 'Escolha a hora.', local: 'Diga o local.', entregue: 'Esta entrega já foi feita.', sem_data: 'Esta entrega não tem data para remarcar.',
   };
   const dataBr = (iso) => iso.split('-').reverse().join('/');
+  // O contrato da obra (js/data-contratos.js), quando a entrega é uma obra.
+  const contratoDaObra = (e) => (e && e.origem && e.origem.obra && GC.contratos ? GC.contratos.buscar(`obra:${e.origem.obra}`) : null);
 
   // O número que resume a situação, para bater o olho: "77 dias sem avanço", "+2 meses", "16 pontos abaixo", "em 12 dias".
   function marca(e) {
     if (e.situacao === 'parada') return `${plural(e.semAvancoDias, 'dia', 'dias')} sem avanço`;
     if (e.situacao === 'atrasada') {
-      if (e.remarcada) {
-        const m = mesesEntre(e.dataOriginal, e.dataAtual);
-        return m > 0 ? `+${plural(m, 'mês', 'meses')}` : `+${plural(diasEntre(e.dataOriginal, e.dataAtual), 'dia', 'dias')}`;
-      }
+      if (e.remarcada) return GC.textoRemarcada(e.dataOriginal, e.dataAtual);
       return e.diasParaEntrega < 0 ? `${plural(-e.diasParaEntrega, 'dia', 'dias')} de atraso` : GC.entregas.quando(e);
     }
     if (e.situacao === 'em_risco' && e.esperadoPct !== null) return `${plural(e.esperadoPct - e.avancoPct, 'ponto', 'pontos')} abaixo`;
@@ -65,7 +74,7 @@
   // alertaDe(entrega) devolve o alerta aberto da obra (ou null) e aoAbrirAlerta(id) abre o detalhe dele.
   GC.criarTelaEntregas = function (el, {
     aoIr = () => {}, aoVerObra = () => {}, pode = () => false, aoAgir = () => ({ ok: false, motivo: 'permissao' }),
-    alertaDe = () => null, aoAbrirAlerta = () => {}, aoRelatorio = () => {},
+    alertaDe = () => null, aoAbrirAlerta = () => {}, aoRelatorio = () => {}, sinaisMaia = () => [],
   } = {}) {
     let form = null; // 'remarcar' | 'inaugurar' | null: o formulário aberto na ficha
     let aviso = null; // { ok, texto } depois de uma ação
@@ -80,6 +89,9 @@
     let refocar = null; // seletor que recebe o foco depois do redesenho (a rota redesenha a tela inteira)
     let rolarLista = false;
     let rolagemAntes = null; // posição da tela antes de uma troca de rota feita aqui dentro
+    let previsoes = new Map(); // id da entrega → sinal obra_data_real da Maia (data provável pela velocidade)
+    let dataSugerida = null; // data provável levada ao formulário de remarcar
+    let contar = true; // os números contam do zero só no primeiro desenho (a rota redesenha a tela inteira)
 
     // Muda a rota com os filtros de agora (o link guarda o recorte).
     function ir(mudanca, foco) {
@@ -105,6 +117,7 @@
       const todas = r.todas;
       const anoHoje = hoje.slice(0, 4);
       const fora = r.atencao; // parada, atrasada e em risco, da mais grave para a menos grave
+      previsoes = new Map((sinaisMaia() || []).filter((x) => x && x.alvo && x.provavelEm).map((x) => [x.alvo, x]));
 
       // ---- linha do tempo: seis meses para trás, seis para a frente (e o mês olhado, se estiver fora) ----
       // A janela acompanha o mês escolhido (seis antes, seis depois): navegar pelo mês e ano leva a linha junto.
@@ -148,22 +161,24 @@
         return `<button type="button" class="en-mes${olhado ? ' olhado' : ''}${m === mesHoje ? ' hoje' : ''}${m < mesHoje ? ' passado' : ''}" data-ent-mes="${m}" aria-pressed="${olhado}" tabindex="${m === mes ? 0 : -1}" title="${esc(leitura)}" aria-label="${esc(leitura)}">
           <span class="en-col-barra" aria-hidden="true"><b>${lista.length || ''}</b><span class="en-barra" style="height:${altura}px">${partesMes(lista).map(([s, n]) => `<i class="${s}" style="flex:${n}"></i>`).join('')}</span></span>
           <i class="en-rota" aria-hidden="true"></i>
-          <span class="en-mes-nome" aria-hidden="true">${curtoMes(m)}${m.slice(5, 7) === '01' || m === meses[0] ? `<small>${m.slice(0, 4)}</small>` : ''}${m === mesHoje ? '<small class="en-hoje">hoje</small>' : ''}</span>
+          <span class="en-mes-nome" aria-hidden="true"><span class="en-mes-curto">${curtoMes(m)}</span>${m.slice(5, 7) === '01' || m === meses[0] ? `<small>${m.slice(0, 4)}</small>` : ''}${m === mesHoje ? '<small class="en-hoje">hoje</small>' : ''}</span>
         </button>`;
       }).join('');
       // A escala de cores é a situação; "remarcada" é um detalhe da barra, então fica à parte, como nota.
-      const legenda = `${ORDEM_SIT.map((s) => `<span><i class="${s}"></i>${esc(GC.entregas.ROTULOS[s].toLowerCase())}</span>`).join('')}<span class="en-leg-nota"><i class="no_prazo remarcada"></i>listras: remarcada, na data nova</span>`;
+      const legenda = `${ORDEM_SIT.map((s) => `<span><i class="${s}"></i>${esc(GC.entregas.ROTULOS[s].toLowerCase())}</span>`).join('')}<span class="en-leg-nota"><i class="no_prazo remarcada"></i>traço escuro: remarcada, na data nova</span>`;
 
       // Barrinha do avanço na linha (só obra aberta com avanço): o mesmo dado da ficha, para bater o olho.
       const miniAvanco = (e) => (e.situacao !== 'entregue' && typeof e.avancoPct === 'number'
         ? `<span class="en-mini ${e.situacao}" aria-hidden="true" title="${e.avancoPct}% feito"><i style="width:${Math.min(100, e.avancoPct)}%"></i></span>` : '');
+      // Previsão da Maia na linha: pílula violeta com o mês provável (a v2 põe a previsão na própria linha).
+      const pilulaMaia = (e) => { const p = previsoes.get(e.id); return p ? `<span class="v2-sit ia en-maia" title="${esc(`Estimativa da Maia: pela velocidade, fica pronta em ${mesAnoLongo(p.provavelEm)}`)}"><i class="ti ti-sparkles" aria-hidden="true"></i>provável ${esc(mesCurtoAno(p.provavelEm))}<span class="en-vh">, estimativa da Maia pela velocidade da obra</span></span>` : ''; };
       // ---- uma entrega na lista: selo da data, título, pasta e bairro, etiqueta e o número da situação ----
       const selo = (iso) => `<span class="en-dia" aria-hidden="true"><b>${+iso.slice(8, 10)}</b><small>${curtoMes(iso)}${iso.slice(0, 4) !== anoHoje ? ` ${iso.slice(2, 4)}` : ''}</small></span>`;
       const botaoEntrega = (e, { data = e.dataAtual, sub, fim } = {}) => `<li><button type="button" class="en-item${e.id === sel ? ' sel' : ''}" data-ent-id="${esc(e.id)}" aria-pressed="${e.id === sel}">
           ${selo(data)}
           <span class="nome"><span class="en-vh">${esc(GC.entregas.diaMes(data))} de ${data.slice(0, 4)}: </span>${esc(e.titulo)}
             <small>${sub || `${esc(nomeArea(e.area))} · ${esc(onde(e))}${daPasta(e) ? '' : ' <em class="en-outra">outra pasta</em>'}`}</small></span>
-          ${fim === undefined ? `<span class="en-item-fim">${etiqueta(e)}<small>${esc(marca(e))}</small>${miniAvanco(e)}</span>` : fim}</button></li>`;
+          ${fim === undefined ? `<span class="en-item-fim">${etiqueta(e)}<small>${esc(marca(e))}</small>${miniAvanco(e)}${pilulaMaia(e)}</span>` : fim}</button></li>`;
       const vazio = (icone, texto) => `<p class="en-vazio">${ic(icone)} ${texto}</p>`;
 
       // ---- a lista: a escolhida (mês, próximas, fora do prazo, entregues) e, nela, os botões de situação ----
@@ -172,8 +187,8 @@
       const contaSit = (s) => (s ? base.filter((e) => grupoSit(e.situacao) === s).length : base.length);
       const sitValida = comSit ? sit : ''; // a escolhida vale mesmo com zero (o botão não some de baixo de quem clicou)
       const lista = sitValida ? base.filter((e) => grupoSit(e.situacao) === sitValida) : base;
-      const botoesSit = comSit && base.length ? `<div class="en-sits" role="group" aria-label="Situação">
-          ${SITS.map(([id, nome]) => { const n = contaSit(id); return `<button type="button" class="en-sit${id === sitValida ? ' ativo' : ''}${id ? ` ${id}` : ''}" data-ent-sit="${id}" aria-pressed="${id === sitValida}"${n || id === sitValida ? '' : ' disabled'}>${nome} <small>${n}</small></button>`; }).join('')}
+      const botoesSit = comSit && base.length ? `<div class="v2-seg p en-sits" role="group" aria-label="Situação">
+          ${SITS.map(([id, nome]) => { const n = contaSit(id); return `<button type="button" class="en-sit${id ? ` ${id}` : ''}" data-ent-sit="${id}" aria-pressed="${id === sitValida}"${n || id === sitValida ? '' : ' disabled'}>${nome} <small>${n}</small></button>`; }).join('')}
         </div>` : '';
       const TITULOS = {
         null: [maiuscula(nomeMes(mes)), plural(base.length, 'entrega', 'entregas')],
@@ -264,29 +279,30 @@
 
       // ---- números: cada um abre a lista dele ----
       const esteMes = doMes(mesHoje);
-      const kpi = (id, ativo, rotulo, n, texto, cls = '') => `<button type="button" class="en-kpi ${cls}${ativo ? ' ativo' : ''}" data-ent-ver="${id}" aria-pressed="${ativo}" aria-controls="en-lista-cartao">
-          <small>${rotulo}</small><b>${n}</b><span>${texto}</span></button>`;
+      // Placa pastel da v2 (v2-pl): o número em tinta, a cor da placa diz o tom; escolhida = contorno (aria-pressed).
+      const kpi = (id, ativo, rotulo, n, texto, placa) => `<button type="button" class="v2-pl en-kpi ${placa}" data-ent-ver="${id}" aria-pressed="${ativo}" aria-controls="en-lista-cartao">
+          <small>${rotulo}</small><b${contar ? ` data-contar="${n}"` : ''}>${n}</b><span>${texto}</span></button>`;
       // Quem olha a cidade inteira cobra o que atrasou: "Fora do prazo" vem primeiro. A pasta segue a ordem da agenda.
-      const kpiFora = kpi('fora', ver === 'fora', 'Fora do prazo', fora.length, fora.length ? `${[['atrasada', r.atrasadas], ['parada', r.paradas], ['em_risco', r.emRisco]].filter(([, l]) => l.length).map(([s, l]) => plural(l.length, ...PLURAIS[s])).join(' · ')}` : 'todas no prazo', fora.length ? 'ruim' : 'bom');
+      const kpiFora = kpi('fora', ver === 'fora', 'Fora do prazo', fora.length, fora.length ? `${[['atrasada', r.atrasadas], ['parada', r.paradas], ['em_risco', r.emRisco]].filter(([, l]) => l.length).map(([s, l]) => plural(l.length, ...PLURAIS[s])).join(' · ')}` : 'todas no prazo', fora.length ? 'pessego' : 'menta');
 
       el.innerHTML = `
         <header class="sec-topo en-topo">
           <div>
-            <h2>${ic('package')} Agenda de entregas</h2>
-            <p>O que a prefeitura vai entregar, quando, e o que já entregou.</p>
+            <h2>Agenda de entregas</h2>
+            <p class="en-sub">O que a prefeitura vai entregar, quando, e o que já entregou.</p>
             <details class="en-ajuda"><summary>${ic('info-circle')} De onde vêm estes dados</summary>
               <p>As obras vêm da tela de obras, com a mesma data, avanço e situação. Serviços e programas vêm do plano de cada secretaria. "Fora do prazo" junta as atrasadas, as paradas e as em risco (o feito mais de ${GC.entregas.LIMITE_RISCO_PP} pontos abaixo do esperado pelo tempo que passou; essa conta não aparece no site da Prefeitura). Cobrar e acompanhar o que atrasou fica na Central de alertas.</p>
             </details>
           </div>
-          <span class="en-topo-acoes"><button type="button" class="btn-sec" data-ent-relatorio aria-label="${minhas ? 'Relatório da pasta' : 'Relatório de entregas'}" title="${minhas ? 'Relatório da sua pasta, com a seção de entregas' : 'Relatório de entregas com o recorte desta tela (pasta e bairro), para baixar em PDF, Word ou Excel'}">${ic('file-text')} <span class="en-rot">${minhas ? 'Relatório da pasta' : 'Relatório de entregas'}</span></button><button type="button" class="btn-sec btn-maia-tela" data-maia="O que vamos entregar nos próximos 30 dias?" aria-label="Próximas entregas, com a Maia" title="Próximas entregas, com a Maia"><i class="ti ti-sparkles" aria-hidden="true"></i> <span class="en-rot">Próximas entregas, com a Maia</span></button></span>
+          <span class="en-topo-acoes"><button type="button" class="btn-sec btn-maia-tela" data-maia="O que vamos entregar nos próximos 30 dias?" aria-label="Próximas entregas, com a Maia" title="Próximas entregas, com a Maia"><i class="ti ti-sparkles" aria-hidden="true"></i> <span class="en-rot">Próximas entregas, com a Maia</span></button><button type="button" class="btn-primario btn-seta" data-ent-relatorio aria-label="${minhas ? 'Relatório da pasta' : 'Relatório de entregas'}" title="${minhas ? 'Relatório da sua pasta, com a seção de entregas' : 'Relatório de entregas com o recorte desta tela (pasta e bairro), para baixar em PDF, Word ou Excel'}"><span class="en-rot">${minhas ? 'Relatório da pasta' : 'Relatório de entregas'}</span><span class="seta" aria-hidden="true">${ic('arrow-up-right')}</span></button></span>
         </header>
         ${filtros}
         <div class="en-kpis" role="group" aria-label="Números do recorte: escolha um para ver a lista">
           ${minhas ? '' : kpiFora}
-          ${kpi('mes', !ver && mes === mesHoje, 'Este mês', esteMes.length, `${plural(esteMes.filter((e) => e.situacao === 'entregue').length, 'já entregue', 'já entregues')}`)}
-          ${kpi('proximas', ver === 'proximas', 'Próximos 90 dias', r.proximas90.length, `${r.proximas30.length} nos próximos 30`)}
+          ${kpi('mes', !ver && mes === mesHoje, 'Este mês', esteMes.length, `${plural(esteMes.filter((e) => e.situacao === 'entregue').length, 'já entregue', 'já entregues')}`, 'ceu')}
+          ${kpi('proximas', ver === 'proximas', 'Próximos 90 dias', r.proximas90.length, `${r.proximas30.length} nos próximos 30`, 'nevoa')}
           ${minhas ? kpiFora : ''}
-          ${kpi('entregues', ver === 'entregues', `Entregues em ${anoVer}`, entreguesAno.length, anoVer === anoHoje ? `até ${esc(GC.entregas.diaMes(hoje))}` : anoVer < anoHoje ? 'no ano todo' : 'até agora', 'bom')}
+          ${kpi('entregues', ver === 'entregues', `Entregues em ${anoVer}`, entreguesAno.length, anoVer === anoHoje ? `até ${esc(GC.entregas.diaMes(hoje))}` : anoVer < anoHoje ? 'no ano todo' : 'até agora', 'lima')}
         </div>
         <section class="rel-cartao en-tempo">
           <div class="en-tempo-topo">
@@ -301,6 +317,7 @@
           ${lado}
         </div>`;
 
+      contar = false;
       // Mês olhado à vista na linha do tempo (no celular ela rola de lado).
       const box = el.querySelector('.en-meses');
       const olhado = el.querySelector(`.en-mes[data-ent-mes="${mes}"]`);
@@ -353,11 +370,32 @@
             <i style="width:${feito}%"></i>${falta ? `<b class="en-prog-falta" style="left:${feito}%;width:${falta}%"></b>` : ''}${esperado !== null ? `<em style="left:clamp(2px, ${esperado}%, calc(100% - 2px))"></em>` : ''}</div>
         </div>` : '';
 
+      // Previsão da Maia: hoje → data da agenda (a linha da situação) → data provável (hachura violeta, o previsto).
+      const prev = aberta ? previsoes.get(f.id) : null;
+      let blocoMaia = '';
+      if (prev) {
+        const ate = diasEntre(hoje, prev.provavelEm);
+        const agendaPct = ate > 0 ? Math.max(4, Math.min(96, Math.round((diasEntre(hoje, f.dataAtual) / ate) * 100))) : 50;
+        const sugerir = temData && pode('remarcar', f);
+        blocoMaia = `<div class="en-maia-prev">
+            <p class="en-maia-tit"><i class="ti ti-sparkles" aria-hidden="true"></i><b>A Maia vê chegando</b><span class="v2-sit ia">estimativa · confiança ${prev.confianca === 'media' ? 'média' : esc(prev.confianca || 'baixa')}</span></p>
+            <p>Pela velocidade da obra, fica pronta em <b>${esc(mesAnoLongo(prev.provavelEm))}</b>, ${plural(prev.atrasoDias, 'dia', 'dias')} depois da data da agenda. ${esc(String(prev.porque || '').replace(/^A agenda diz [^.]*\.\s*/, ''))}</p>
+            <div class="en-prev" role="img" aria-label="${esc(`Hoje; agenda em ${dataBr(f.dataAtual)}; provável em ${dataBr(prev.provavelEm)}`)}" style="--agenda:${agendaPct}%">
+              <span class="en-prev-plano"></span><span class="en-prev-maia"></span><em></em>
+            </div>
+            <div class="en-prev-marcas" aria-hidden="true" style="--agenda:${agendaPct}%"><span>hoje</span><span class="en-prev-agenda">agenda ${dataBr(f.dataAtual).slice(0, 5)}</span><span class="quando">${esc(mesCurtoAno(prev.provavelEm))}</span></div>
+            ${sugerir ? `<button type="button" class="btn-sec" data-ent-form="remarcar" data-ent-sugerida="${prev.provavelEm}">${ic('calendar-repeat')} Remarcar para ${dataBr(prev.provavelEm)}</button>` : ''}
+          </div>`;
+      }
+
+      const ctObra = contratoDaObra(f);
       const linhas = [
         [f.situacao === 'entregue' ? 'Entregue em' : 'Previsão', `${esc(GC.entregas.diaMes(f.dataAtual))} de ${f.dataAtual.slice(0, 4)}${f.remarcada ? ` <span class="en-era">(era <s>${dataBr(f.dataOriginal).slice(0, f.dataOriginal.slice(0, 4) === f.dataAtual.slice(0, 4) ? 5 : 10)}</s>)</span>` : ''}`],
         ['Pasta', esc(nomeArea(f.area))],
         ['Onde', esc(onde(f))],
         f.empresa ? ['Empresa', esc(f.empresa)] : null,
+        // Contrato da obra (js/data-contratos.js): número e vigência, com o caminho até a ficha.
+        ctObra ? ['Contrato', `<a class="en-link" href="#/contratos/${encodeURIComponent(ctObra.id)}">nº ${esc(ctObra.numero)}</a> · vigência até ${dataBr(ctObra.fimVigencia)}${ctObra.precisaAditivoPrazo ? ' · <strong>precisa de aditivo de prazo</strong>' : ''}`] : null,
         f.meta ? ['Compromisso do plano', `${esc(f.meta.titulo)}${typeof f.meta.progressoPct === 'number' ? ` · ${f.meta.progressoPct}% · prazo ${esc(f.meta.prazo)}` : ''}`] : null,
       ].filter(Boolean);
 
@@ -385,9 +423,10 @@
 
       const motivos = Object.entries(GC.MOTIVOS_REMARCAR || {}).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
       const formulario = form === 'remarcar' && temData ? `<form class="en-form" data-ent-enviar="remarcar">
-          <label>Nova data <input type="date" name="data" min="${hoje}" required></label>
+          <label>Nova data <input type="date" name="data" min="${hoje}"${dataSugerida ? ` value="${dataSugerida}"` : ''} required></label>
           <label>Motivo <select name="motivo" required><option value="">Escolha</option>${motivos}</select></label>
           <label class="en-form-largo">O que aconteceu (obrigatório em "Outro motivo") <input type="text" name="texto" maxlength="300"></label>
+          ${ctObra ? `<p class="en-form-largo en-dica">A vigência do contrato vai até ${dataBr(ctObra.fimVigencia)}: depois dela, a obra precisa de aditivo de prazo.</p>` : ''}
           <span class="en-form-acoes"><button type="submit" class="btn-sec principal">Remarcar</button><button type="button" class="btn-sec" data-ent-form="">Cancelar</button></span>
         </form>`
         : form === 'inaugurar' ? `<form class="en-form" data-ent-enviar="inaugurar">
@@ -412,6 +451,7 @@
           <p class="en-ficha-resumo">${esc(maiuscula(GC.entregas.situacaoEmPalavras(f)))}.</p>
           ${f.descricao ? `<p>${esc(f.descricao)}</p>` : ''}
           ${avanco}
+          ${blocoMaia}
           <dl>${linhas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>
           ${reg.length ? `<p class="en-reg">${reg.join('<br>')}</p>` : ''}
           ${blocoAlerta}
@@ -422,7 +462,7 @@
 
     function fecharFicha() {
       const antes = sel;
-      sel = null; form = null; aviso = null;
+      sel = null; form = null; aviso = null; dataSugerida = null;
       refocar = antes ? `.en-cartao-lista [data-ent-id="${CSS.escape(antes)}"]` : null;
       desenhar();
     }
@@ -453,7 +493,7 @@
       if (e.target.closest('[data-ent-fechar]')) return fecharFicha();
       const it = e.target.closest('[data-ent-id]');
       if (it) {
-        sel = it.dataset.entId; form = null; aviso = null;
+        sel = it.dataset.entId; form = null; aviso = null; dataSugerida = null;
         refocar = '.en-ficha';
         desenhar();
         const fi = el.querySelector('.en-ficha');
@@ -464,7 +504,9 @@
       if (o) return aoVerObra(o.dataset.entObra);
       const fb = e.target.closest('[data-ent-form]');
       if (fb) {
-        form = fb.dataset.entForm === form ? null : (fb.dataset.entForm || null);
+        const sugerida = fb.dataset.entSugerida || null;
+        form = fb.dataset.entForm === form && !sugerida ? null : (fb.dataset.entForm || null);
+        dataSugerida = form === 'remarcar' ? (sugerida || (form === fb.dataset.entForm && dataSugerida) || null) : null;
         aviso = null;
         refocar = form ? '.en-form input, .en-form select' : '.en-ficha-acoes .principal, .en-ficha-acoes button';
         return desenhar();
@@ -496,7 +538,10 @@
     function agir(acao, dados) {
       const r = aoAgir(acao, sel, dados) || { ok: false };
       aviso = r.ok ? { ok: true, texto: FEITO[acao] } : { ok: false, texto: ERROS[r.motivo] || 'Não deu certo. Confira os campos.' };
-      if (r.ok) form = null;
+      // Remarcou para depois do fim da vigência do contrato da obra: avisa, sem bloquear (a remarcação é da secretaria).
+      const ct = r.ok && acao === 'remarcar' ? contratoDaObra(GC.entregas.lista().find((e) => e.id === sel)) : null;
+      if (ct && dados.data > ct.fimVigencia) aviso.texto += ` A nova data passa do fim da vigência do contrato (${dataBr(ct.fimVigencia)}): precisa de aditivo de prazo.`;
+      if (r.ok) { form = null; dataSugerida = null; }
       refocar = '.en-aviso';
       desenhar();
     }

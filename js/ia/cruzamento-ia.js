@@ -71,7 +71,7 @@
           kpis: [
             { rotulo: 'Relação', valor: res.forca.rotulo, detalhe: res.r == null ? '' : `Spearman ${String(res.r).replace('.', ',')}` },
             { rotulo: 'Bairros com os dois números', valor: String(res.n) },
-            { rotulo: 'Ruins nos dois', valor: String(res.grupos.ambos.length) },
+            { rotulo: 'Piores nos dois', valor: String(res.grupos.ambos.length) },
           ],
           topicos: res.leitura,
           secoes: [{

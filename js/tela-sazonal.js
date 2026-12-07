@@ -40,6 +40,8 @@
     let ctx = { areas: null };
     let sel = null; // id da temporada aberta no detalhe
     let rolarGrade = true; // na primeira vez e ao trocar de mês, a grade rola até o mês escolhido (celular)
+    let ultimoHtml = null; // o último desenho; atualizar() sem mudança não mexe na tela
+    let forcar = true; // mostrar() sempre desenha: a configuração (#/sazonal/config) usa o mesmo elemento
 
     function desenhar() {
       const mes = GC.mesDaRotaSazonal(rota);
@@ -96,18 +98,19 @@
         <ul>${s.todas.filter((t) => t.area === a).map(linha).join('')}</ul></li>`).join('');
 
       // O mês escolhido: cartões compactos (o que fazer fica no detalhe); clicar abre a temporada ao lado.
-      const cartao = (t, rotulo) => {
+      // Linha da lista v2: o ícone em círculo, nome e apoio, e à direita a situação (bolinha + palavra) ou o "quando"
+      // em pílula tinta (a previsão: "começa em 2 meses").
+      const cartao = (t, fim) => {
         const atr = t.metasAtrasadas.length;
-        return `<button type="button" class="sz-cartao ${t.situacao}${t.id === sel ? ' sel' : ''}${daPasta(t) ? '' : ' fora-pasta'}" data-saz-temp="${esc(t.id)}" data-saz-foco="cartao-${esc(t.id)}" data-saz-ver aria-pressed="${t.id === sel}">
-          <span class="sz-cartao-txt"><span class="w-saz-tag">${esc(rotulo)}</span>
-          <b>${ic(t.icone)} ${esc(t.nome)}</b>
-          <small>${esc(nomeArea(t.area))} · ${esc(GC.sazonal.periodo(t))}</small>
-          ${atr ? `<span class="sz-selo ruim">${ic('alert-triangle')} ${plural(atr, 'compromisso atrasado', 'compromissos atrasados')}</span>` : ''}</span>
-          ${ic('chevron-right', 'sz-cartao-ir')}
+        return `<button type="button" class="v2-lst-i sz-cartao ${t.situacao}${t.id === sel ? ' sel' : ''}${daPasta(t) ? '' : ' fora-pasta'}" data-saz-temp="${esc(t.id)}" data-saz-foco="cartao-${esc(t.id)}" data-saz-ver aria-pressed="${t.id === sel}">
+          <span class="v2-qd sz-qd">${ic(t.icone)}</span>
+          <span class="sz-cartao-txt"><b>${esc(t.nome)}</b>
+          <small>${esc(nomeArea(t.area))} · ${esc(GC.sazonal.periodo(t))}</small></span>
+          <span class="sz-cartao-fim">${fim}${atr ? `<span class="v2-sit critico"><i></i>${plural(atr, 'atrasado', 'atrasados')}</span>` : ''}</span>
         </button>`;
       };
-      const emCurso = emCursoOrd.map((t) => cartao(t, t.situacao === 'pico' ? 'No pico' : 'Em curso')).join('');
-      const preparo = emPreparoOrd.map((t) => cartao(t, `Começa ${quando(t)}`)).join('');
+      const emCurso = emCursoOrd.map((t) => cartao(t, t.situacao === 'pico' ? '<span class="v2-sit atencao"><i></i>No pico</span>' : '<span class="v2-sit andando"><i></i>Em curso</span>')).join('');
+      const preparo = emPreparoOrd.map((t) => cartao(t, `<span class="quando">começa ${esc(quando(t))}</span>`)).join('');
       const depois = s.proximas.length ? `<p class="sz-depois">Depois: ${s.proximas.map((t) => `<button type="button" class="sz-link" data-saz-temp="${esc(t.id)}" data-saz-foco="depois-${esc(t.id)}" data-saz-ver>${esc(t.nome)}</button> ${quando(t)}`).join(' · ')}</p>` : '';
 
       // Detalhe da temporada aberta. Tarefas (js/tarefas-ui.js): o prazo sugerido é a véspera do começo da temporada.
@@ -123,14 +126,15 @@
         ? `<p class="sz-base">Pico em <b>${esc(NOME[aberta.pico])}</b>: ${aberta.fonte.valorPico} ${esc(aberta.fonte.unidade)} no ano passado. Meses com pelo menos ${Math.round(GC.sazonal.LIMIAR * 100)}% do pior valor contam como temporada.</p>${barras(aberta, mes)}<p class="sz-fonte">Base: ${esc(aberta.fonte.rotulo)}, a mesma série da página da secretaria.</p>`
         : '<p class="sz-base">Data conhecida do calendário da cidade. A base não tem série mensal para esta época, então o calendário não mostra intensidade nem pico.</p>';
       const detalhe = `<section class="rel-cartao sz-detalhe" id="sz-detalhe" tabindex="-1" aria-label="Detalhe: ${esc(aberta.nome)}">
-          <h3>${ic(aberta.icone)} ${esc(aberta.nome)} <small>${esc(nomeArea(aberta.area))} · ${esc(GC.sazonal.periodo(aberta))}</small></h3>
+          <div class="sz-detalhe-topo"><span class="v2-qd sz-qd">${ic(aberta.icone)}</span>
+            <h3>${esc(aberta.nome)} <small>${esc(nomeArea(aberta.area))} · ${esc(GC.sazonal.periodo(aberta))}</small></h3></div>
           <p>Por causa de ${esc(aberta.porque)}. Preparar ${plural(aberta.preparo.length, 'mês', 'meses')} antes${aberta.preparo.length ? ` (${aberta.preparo.map((m) => CURTO[m]).join(', ')})` : ''}.</p>
           ${base}
           <h4>O que fazer</h4>
           <ul class="w-saz-acoes">${aberta.acoes.map((a) => `<li>${esc(a.texto)}${a.meta ? meta(a.meta) : ''}${podePassar ? `<button type="button" class="tf-prefill" data-tf-prefill="${esc(a.texto)}" title="Passar como demanda">Passar</button>` : ''}</li>`).join('')}</ul>
           <span class="sz-detalhe-acoes">
             ${aberta.camada ? `<button type="button" class="btn-sec" data-saz-camada="${esc(aberta.camada)}">${ic('map-pin')} Ver no mapa</button>` : ''}
-            <button type="button" class="btn-sec btn-maia-tela" data-maia="${esc(`Como está a preparação para ${aberta.nome.toLowerCase()}?`)}"><i class="ti ti-sparkles" aria-hidden="true"></i> Perguntar à Maia</button>
+            <button type="button" class="btn-maia-tela" data-maia="${esc(`Como está a preparação para ${aberta.nome.toLowerCase()}?`)}"><i class="ti ti-sparkles" aria-hidden="true"></i> Perguntar à Maia</button>
           </span>
           ${GC.htmlBlocoTarefas ? GC.htmlBlocoTarefas({ tipo: 'temporada', id: aberta.id, nome: aberta.nome, area: aberta.area, prazoSugerido: prazoAntes(aberta) }) : ''}
         </section>`;
@@ -140,24 +144,32 @@
       const metas = s.todas.flatMap((t) => t.acoes.filter((a) => a.meta).map((a) => ({ t, m: a.meta })))
         .sort((a, b) => peso(a.m) - peso(b.m));
       const concluidas = metas.filter((x) => x.m.concluida).length;
-      const situacaoMeta = (m) => (m.concluida ? ['ok', 'Concluído', ''] : m.atrasada ? ['atrasada', 'Atrasado', 'A temporada já começou e o compromisso não chegou a 100%'] : ['', `Prazo ${m.prazo}`, '']);
-      const tabela = metas.length ? `<div class="sz-tabela-rolagem"><table class="sec-tabela sz-metas"><thead><tr><th>Temporada</th><th>Secretaria</th><th>Compromisso do plano</th><th>Progresso</th><th>Situação</th></tr></thead><tbody>
-          ${metas.map(({ t, m }, k) => { const [cls, txt, dica] = situacaoMeta(m); return `<tr class="${daPasta(t) ? '' : 'fora-pasta'}">
-            <td><button type="button" class="sz-link" data-saz-temp="${esc(t.id)}" data-saz-foco="meta-${k}" data-saz-ver>${esc(t.nome)}</button></td><td>${esc(nomeArea(t.area))}</td><td>${esc(m.titulo)}</td>
-            <td class="sz-prog-cel"><span class="sz-prog ${cls}"><i style="width:${Math.min(100, m.progressoPct)}%"></i></span> ${m.progressoPct}%</td>
-            <td><span class="sz-selo ${cls === 'atrasada' ? 'ruim' : cls}"${dica ? ` title="${esc(dica)}"` : ''}>${cls === 'atrasada' ? ic('alert-triangle') + ' ' : cls === 'ok' ? ic('check') + ' ' : ''}${esc(txt)}</span></td></tr>`; }).join('')}
-        </tbody></table></div>` : '<p>Nenhum compromisso do plano ligado às temporadas.</p>';
+      // Situação em bolinha + palavra (v2-sit): concluído, atrasado (com o porquê) ou o prazo, que ainda anda.
+      const situacaoMeta = (m) => (m.concluida ? ['ok', 'ok', 'Concluído', ''] : m.atrasada ? ['atrasada', 'critico', 'Atrasado', 'A temporada já começou e o compromisso não chegou a 100%'] : ['', 'andando', `Prazo ${m.prazo}`, '']);
+      const tabela = metas.length ? `<div class="v2-tbl-caixa sz-tabela-rolagem"><table class="v2-tbl sz-metas"><thead><tr><th>Temporada</th><th>Secretaria</th><th>Compromisso do plano</th><th>Progresso</th><th>Situação</th></tr></thead><tbody>
+          ${metas.map(({ t, m }, k) => { const [cls, sit, txt, dica] = situacaoMeta(m); return `<tr class="${daPasta(t) ? '' : 'fora-pasta'}">
+            <td class="t"><button type="button" class="sz-link" data-saz-temp="${esc(t.id)}" data-saz-foco="meta-${k}" data-saz-ver>${esc(t.nome)}</button></td><td>${esc(nomeArea(t.area))}</td><td>${esc(m.titulo)}</td>
+            <td class="sz-prog-cel"><span class="v2-prog sz-prog ${cls}"><i style="width:${Math.min(100, m.progressoPct)}%"></i></span><b>${m.progressoPct}%</b></td>
+            <td><span class="v2-sit ${sit}"${dica ? ` title="${esc(dica)}"` : ''}><i></i>${esc(txt)}</span></td></tr>`; }).join('')}
+        </tbody></table></div>` : '<p class="w-saz-vazio">Nenhum compromisso do plano ligado às temporadas.</p>';
 
-      el.innerHTML = `
+      // Números em placas pastel (v2): o número grande com a palavra ao lado; a dos compromissos é pêssego com
+      // atraso e menta em dia.
+      const pal = (k, um, varios) => (k === 1 ? um : varios);
+      const placa = (cor, rot, num, palavra, apoio, extra = '') => `<div class="placa ${cor} sz-placa${extra}"><small>${rot}</small>
+          <span class="sz-placa-num"><b>${num}</b><span>${palavra}</span></span><span class="sz-placa-apoio">${apoio}</span></div>`;
+      const html = `
         <header class="sec-topo sz-topo">
-          <div><h2>📅 Calendário sazonal</h2><p>As épocas do ano que pedem algo da prefeitura e o que preparar antes de cada uma.</p></div>
-          <span class="sz-topo-acoes">${seletor}${GC.pode && GC.pode('sazonal.editar', null) ? `<button type="button" class="btn-sec sz-config" data-saz-config title="Temporadas, meses, preparo e o que fazer">${ic('settings')} Configurar</button>` : ''}<button type="button" class="btn-sec btn-maia-tela" data-maia="O que preparar para os próximos meses?"><i class="ti ti-sparkles" aria-hidden="true"></i> O que preparar, com a Maia</button></span>
+          <div><h2>Calendário sazonal</h2><p>As épocas do ano que pedem algo da prefeitura e o que preparar antes de cada uma.</p></div>
+          <span class="sz-topo-acoes">${seletor}${GC.pode && GC.pode('sazonal.editar', null) ? `<button type="button" class="btn-sec sz-config" data-saz-config title="Temporadas, meses, preparo e o que fazer">${ic('settings')} Configurar</button>` : ''}<button type="button" class="btn-maia-tela" data-maia="O que preparar para os próximos meses?"><i class="ti ti-sparkles" aria-hidden="true"></i> O que preparar, com a Maia</button></span>
         </header>
         ${alerta}
-        <div class="sz-kpis" aria-live="polite">
-          <div class="sz-kpi"><small>Em curso em ${esc(s.nomeMes)}</small><b>${plural(s.emCurso.length, 'temporada', 'temporadas')}</b><span>${esc(s.emCurso.map((t) => t.nome).join(', ') || 'nenhuma')}</span></div>
-          <div class="sz-kpi"><small>Preparar agora</small><b>${plural(s.emPreparo.length, 'temporada', 'temporadas')}</b><span>${esc(s.emPreparo.map((t) => t.nome).join(', ') || 'nada')}</span></div>
-          <div class="sz-kpi${n ? ' ruim' : ''}"><small>Compromissos de preparo</small><b>${n ? plural(n, 'atrasado', 'atrasados') : 'em dia'}</b><span>${concluidas} de ${metas.length} concluídos</span></div>
+        <div class="sz-kpis">
+          ${placa('ceu', `Em curso em ${esc(s.nomeMes)}`, s.emCurso.length, pal(s.emCurso.length, 'temporada', 'temporadas'), esc(s.emCurso.map((t) => t.nome).join(', ') || 'Nenhuma'))}
+          ${placa('lavanda', 'Preparar agora', s.emPreparo.length, pal(s.emPreparo.length, 'temporada', 'temporadas'), esc(s.emPreparo.map((t) => t.nome).join(', ') || 'Nada para preparar'))}
+          ${n
+    ? placa('pessego', 'Compromissos de preparo', n, pal(n, 'atrasado', 'atrasados'), `${concluidas} de ${metas.length} concluídos`, ' ruim')
+    : placa('menta', 'Compromissos de preparo', concluidas, `de ${metas.length} concluídos`, 'Nenhum atrasado')}
         </div>
         <div class="sz-colunas">
           <section class="rel-cartao sz-mes">
@@ -182,6 +194,12 @@
           <h3>Compromissos de preparo <small>os compromissos do plano ligados a cada temporada</small></h3>
           ${tabela}
         </section>`;
+      // O app chama atualizar() a cada passo da simulação: sem nada novo, a tela fica como está (o foco, o mouse
+      // e a rolagem da grade não se perdem).
+      if (!forcar && html === ultimoHtml) return;
+      forcar = false;
+      ultimoHtml = html;
+      el.innerHTML = html;
 
       // Celular: a grade rola na horizontal; mostra o mês escolhido em vez de janeiro.
       if (rolarGrade && el.querySelector) {
@@ -221,7 +239,7 @@
 
     return {
       // Trocar de mês recomeça o detalhe pela temporada daquele mês.
-      mostrar(r, c) { if (r && (r.mes || null) !== (rota.mes || null)) { rolarGrade = true; sel = null; } rota = r || rota; ctx = c || ctx; desenhar(); },
+      mostrar(r, c) { if (r && (r.mes || null) !== (rota.mes || null)) { rolarGrade = true; sel = null; } rota = r || rota; ctx = c || ctx; forcar = true; desenhar(); },
       atualizar(c) {
         ctx = c || ctx;
         if (el.querySelector && el.querySelector('.tf-bloco .cb-form:not([hidden])')) return; // não apaga o que está sendo escrito

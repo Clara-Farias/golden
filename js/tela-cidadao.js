@@ -240,6 +240,9 @@
       .forEach((a) => r.push({ tipo: 'aviso', icone: 'speakerphone', titulo: a.titulo, detalhe: `Aviso · ${GC.NIVEIS_AVISO[a.nivel]}`, alvo: a.id }));
     (conteudo.todasFaq || conteudo.faq).filter((f) => tem(f.tema, f.pergunta, f.resposta))
       .forEach((f) => r.push({ tipo: 'pergunta', icone: 'help-circle', titulo: f.pergunta, detalhe: `Pergunta frequente · ${f.tema}`, alvo: f.pergunta }));
+    // A carta de serviços (js/data-servicos-cidadao.js, fase 2 do portal): abre a ficha do serviço.
+    (GC.CARTA_SERVICOS || []).filter((s) => tem(s.nome, s.oQueE, s.palavras || ''))
+      .forEach((s) => r.push({ tipo: 'carta', icone: s.icone, titulo: s.nome, detalhe: `Serviço · ${s.acao ? 'pelo portal' : s.onde}`, alvo: s.id }));
     GC.SERVICOS_CIDADAO.filter((s) => tem(s.nome, 'pedir servico conserto'))
       .forEach((s) => r.push({ tipo: 'servico', icone: s.icone, titulo: s.nome, detalhe: `Pedir pelo ${GC.telefonePrefeitura()}`, alvo: GC.telefonePrefeitura() }));
     GC.contatosCidadao().filter((c) => tem(c.numero, c.nome, c.texto, 'telefone ligar'))

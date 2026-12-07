@@ -36,14 +36,14 @@
     let pastasAbertas = !(window.matchMedia && window.matchMedia('(max-width: 720px)').matches);
 
     el.innerHTML = `
-      <header class="sec-topo"><div><h2>📣 Histórico de cobranças</h2><p class="hc-sub"></p></div>
-        <span class="sec-acoes"><button type="button" class="btn-sec hc-csv"><i class="ti ti-download" aria-hidden="true"></i> Baixar CSV</button></span></header>
+      <header class="sec-topo au-topo"><div><h2>Histórico de cobranças</h2><p class="hc-sub"></p></div>
+        <span class="sec-acoes"><button type="button" class="btn-circ hc-csv" aria-label="Baixar a planilha (CSV) das cobranças filtradas"><i class="ti ti-download" aria-hidden="true"></i></button></span></header>
       <div class="hc-kpis"></div>
       <section class="rel-cartao hc-grafico" aria-labelledby="hc-graf-tit"></section>
-      <form class="rel-cartao au-filtros hc-filtros" role="search" aria-label="Filtrar as cobranças">
+      <form class="au-filtros hc-filtros" role="search" aria-label="Filtrar as cobranças">
         <div class="au-linha">
           <label class="au-busca"><i class="ti ti-search" aria-hidden="true"></i><input type="search" name="busca" placeholder="Buscar ocorrência ou bairro…" aria-label="Buscar nas cobranças"></label>
-          <div class="au-periodo" role="group" aria-label="Período">${PERIODOS.map(([v, r]) => `<button type="button" data-periodo="${v}" aria-pressed="false">${r}</button>`).join('')}</div>
+          <div class="v2-seg p au-periodo" role="group" aria-label="Período">${PERIODOS.map(([v, r]) => `<button type="button" data-periodo="${v}" aria-pressed="false">${r}</button>`).join('')}</div>
         </div>
         <div class="hc-chips-linha">
           <div class="hc-chips" role="group" aria-label="Situação"></div>
@@ -207,7 +207,7 @@
           <span class="hc-situacao">${GC.seloCobranca ? GC.seloCobranca(c) : ''}<small>${esc(detalheSituacao(c))}</small></span>
           <i class="ti ti-chevron-down hc-seta" aria-hidden="true"></i>
         </button>
-        ${aberto ? `<div class="hc-detalhe">${GC.htmlHistoricoCobranca ? GC.htmlHistoricoCobranca(c, { horas: true }) : ''}${naAba ? `<button type="button" class="alerta-ver" data-hc-abrir="${esc(c.ocorrenciaId)}">Abrir a ocorrência →</button>` : ''}</div>` : ''}
+        ${aberto ? `<div class="hc-detalhe">${GC.htmlHistoricoCobranca ? GC.htmlHistoricoCobranca(c, { horas: true }) : ''}${naAba ? `<button type="button" class="alerta-ver" data-hc-abrir="${esc(c.ocorrenciaId)}">Abrir a ocorrência</button>` : ''}</div>` : ''}
       </li>`;
     }
 
@@ -298,9 +298,9 @@
     function variacao(atual, antes, { menorMelhor = false, texto }) {
       if (atual === null || antes === null || antes === undefined) return '';
       const d = atual - antes;
-      if (!d) return '<span class="au-delta"><i class="ti ti-equal" aria-hidden="true"></i> igual</span>';
+      if (!d) return '<span class="tend neutro au-delta"><i class="ti ti-equal" aria-hidden="true"></i> igual</span>';
       const bom = menorMelhor ? d < 0 : d > 0;
-      return `<span class="au-delta ${bom ? 'bom' : 'ruim'}"><i class="ti ${d > 0 ? 'ti-arrow-up-right' : 'ti-arrow-down-right'}" aria-hidden="true"></i> ${texto(Math.abs(d))}<span class="sr-only">${d > 0 ? ' a mais' : ' a menos'} que no período anterior</span></span>`;
+      return `<span class="tend ${bom ? 'bom' : 'ruim'} au-delta"><i class="ti ${d > 0 ? 'ti-arrow-up-right' : 'ti-arrow-down-right'}" aria-hidden="true"></i> ${texto(Math.abs(d))}<span class="sr-only">${d > 0 ? ' a mais' : ' a menos'} que no período anterior</span></span>`;
     }
 
     function numeros(n) {
@@ -309,21 +309,21 @@
       const antes = a ? `nos ${f.periodo} dias antes` : '';
       const pct = n.pctNoPrazo;
       const falta = pct === null ? '' : pct >= meta() ? 'na meta' : `${meta() - pct} pts abaixo da meta`;
-      const destaque = `<div class="rel-numero hc-num-destaque">
+      const destaque = `<div class="rel-numero placa ceu au-num hc-num-destaque">
           <small>Respondidas no prazo</small>
           <div class="hc-num-valor"><b class="${nivelPct(pct)}">${pct === null ? '—' : `${pct}%`}</b>${a ? variacao(pct, a.pctNoPrazo, { texto: (v) => `${v} pts` }) : ''}</div>
           ${barra(pct)}
           <span class="hc-num-ref">meta ${meta()}%${falta ? ` · ${falta}` : ''}${a && a.pctNoPrazo !== null ? ` · ${a.pctNoPrazo}% ${antes}` : ''}</span>
         </div>`;
-      const tempo = `<div class="rel-numero">
+      const tempo = `<div class="rel-numero placa nevoa au-num">
           <small>1ª resposta (média)</small>
           <div class="hc-num-valor"><b>${minTexto(n.mediaPrimeiraRespostaMin)}</b>${a ? variacao(n.mediaPrimeiraRespostaMin, a.mediaPrimeiraRespostaMin, { menorMelhor: true, texto: (v) => GC.tempoTexto(Math.max(1, v)) }) : ''}</div>
           <span class="hc-num-ref">${n.respondidas} de ${n.total} respondidas</span>
         </div>`;
-      const atalho = (kpi, rot, v, ligado, cls = '') => `<button type="button" class="rel-numero au-kpi ${cls}" data-kpi="${kpi}" aria-pressed="${ligado}">
+      const atalho = (kpi, rot, v, ligado, cor) => `<button type="button" class="rel-numero placa ${cor} au-num au-kpi" data-kpi="${kpi}" aria-pressed="${ligado}">
         <small>${rot}</small><b>${num(v)}</b><span class="au-kpi-acao">${ligado ? '<i class="ti ti-x" aria-hidden="true"></i> Tirar o filtro' : '<i class="ti ti-filter" aria-hidden="true"></i> Ver só essas'}</span></button>`;
-      const recobradas = atalho('recobradas', 'Cobradas de novo', n.recobradas, f.recobradas);
-      const vencidas = atalho('vencidas', 'Vencidas agora', n.vencidasAgora, f.estado === 'vencidas', n.vencidasAgora ? 'hc-num-critico' : 'hc-num-zero');
+      const recobradas = atalho('recobradas', 'Cobradas de novo', n.recobradas, f.recobradas, 'lavanda');
+      const vencidas = atalho('vencidas', 'Vencidas agora', n.vencidasAgora, f.estado === 'vencidas', n.vencidasAgora ? 'pessego' : 'nevoa');
       // Com alguma vencida, ela abre a fila; sem, vai para o fim.
       el.querySelector('.hc-kpis').innerHTML = n.vencidasAgora
         ? vencidas + destaque + tempo + recobradas

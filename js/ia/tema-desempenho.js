@@ -22,7 +22,7 @@
         : 'Todas as secretarias estão dentro da meta de 85% no prazo.';
       const agora = d.secretarias.filter((s) => s.atrasadas).map((s) => `${area(s.area).nome} (${s.atrasadas})`);
       return {
-        texto: `Nos últimos 30 dias a cidade resolveu ${d.resumo.resolvidas} ocorrências, ${d.resumo.noPrazoPct}% no prazo. ${sobre}${agora.length ? ` Com prazo estourado agora: ${agora.join(', ')}.` : ''}`,
+        texto: `Nos últimos 30 dias a cidade resolveu ${d.resumo.resolvidas} ocorrências, ${d.resumo.noPrazoPct}% no prazo. ${sobre}${agora.length ? ` Com fora do prazo agora: ${agora.join(', ')}.` : ''}`,
         grafico: { tipo: 'barra', titulo: '% resolvido no prazo — 30 dias', rotulos: d.secretarias.map((s) => area(s.area).nome), series: [{ nome: 'No prazo', valores: d.secretarias.map((s) => s.noPrazoPct) }], unidade: '%' },
       };
     },

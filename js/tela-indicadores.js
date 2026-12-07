@@ -351,7 +351,7 @@
       if (!p || !estreita()) return;
       let y0 = null;
       p.onpointerdown = (ev) => { y0 = ev.clientY; p.setPointerCapture(ev.pointerId); f.style.transition = 'none'; };
-      p.onpointermove = (ev) => { if (y0 !== null) f.style.transform = `translateY(${Math.max(0, ev.clientY - y0)}px)`; };
+      p.onpointermove = (ev) => { if (y0 !== null) f.style.transform = `translateY(${Math.max(0, ev.clientY - y0) / (GC.escalaDe ? GC.escalaDe(f) : 1)}px)`; };
       const soltar = (ev) => {
         if (y0 === null) return;
         const dy = ev.clientY - y0; y0 = null;

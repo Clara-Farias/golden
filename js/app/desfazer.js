@@ -17,8 +17,16 @@
       [GC.CHAVE_PEDIDOS]: () => GC.pedidos && GC.pedidos.recarregar(),
       [GC.CHAVE_MODELOS_CRISE]: () => GC.modelosCrise && GC.modelosCrise.recarregar(),
       [GC.CHAVE_SAZONAL]: () => GC.registroSazonal && GC.registroSazonal.recarregar(),
+      [GC.CHAVE_EIXOS]: () => GC.eixosGoverno && GC.eixosGoverno.recarregar(),
       [GC.CHAVE_TAREFAS]: () => GC.tarefas && GC.tarefas.recarregar(),
+      [GC.CHAVE_COMUNICACAO]: () => GC.comunicacao && GC.comunicacao.recarregar(),
+      [GC.CHAVE_FUNDOS_ARTE]: () => GC.fundosArte && GC.fundosArte.recarregar(),
+      [GC.CHAVE_OUVIDORIA]: () => GC.ouvidoria && GC.ouvidoria.recarregar(),
+      [GC.CHAVE_COMUNICADOS]: () => GC.comunicados && GC.comunicados.recarregar(),
       [GC.CHAVE_PRAZOS]: () => GC.parametrosPrazo && GC.parametrosPrazo.recarregar(),
+      [GC.CHAVE_CONTRATOS]: () => GC.registroContratos && GC.registroContratos.recarregar(),
+      [GC.CHAVE_ORCAMENTO]: () => GC.registroOrcamento && GC.registroOrcamento.recarregar(),
+      [GC.CHAVE_DEA]: () => GC.registroDEA && GC.registroDEA.recarregar(),
       [`gc.gabinetes.${cidade()}`]: () => app.telas && app.telas.gabinetes.recarregar(),
     });
     const ls = (() => { try { return window.localStorage; } catch (e) { return null; } })();
@@ -86,7 +94,7 @@
       if ((dados && dados.confirmado) || !GC.confirmar) return null;
       const txt = GC.confirmacaoDe(chave, alvo, dados);
       if (!txt) return null;
-      GC.confirmar(Object.assign({ perigo: true }, txt)).then((sim) => {
+      GC.confirmar(Object.assign({ focoCancelar: true }, txt)).then((sim) => {
         if (!sim) {
           document.querySelectorAll('.cb-erro').forEach((e) => { if (e.textContent === RECADO) e.textContent = ''; });
           return;

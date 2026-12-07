@@ -145,7 +145,13 @@
       menusSoltos().forEach((m) => m.remove()); // menu aberto de uma tabela que vai sumir
       const lista = filtrados();
       const { autor, ultimoAcesso } = estado;
-      if (!lista.length) { caixa.innerHTML = '<p class="au-vazio"><i class="ti ti-user-search" aria-hidden="true"></i> Nenhum usuário com esses filtros.</p>'; return; }
+      if (!lista.length) {
+        caixa.innerHTML = `<div class="au-vazio"><p><i class="ti ti-user-search" aria-hidden="true"></i> Nenhum usuário com esses filtros.</p>
+          <p class="au-vazio-dica">Tente outro nome ou volte a ver as pessoas ativas.</p>
+          <button type="button" class="btn-sec au-limpar-vazio"><i class="ti ti-x" aria-hidden="true"></i> Limpar filtros</button></div>`;
+        caixa.querySelector('.au-limpar-vazio').onclick = () => el.querySelector('.us-limpar').click();
+        return;
+      }
       const porGrupo = new Map();
       lista.forEach((u) => porGrupo.set(u.area || '', (porGrupo.get(u.area || '') || 0) + 1));
       const chip = { ativo: '<span class="us-chip us-chip-ok">Ativo</span>', pendente: '<span class="us-chip us-chip-pendente">Aguardando primeiro acesso</span>', desativado: '<span class="us-chip us-chip-off">Desativado</span>' };
@@ -161,14 +167,19 @@
           const s = situacao(u);
           const eu = u.id === autor.id;
           // Editar e Reativar ficam à vista; o que mexe no acesso (senha, desativar) fica no menu ⋯.
+          // Jeito de usar (js/uso.js): preparar a tela da pessoa e conferir como ela vai ver.
+          const podeUso = s !== 'desativado' && !!opcoes.podePrepararUso && opcoes.podePrepararUso(u);
+          const primeiroNome = (u.nome || '').split(' ')[0];
           const noMenu = [
+            podeUso ? `<button type="button" role="menuitem" data-acao="preparar-uso" data-id="${esc(u.id)}"><i class="ti ti-layout-grid" aria-hidden="true"></i><span>Preparar o jeito de usar<small>Escolher a tela de ${esc(primeiroNome)} antes de entrar</small></span></button>` : '',
+            podeUso && opcoes.urlComo ? `<button type="button" role="menuitem" data-acao="ver-como" data-id="${esc(u.id)}"><i class="ti ti-eye" aria-hidden="true"></i><span>Ver o painel como ${esc(primeiroNome)}<small>Abre numa aba nova, sem login</small></span></button>` : '',
             pode(u, 'editar') && s !== 'desativado' && !eu ? `<button type="button" role="menuitem" data-acao="reenviar" data-id="${esc(u.id)}"><i class="ti ti-key" aria-hidden="true"></i><span>Gerar novo acesso<small>Senha provisória; a atual deixa de valer</small></span></button>` : '',
             s !== 'desativado' && pode(u, 'desativar') && !eu ? `<button type="button" role="menuitem" class="us-menu-perigo" data-acao="desativar" data-id="${esc(u.id)}"><i class="ti ti-user-off" aria-hidden="true"></i><span>Desativar<small>Deixa de entrar no painel</small></span></button>` : '',
           ].filter(Boolean);
           const botoes = [
             pode(u, 'editar') ? `<button type="button" class="us-acao" data-acao="editar" data-id="${esc(u.id)}" title="Editar ${esc(u.nome)}"><i class="ti ti-pencil" aria-hidden="true"></i> Editar</button>` : '',
             s === 'desativado' && pode(u, 'editar') ? `<button type="button" class="us-acao" data-acao="reativar" data-id="${esc(u.id)}" title="Reativar ${esc(u.nome)}"><i class="ti ti-user-check" aria-hidden="true"></i> Reativar</button>` : '',
-            noMenu.length ? `<details class="us-mais"><summary class="us-acao us-acao-icone" title="Mais ações" aria-label="Mais ações para ${esc(u.nome)}"><i class="ti ti-dots" aria-hidden="true"></i></summary><div class="us-menu" role="menu" aria-label="Mais ações para ${esc(u.nome)}">${noMenu.join('<hr class="us-menu-sep">')}</div></details>` : '',
+            noMenu.length ? `<details class="us-mais" data-flutua><summary class="us-acao us-acao-icone" title="Mais ações" aria-label="Mais ações para ${esc(u.nome)}"><i class="ti ti-dots" aria-hidden="true"></i></summary><div class="us-menu" role="menu" aria-label="Mais ações para ${esc(u.nome)}">${noMenu.join('<hr class="us-menu-sep">')}</div></details>` : '',
           ].join('');
           const visao = (GC.papelDoUsuario(u) || {}).visao === 'pasta' ? 'pasta' : 'cidade';
           return `${tituloGrupo}<tr class="${s === 'desativado' ? 'us-off' : ''}${eu ? ' us-eu' : ''}">
@@ -188,6 +199,8 @@
           else if (b.dataset.acao === 'desativar') confirmarDesativar(u);
           else if (b.dataset.acao === 'reativar') resultado(opcoes.aoReativar(u.id), `${u.nome} pode entrar de novo no painel.`);
           else if (b.dataset.acao === 'reenviar') confirmarReenvio(u);
+          else if (b.dataset.acao === 'preparar-uso') opcoes.aoPrepararUso(u);
+          else if (b.dataset.acao === 'ver-como') window.open(opcoes.urlComo(u), '_blank', 'noopener');
         };
       });
       caixa.querySelectorAll('.us-mais').forEach(ligarMenu);
@@ -202,11 +215,12 @@
     function posicionar(d) {
       const menu = d._menu;
       const r = d.querySelector('summary').getBoundingClientRect();
-      const h = menu.offsetHeight;
-      const w = menu.offsetWidth;
+      const z = GC.escalaDe ? GC.escalaDe(menu) : 1; // em pixels da tela; no fim, divide pela escala
+      const h = menu.offsetHeight * z;
+      const w = menu.offsetWidth * z;
       const cabeEmbaixo = r.bottom + 6 + h < window.innerHeight - 8;
-      menu.style.top = `${cabeEmbaixo ? r.bottom + 6 : Math.max(8, r.top - 6 - h)}px`;
-      menu.style.left = `${Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8))}px`;
+      menu.style.top = `${(cabeEmbaixo ? r.bottom + 6 : Math.max(8, r.top - 6 - h)) / z}px`;
+      menu.style.left = `${Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) / z}px`;
     }
     function ligarMenu(d) {
       const resumo = d.querySelector('summary');
@@ -268,14 +282,17 @@
     function dialogo(html, aoEnviar) {
       const dlg = document.createElement('dialog');
       dlg.className = 'cr-dialogo us-dialogo';
-      dlg.innerHTML = `<form method="dialog" class="cr-dialogo-form" novalidate>${html}</form>`;
+      dlg.innerHTML = `<form method="dialog" class="cr-dialogo-form" novalidate data-validar>${html}</form>`;
       document.body.appendChild(dlg);
       const form = dlg.querySelector('form');
       form.addEventListener('submit', (ev) => {
         ev.preventDefault();
         if (!ev.submitter || ev.submitter.value !== 'ok') { dlg.close(); return; }
+        if (!form.reportValidity()) return; // a mensagem aparece em cada campo (js/formularios.js)
         if (aoEnviar(form) !== false) dlg.close();
       });
+      // Mexeu no campo: o erro que veio do cadastro (e-mail repetido…) some na hora.
+      form.addEventListener('input', (ev) => { const p = ev.target.name && form.querySelector(`p[data-erro="${ev.target.name}"]`); if (p) p.hidden = true; });
       dlg.addEventListener('close', () => dlg.remove());
       dlg.showModal();
       return dlg;
@@ -311,7 +328,7 @@
         <p class="us-erro" data-erro="geral" hidden></p>
         <div class="cr-dialogo-botoes">
           <button type="submit" value="voltar" class="btn-sec">Cancelar</button>
-          <button type="submit" value="ok" class="btn-primario">${novo ? 'Cadastrar' : 'Salvar'}</button>
+          <button type="submit" value="ok" class="btn-primario">${novo ? 'Cadastrar' : 'Salvar mudanças'}</button>
         </div>`, (form) => {
         const d = { nome: form.nome.value, cargo: form.cargo.value };
         if (novo) d.email = form.email.value;
@@ -345,7 +362,7 @@
         <div class="us-senha"><code>${esc(senha)}</code><button type="button" class="btn-sec us-copiar"><i class="ti ti-copy" aria-hidden="true"></i> Copiar</button></div>
         <p class="us-fixo"><i class="ti ti-eye-off" aria-hidden="true"></i> Ela não aparece de novo. Se perder, gere um novo acesso.</p>
         <p class="us-fixo">Login: <b>${esc(u.email)}</b></p>
-        <div class="cr-dialogo-botoes"><button type="submit" value="voltar" class="btn-primario">Pronto</button></div>`, () => true);
+        <div class="cr-dialogo-botoes"><button type="submit" value="voltar" class="btn-primario">Fechar</button></div>`, () => true);
       dlg.querySelector('.us-copiar').onclick = async (ev) => {
         try { await navigator.clipboard.writeText(senha); ev.currentTarget.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i> Copiada'; } catch (e) { /* sem área de transferência: a senha está na tela */ }
       };

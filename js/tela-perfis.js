@@ -10,7 +10,6 @@
     cidade: { nome: 'Cidade toda', icone: 'building-community', explica: 'Painel inteiro, todas as secretarias. É o lado de quem cobra e decide.' },
     pasta: { nome: 'Uma secretaria', icone: 'building', explica: 'Painel recortado na secretaria da pessoa. É o lado de quem responde e opera.' },
   };
-  const ICONE_EXIBICAO = { completa: 'layout-grid', resumida: 'layout-list', so_resumida: 'lock' };
   const ALCANCE_NOME = { cidade: 'Toda a cidade', pasta: 'Toda a pasta', delegadas: 'Só o delegado à pessoa' };
   const MOTIVOS = {
     permissao: 'O seu perfil não permite mexer em perfis de acesso.',
@@ -57,11 +56,11 @@
           : '<span class="us-chip us-chip-off">Do sistema</span>';
       return `<article class="pf-cartao${x.sistema ? '' : ' pf-criado'}${x.alterado ? ' pf-ajustado' : ''}">
         <div class="pf-cartao-topo"><h3><a href="#/usuarios/perfis/${esc(encodeURIComponent(x.id))}" data-abrir="${esc(x.id)}">${esc(x.nome)}</a></h3>${chip}</div>
-        <p class="pf-visao"><i class="ti ti-${v.icone}" aria-hidden="true"></i> ${esc(v.nome)}${GC.EXIBICOES[x.exibicao] ? ` <span class="pf-exibicao" title="${esc(GC.EXIBICOES[x.exibicao].explica)}"><i class="ti ti-${ICONE_EXIBICAO[x.exibicao]}" aria-hidden="true"></i> Visão ${esc(GC.EXIBICOES[x.exibicao].nome.toLowerCase())}</span>` : ''}</p>
+        <p class="pf-visao"><i class="ti ti-${v.icone}" aria-hidden="true"></i> ${esc(v.nome)}</p>
         ${x.descricao ? `<p class="pf-desc">${esc(x.descricao)}</p>` : ''}
         <p class="pf-numeros">${plural(n, 'permissão', 'permissões')} · ${plural(uso, 'pessoa', 'pessoas')}</p>
         <div class="pf-cartao-pe">
-          <button type="button" class="us-acao" data-abrir="${esc(x.id)}"><i class="ti ti-${!estado.podeGerir ? 'eye' : 'pencil'}" aria-hidden="true"></i> ${!estado.podeGerir ? 'Ver' : 'Editar'}</button>
+          <button type="button" class="us-acao" data-abrir="${esc(x.id)}"><i class="ti ti-${!estado.podeGerir ? 'eye' : 'pencil'}" aria-hidden="true"></i> ${!estado.podeGerir ? 'Ver perfil' : 'Editar'}</button>
           ${estado.podeGerir ? `<button type="button" class="us-acao" data-duplicar="${esc(x.id)}"><i class="ti ti-copy" aria-hidden="true"></i> Duplicar</button>` : ''}
           ${verComo ? `<a class="us-acao" href="${esc(verComo)}" target="_blank" rel="noopener" title="Abre o painel numa aba nova, como alguém com este perfil"><i class="ti ti-external-link" aria-hidden="true"></i> Ver o painel como</a>` : ''}
           ${!x.sistema && estado.podeGerir ? `<button type="button" class="us-acao us-acao-perigo" data-excluir="${esc(x.id)}" ${uso ? `disabled title="${esc(MOTIVOS['em-uso'])}"` : ''}><i class="ti ti-trash" aria-hidden="true"></i> Excluir</button>` : ''}
@@ -77,7 +76,7 @@
         <p class="us-aviso${aviso ? ' us-aviso-erro' : ''}" role="status" ${aviso ? '' : 'hidden'}>${esc(aviso)}</p>
         <section class="rel-cartao pf-bloco">
           <div class="pf-bloco-cab"><div><h3>Perfis do sistema</h3>
-            <p class="us-fixo">${estado.podeGerir ? 'Vêm prontos. Dá para ajustar nome, descrição, como o painel abre e as permissões (o que a pessoa enxerga fica) e voltar ao padrão de fábrica quando quiser.' : 'Os perfis que vêm prontos. Só o gestor geral muda.'}</p></div>
+            <p class="us-fixo">${estado.podeGerir ? 'Vêm prontos. Dá para ajustar nome, descrição e permissões (a visão fica) e voltar ao padrão de fábrica quando quiser.' : 'Os perfis que vêm prontos. Só o gestor geral muda.'}</p></div>
             ${estado.podeGerir ? '<button type="button" class="btn-primario pf-novo"><i class="ti ti-shield-plus" aria-hidden="true"></i> Novo perfil</button>' : ''}</div>
           <div class="pf-grade">${sistema.map(cartao).join('')}</div>
         </section>
@@ -96,7 +95,7 @@
         b.onclick = () => x && confirmar({
           titulo: `Excluir o perfil ${x.nome}?`,
           texto: 'O perfil some da lista e não dá para desfazer. A exclusão fica registrada na auditoria.',
-          botao: 'Excluir',
+          botao: 'Excluir perfil',
           perigo: true,
           acao: () => opcoes.aoExcluir(x.id),
         });
@@ -117,8 +116,8 @@
           nome: novo ? `${base.nome} (cópia)` : x.nome,
           descricao: novo ? (base.descricao || '') : x.descricao || '',
           visao: de.visao,
-          exibicao: de.exibicao || 'completa',
           permissoes: Object.assign({}, de.permissoes),
+          resumido: !!(GC.limparTravas ? GC.limparTravas(de.travas) : {}).detalhe,
           comparar: novo ? base.id : '',
         };
       }
@@ -133,7 +132,7 @@
       const outros = GC.perfisAcesso.lista().filter((p) => !x || p.id !== x.id);
       el.innerHTML = `
         <p class="pf-voltar"><a href="#/usuarios/perfis" data-voltar><i class="ti ti-arrow-left" aria-hidden="true"></i> Perfis de acesso</a></p>
-        <form class="rel-cartao pf-editor" novalidate>
+        <form class="rel-cartao pf-editor" novalidate data-validar>
           <div class="pf-bloco-cab"><div><h3>${esc(titulo)}</h3>
             <p class="us-fixo">${sub}</p></div>
             ${x && GC.urlVerComo && GC.urlVerComo(x.id) ? `<a class="us-acao" href="${esc(GC.urlVerComo(x.id))}" target="_blank" rel="noopener"><i class="ti ti-external-link" aria-hidden="true"></i> Ver o painel como</a>` : ''}</div>
@@ -150,11 +149,11 @@
             : !so && uso > 0 ? `<p class="us-fixo"><i class="ti ti-lock" aria-hidden="true"></i> ${esc(MOTIVOS['visao-em-uso'])}</p>` : ''}
           ${doSistema && x.alterado ? `<div class="pf-ajustado-aviso"><i class="ti ti-adjustments" aria-hidden="true"></i><span>Ajustado${x.atualizadoEm ? ` em ${esc(quando(x.atualizadoEm))}` : ''}. O padrão de fábrica continua guardado.</span>${so ? '' : '<button type="button" class="us-acao pf-restaurar"><i class="ti ti-restore" aria-hidden="true"></i> Voltar ao padrão</button>'}</div>` : ''}
           <p class="us-erro" data-erro="visao" hidden></p>
-          <fieldset class="pf-visoes pf-exibicoes"${so ? ' disabled' : ''}><legend>Como o painel abre</legend>
-            ${Object.entries(GC.EXIBICOES).map(([id, e]) => `<label class="pf-visao-op"><input type="radio" name="exibicao" value="${id}"${rascunho.exibicao === id ? ' checked' : ''}${x && x.id === 'gestor_geral' && id === 'so_resumida' ? ' disabled' : ''}>
-              <span><b><i class="ti ti-${ICONE_EXIBICAO[id]}" aria-hidden="true"></i> ${esc(e.nome)}</b><small>${esc(e.explica)}</small></span></label>`).join('')}
+          <fieldset class="pf-trava"${so ? ' disabled' : ''}><legend>Jeito de usar</legend>
+            <label class="pf-visao-op"><input type="checkbox" name="resumido"${rascunho.resumido ? ' checked' : ''}>
+              <span><b><i class="ti ti-lock" aria-hidden="true"></i> Só o modo resumido</b><small>As telas abrem sempre resumidas para quem tem este perfil, mesmo que a pessoa escolha outra coisa. Não vale para quem gerencia usuários ou perfis.</small></span></label>
           </fieldset>
-          <p class="us-erro" data-erro="exibicao" hidden></p>
+          <p class="us-erro" data-erro="travas" hidden></p>
           <div class="pf-comparar"><label>Comparar com <select name="comparar"><option value="">Nenhum</option>${outros.map((p) => `<option value="${esc(p.id)}"${rascunho.comparar === p.id ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>
             <span class="pf-legenda" hidden><span class="pf-marca pf-marca-mais">a mais</span> <span class="pf-marca pf-marca-menos">a menos</span> <span class="pf-marca pf-marca-outro">outro alcance</span></span></div>
           <div class="pf-permissoes"></div>
@@ -177,7 +176,7 @@
           desenharPermissoes(form, so);
         };
       });
-      form.querySelectorAll('[name="exibicao"]').forEach((r) => { r.onchange = () => { rascunho.exibicao = r.value; }; });
+      if (form.resumido) form.resumido.onchange = () => { rascunho.resumido = form.resumido.checked; };
       form.comparar.onchange = () => { rascunho.comparar = form.comparar.value; desenharPermissoes(form, so); };
       if (form.nome) form.nome.oninput = () => { rascunho.nome = form.nome.value; };
       if (form.descricao) form.descricao.oninput = () => { rascunho.descricao = form.descricao.value; };
@@ -188,7 +187,7 @@
       const restaurar = form.querySelector('.pf-restaurar');
       if (restaurar) restaurar.onclick = () => confirmar({
         titulo: `Voltar ${x.nome} ao padrão?`,
-        texto: 'Nome, descrição, a forma como o painel abre e as permissões voltam aos de fábrica, para todas as pessoas com este perfil. A mudança fica registrada na auditoria.',
+        texto: 'Nome, descrição e permissões voltam aos de fábrica, para todas as pessoas com este perfil. A mudança fica registrada na auditoria.',
         botao: 'Voltar ao padrão',
         acao: () => opcoes.aoRestaurar(x.id),
         depois: () => { rascunho = null; desenhar(); },
@@ -196,7 +195,8 @@
       form.onsubmit = (ev) => {
         ev.preventDefault();
         if (so) return;
-        const d = { nome: rascunho.nome, descricao: rascunho.descricao, exibicao: rascunho.exibicao, permissoes: rascunho.permissoes };
+        if (!form.reportValidity()) return; // campo vazio: a mensagem fica nele (js/formularios.js)
+        const d = { nome: rascunho.nome, descricao: rascunho.descricao, permissoes: rascunho.permissoes, travas: rascunho.resumido ? { detalhe: 'resumido' } : {} };
         if (!doSistema) d.visao = rascunho.visao;
         const r = novo ? opcoes.aoCriar(Object.assign(d, { base: base.id })) : opcoes.aoEditar(x.id, d);
         form.querySelectorAll('.us-erro').forEach((p) => { p.hidden = true; });

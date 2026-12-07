@@ -18,16 +18,16 @@
       const resto = pendentes.filter((o) => !cobrar.includes(o) && !gabinete.includes(o));
       const rotulo = (o) => `${o.titulo} (${bairro(o.bairroId).nome})`;
       const partes = [`São ${plural(pendentes.length, 'exceção esperando você', 'exceções esperando você')}.`];
-      if (cobrar.length) partes.push(`${cobrar.length === 1 ? 'Uma está' : `${cobrar.length} estão`} com prazo estourado e ${cobrar.length === 1 ? 'pede' : 'pedem'} cobrança: comece por ${rotulo(cobrar[0])}.`);
+      if (cobrar.length) partes.push(`${cobrar.length === 1 ? 'Uma está' : `${cobrar.length} estão`} fora do prazo e ${cobrar.length === 1 ? 'pede' : 'pedem'} cobrança: comece por ${rotulo(cobrar[0])}.`);
       if (gabinete.length) partes.push(`${gabinete.length === 1 ? 'Uma envolve' : `${gabinete.length} envolvem`} mais de uma secretaria e pode${gabinete.length === 1 ? '' : 'm'} pedir gabinete de crise: ${nomes(gabinete.slice(0, 2).map(rotulo))}.`);
       if (resto.length) partes.push(`${resto.length === 1 ? 'A outra' : `As outras ${resto.length}`} se repete${resto.length === 1 ? '' : 'm'} no bairro e ${resto.length === 1 ? 'pode' : 'podem'} esperar a secretaria, ou ser priorizada${resto.length === 1 ? '' : 's'}.`);
       const lote = cobrar.slice(0, MAX_LOTE);
       const primeira = cobrar[0] || gabinete[0] || resto[0];
       return {
         cenario: 'decisoes',
-        texto: `${partes.join(' ')}${lote.length > 1 ? ' Posso cobrar as de prazo estourado de uma vez.' : ''}`,
+        texto: `${partes.join(' ')}${lote.length > 1 ? ' Posso cobrar de uma vez as que estão fora do prazo.' : ''}`,
         acoes: [
-          ...(lote.length > 1 ? [{ rotulo: `📣 Cobrar as ${lote.length} de prazo estourado`, tipo: 'agirLote', payload: { acao: 'cobrar', ocorrenciaIds: lote.map((o) => o.id) } }] : []),
+          ...(lote.length > 1 ? [{ rotulo: `📣 Cobrar as ${lote.length} fora do prazo`, tipo: 'agirLote', payload: { acao: 'cobrar', ocorrenciaIds: lote.map((o) => o.id) } }] : []),
           ...(lote.length === 1 ? [{ rotulo: `📣 Cobrar: ${lote[0].titulo}`, tipo: 'agir', payload: { ocorrenciaId: lote[0].id, acao: 'cobrar' } }] : []),
           { rotulo: `Ver no mapa: ${primeira.titulo}`, tipo: 'focarOcorrencia', payload: { ocorrenciaId: primeira.id } },
         ],

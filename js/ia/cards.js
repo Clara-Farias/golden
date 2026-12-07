@@ -6,7 +6,9 @@
   if (!GC.arquivosMaia) return;
   const st = () => GC.storeAtual;
   const W = 1080;
-  const FONTE = "Inter, 'Segoe UI', Arial, sans-serif";
+  const FONTE_PADRAO = "Inter, 'Segoe UI', Arial, sans-serif";
+  // A fonte da arte (js/comunicacao-arte.js) vale durante o desenho de um card (GC.cardMaia é síncrono).
+  let FONTE = FONTE_PADRAO;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const area = (id) => GC.data.areas.find((a) => a.id === id);
   const bairro = (id) => GC.data.bairros.find((b) => b.id === id);
@@ -16,25 +18,36 @@
   const num = (n) => Number(n).toLocaleString('pt-BR');
 
   // ---- marca: cores da tela (com a personalização aplicada) e o logo próprio, se houver ----
-  function marca() {
+  // arte: { estilo, fundo } (js/comunicacao-arte.js). "claro" e "destaque" trocam as cores de lugar.
+  function marca(arte = {}) {
     const css = typeof document !== 'undefined' && document.documentElement && typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement) : null;
     const v = (nome, padrao) => { const x = css && css.getPropertyValue(nome).trim(); return /^#[0-9a-f]{6}$/i.test(x || '') ? x : padrao; };
-    const primaria = v('--primaria', '#0f4c5c');
+    const primaria = v('--primaria', '#14161c');
     const claroSobre = GC.contraste ? GC.contraste(primaria, '#ffffff') >= 4.5 : true;
     let logo = null;
     try {
       const r = GC.personalizacao ? GC.personalizacao.config().resolver(GC.usuarioAtual ? GC.usuarioAtual() : null) : null;
       logo = r && r.marca && r.marca.logo && /^data:image\//.test(r.marca.logo) ? r.marca.logo : null;
     } catch (e) { logo = null; }
-    return {
+    const m = {
       primaria,
-      escura: v('--primaria-escura', '#0a3a47'),
-      destaque: v('--acento', '#f36f21'),
-      sobreDestaque: v('--sobre-acento', '#17262b'),
-      sobre: claroSobre ? '#ffffff' : '#17262b',
-      claro: GC.misturarCor ? GC.misturarCor(primaria, '#ffffff', 0.93) : '#eef3f3',
+      escura: v('--primaria-escura', '#000000'),
+      destaque: v('--acento', '#5b7cfa'),
+      sobreDestaque: v('--sobre-acento', '#14161c'),
+      sobre: claroSobre ? '#ffffff' : '#14161c',
+      claro: GC.misturarCor ? GC.misturarCor(primaria, '#ffffff', 0.93) : '#f4f5f9',
       logo,
+      estilo: arte.estilo || 'escuro',
+      fundo: arte.fundo || 'curvas-canto',
+      imagem: null,
     };
+    if (/^img:/.test(m.fundo)) {
+      const f = GC.fundosArte ? GC.fundosArte.buscar(m.fundo) : null;
+      if (f && /^data:image\//.test(f.src)) m.imagem = f.src; else m.fundo = 'curvas-canto';
+    }
+    if (m.estilo === 'claro') return Object.assign(m, { sobre: m.escura });
+    if (m.estilo === 'destaque') return Object.assign(m, { base: m.destaque, sobre: m.sobreDestaque, destaque: m.escura, sobreDestaque: '#ffffff' });
+    return m;
   }
 
   // Quebra o texto em linhas de até n caracteres (o SVG não quebra sozinho).
@@ -58,20 +71,31 @@
   // Grafismo do manual (Redes sociais): no fundo escuro, curvas de nível saindo pelo canto de cima e pelo de baixo,
   // longe do número; régua cartográfica sob o cabeçalho. No card claro (gráfico) só a régua: nada atrás de dado.
   const G = () => GC.grafismo;
+  // claro: o card de gráfico (evolução), sempre claro e sem nada atrás do dado, qualquer que seja a arte escolhida.
   function moldura(c, m, miolo, { claro = false } = {}) {
     const tinta = claro ? m.escura : m.sobre;
+    const semente = G() ? G().semente(c.fonte || c.titulo || cidade()) : 7;
     // A máscara apaga as curvas antes de chegarem ao texto: ficam só no canto de cima, à direita.
-    const curvas = !claro && G()
-      ? `<defs><radialGradient id="vd-curvas-g" cx="1" cy="0" r="0.78"><stop offset="0.35" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+    const curvasCanto = () => `<defs><radialGradient id="vd-curvas-g" cx="1" cy="0" r="0.78"><stop offset="0.35" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
           <mask id="vd-curvas"><rect width="${W}" height="${W}" fill="url(#vd-curvas-g)"/></mask></defs>
-        <g mask="url(#vd-curvas)">${G().curvas({ w: W, h: W, cor: m.sobre, op: 0.16, esp: 2, niveis: 16, semente: G().semente(c.fonte || cidade()),
-          morros: [{ x: W * 1.08, y: -W * 0.06, s: W * 0.42, a: 1.2 }] })}</g>`
-      : '';
+        <g mask="url(#vd-curvas)">${G().curvas({ w: W, h: W, cor: tinta, op: 0.16, esp: 2, niveis: 16, semente,
+          morros: [{ x: W * 1.08, y: -W * 0.06, s: W * 0.42, a: 1.2 }] })}</g>`;
+    const grade = () => `<defs><pattern id="vd-grade" width="72" height="72" patternUnits="userSpaceOnUse"><path d="M72 0H0V72" fill="none" stroke="${tinta}" stroke-opacity="0.1" stroke-width="2"/></pattern></defs>
+        <rect width="${W}" height="${W}" fill="url(#vd-grade)"/>`;
+    const textura = claro || !G() ? '' : m.fundo === 'curvas-canto' ? curvasCanto()
+      : m.fundo === 'curvas' ? G().curvas({ w: W, h: W, cor: tinta, op: 0.1, esp: 2, niveis: 14, semente })
+        : m.fundo === 'grade' ? grade() : '';
     const regua = G() ? `<g transform="translate(72 184)" opacity="${claro ? 0.45 : 0.55}">${G().regua(240, 8, 12, tinta)}</g>` : '';
-    const fundo = claro
+    // Imagem de fundo enviada: cobre o card, com um véu da cor do modelo para o texto continuar legível.
+    const veu = m.estilo === 'claro' ? [m.claro, 0.84] : m.estilo === 'destaque' ? [m.base, 0.82] : [m.escura, 0.7];
+    const imagem = !claro && m.imagem ? `<image href="${m.imagem}" x="0" y="0" width="${W}" height="${W}" preserveAspectRatio="xMidYMid slice"/>
+        <rect width="${W}" height="${W}" fill="${veu[0]}" fill-opacity="${veu[1]}"/>` : '';
+    const base = claro || m.estilo === 'claro'
       ? `<rect width="${W}" height="${W}" fill="${m.claro}"/>`
-      : `<defs><linearGradient id="vd-fundo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m.escura}"/><stop offset="1" stop-color="${m.primaria}"/></linearGradient></defs>
-         <rect width="${W}" height="${W}" fill="url(#vd-fundo)"/>${curvas}`;
+      : m.estilo === 'destaque' ? `<rect width="${W}" height="${W}" fill="${m.base}"/>`
+        : `<defs><linearGradient id="vd-fundo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m.escura}"/><stop offset="1" stop-color="${m.primaria}"/></linearGradient></defs>
+         <rect width="${W}" height="${W}" fill="url(#vd-fundo)"/>`;
+    const fundo = `${base}${imagem}${textura}`;
     const logo = m.logo
       ? `<image href="${m.logo}" x="72" y="64" width="84" height="84" preserveAspectRatio="xMidYMid meet"/>`
       : `<rect x="72" y="64" width="84" height="84" rx="20" fill="${m.destaque}"/>${texto(114, 121, iniciais(cidade()), { tam: 34, peso: 800, cor: m.sobreDestaque, ancora: 'middle', n: 4, max: 1 })}`;
@@ -82,8 +106,8 @@
       ${regua}
       ${miolo}
       <line x1="72" y1="952" x2="${W - 72}" y2="952" stroke="${tinta}" stroke-opacity="0.2" stroke-width="2"/>
-      ${texto(72, 996, `Fonte: ${c.fonte}`, { tam: 22, peso: 500, cor: tinta, op: 0.75, n: 60, max: 1 })}
-      ${texto(W - 72, 996, 'Dados de demonstração', { tam: 22, peso: 500, cor: tinta, op: 0.6, ancora: 'end', n: 30, max: 1 })}
+      ${c.fonte ? texto(72, 996, `Fonte: ${c.fonte}`, { tam: 22, peso: 500, cor: tinta, op: 0.75, n: 60, max: 1 }) : ''}
+      ${c.semDados ? '' : texto(W - 72, 996, 'Dados de demonstração', { tam: 22, peso: 500, cor: tinta, op: 0.6, ancora: 'end', n: 30, max: 1 })}
     </svg>`;
   }
 
@@ -178,7 +202,7 @@
         };
       },
       svg(c, m) {
-        const NIVEL = { alto: ['#dc2626', '#ffffff', 'RISCO ALTO'], medio: ['#c2410c', '#ffffff', 'RISCO MÉDIO'], baixo: ['#eab308', '#0b1d22', 'ATENÇÃO'] };
+        const NIVEL = { alto: ['#d63a3f', '#ffffff', 'RISCO ALTO'], medio: ['#f5923e', '#14161c', 'RISCO MÉDIO'], baixo: ['#f2c94c', '#14161c', 'ATENÇÃO'] }; // v2: --critica, --g-media, --g-baixa
         const [fundo, letra, rotulo] = NIVEL[c.nivel] || NIVEL.baixo;
         return moldura(c, m, `
           <rect x="72" y="226" width="300" height="64" rx="32" fill="${fundo}"/>
@@ -231,15 +255,40 @@
       },
       texto: (c) => (c.futura ? `Card da próxima entrega "${c.titulo}" (${c.bairro}, ${c.data}).` : `Card da entrega "${c.titulo}" (${c.bairro}, ${c.data}).`),
     },
+
+    // Título e chamada: a arte de qualquer publicação (também a avulsa), com o texto escrito na ficha.
+    // Fica fora dos cards que a Maia oferece (semMaia).
+    livre: {
+      nome: 'Título e chamada',
+      semMaia: true,
+      alvo: () => '',
+      dados: (alvo, arte = {}) => ({ selo: arte.selo || '', titulo: arte.titulo || 'Título da arte', chamada: arte.chamada || '', fonte: '', semDados: true }),
+      svg(c, m) {
+        const y0 = c.selo ? 400 : 360;
+        const fim = y0 + altura(c.titulo, 20, 4, 84);
+        return moldura(c, m, `
+          ${c.selo ? texto(72, 300, c.selo.toUpperCase(), { tam: 30, peso: 800, cor: m.destaque, n: 30, max: 1 }) : ''}
+          ${texto(72, y0, c.titulo, { tam: 84, peso: 800, cor: m.sobre, n: 20, max: 4 })}
+          ${c.chamada ? texto(72, Math.min(fim + 30, 820), c.chamada, { tam: 38, peso: 500, cor: m.sobre, op: 0.9, n: 44, max: 3 }) : ''}`);
+      },
+      texto: (c) => `Card "${c.titulo}".`,
+    },
   };
 
-  // O mesmo SVG na prévia, no PNG e nos testes.
-  GC.cardMaia = function ({ modelo, alvo }) {
+  // O mesmo SVG na prévia, no PNG e nos testes. arte: { estilo, fonte, fundo, titulo, chamada, selo }
+  // (js/comunicacao-arte.js); sem arte, o padrão da Prefeitura.
+  GC.cardMaia = function ({ modelo, alvo, arte }) {
     const md = MODELOS[modelo] || MODELOS.numero;
-    const campos = md.dados(alvo);
-    return { modelo: modelo in MODELOS ? modelo : 'numero', nomeModelo: md.nome, campos, svg: md.svg(campos, marca()) };
+    const a = GC.normalizarArte ? GC.normalizarArte(arte || {}) : Object.assign({ estilo: 'escuro', fonte: 'marca', fundo: 'curvas-canto' }, arte || {});
+    FONTE = GC.fonteArte ? GC.fonteArte(a.fonte) : FONTE_PADRAO;
+    try {
+      const campos = md.dados(alvo, a);
+      return { modelo: modelo in MODELOS ? modelo : 'numero', nomeModelo: md.nome, campos, arte: a, svg: md.svg(campos, marca(a)) };
+    } finally { FONTE = FONTE_PADRAO; }
   };
-  GC.MODELOS_CARD = Object.keys(MODELOS);
+  // Os cards que a Maia oferece (o "Título e chamada" é só da ficha da publicação).
+  GC.MODELOS_CARD = Object.keys(MODELOS).filter((k) => !MODELOS[k].semMaia);
+  GC.NOMES_MODELO_CARD = Object.fromEntries(Object.entries(MODELOS).map(([k, x]) => [k, x.nome]));
 
   const svgUrl = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   const png = (svg) => new Promise((ok, erro) => {
@@ -256,8 +305,7 @@
 
   GC.arquivosMaia.registrar('card', {
     nome: 'Card para redes sociais',
-    // A legenda (o texto do post) é rascunho da Maia (js/ia/rascunhos.js, tipo 'post'), não card.
-    quando: (q) => !/\blegenda\b/.test(q) && /\b(card|post|postagem|arte|banner)\b|imagem para (as )?redes|para (as )?redes sociais|instagram/.test(q),
+    quando: (q) => /\b(card|post|postagem|arte|banner)\b|imagem para (as )?redes|para (as )?redes sociais|instagram/.test(q),
     params(q, ent, ctx) {
       const modelo = /chuva|aviso|alerta|alaga|desliza|risco/.test(q) ? 'aviso'
         : /entreg|inaugur|conclu|conquista|vem ai/.test(q) ? 'entrega'
@@ -276,9 +324,9 @@
       return GC.baixarArquivo(await png(g.svg), `${nome}.png`, 'image/png');
     },
     // Os outros modelos de card, já no assunto do pedido.
-    acoes: (p) => [{ rotulo: 'Escrever a legenda do post', tipo: 'perguntar', payload: { texto: 'Escreva a legenda do post para as redes sociais' } }].concat(Object.keys(MODELOS).filter((k) => k !== p.modelo).map((k) => ({
+    acoes: (p) => GC.MODELOS_CARD.filter((k) => k !== p.modelo).map((k) => ({
       rotulo: `Card: ${MODELOS[k].nome.toLowerCase()}`, tipo: 'perguntar',
       payload: { texto: { numero: 'Faça um card para as redes com o número em destaque', evolucao: 'Faça um card para as redes com a evolução em 6 meses', aviso: 'Faça um card para as redes com o aviso de chuva', entrega: 'Faça um card para as redes sobre a última entrega' }[k] },
-    }))),
+    })),
   });
 })(window.GC = window.GC || {});

@@ -10,7 +10,10 @@
   // tarefa: { id, texto, area, responsavelId (null = a secretaria), prazoEm, contexto: { tipo, id, nome },
   //   status: 'a_fazer' | 'fazendo' | 'feita' | 'cancelada', criadaEm, criadaPor: { id, nome, area },
   //   feitaEm, evidencia, cobradaEm, respostaPendente, cobrancas, historico: [{ t, texto, quem, tipo? }],
-  //   ultimaAtualizacaoEm, atualizacaoPedidaEm, duvida: { texto, t, quem } | null, esclarecidaEm }
+  //   ultimaAtualizacaoEm, atualizacaoPedidaEm, duvida: { texto, t, quem } | null, esclarecidaEm, checklistId?,
+  //   campo?: { checklistId, checkins, fotos, itens, pendencia, offline } }
+  // Campo (spec 2026-11-18, fase 1): chegar (check-in), sair, anexarFoto/tirarFoto (a imagem em js/fotos-campo.js),
+  // marcarItem do roteiro (js/checklists-campo.js) e concluir com pendência. Nenhum muda prazo.
   // Portal do servidor (spec 2026-11-17): quem faz dá notícia (atualizar), tira dúvida (duvidar) com quem passou, que
   // responde (esclarecer); quem acompanha pede notícia sem cobrar (pedirAtualizacao). Nenhum deles muda status ou prazo.
 
@@ -20,6 +23,10 @@
     alerta: { nome: 'Alerta', icone: 'alert-triangle' },
     gabinete: { nome: 'Gabinete de crise', icone: 'building-community' },
     avulsa: { nome: 'Avulsa', icone: 'clipboard-list' },
+    // "Pedir atualização" de uma fonte de dados (tela #/fontes, js/fontes-dados.js): id = a fonte.
+    fonte: { nome: 'Fonte de dados', icone: 'database' },
+    // Aviso da Maia (js/ia/sinais.js): id = o do sinal. Com a demanda aberta, o sinal sai da lista.
+    sinal: { nome: 'Aviso da Maia', icone: 'radar' },
   };
   GC.STATUS_TAREFA = { a_fazer: 'A fazer', fazendo: 'Em andamento', feita: 'Feita', cancelada: 'Cancelada' };
   // Prazos prontos do formulário (minutos a partir de agora). "Até uma data" fica no próprio formulário.
@@ -46,6 +53,26 @@
     permissao: 'Você não pode fazer isso nesta demanda.',
     nao_encontrada: 'Essa demanda não existe mais.',
     gabinete: 'Esse gabinete não está mais aberto.',
+    pendencia_campo: 'Falta o que o roteiro de campo pede. Diga o motivo para concluir mesmo assim.',
+    sem_roteiro: 'Esta demanda não tem roteiro de campo.',
+    teto_fotos: 'Já tem 4 fotos neste momento. Tire uma antes de pôr outra.',
+    foto: 'Não deu para guardar a foto.',
+    item: 'Esse item não está no roteiro.',
+    custo: 'Diga o valor e escolha o programa que paga.',
+  };
+
+  // "Gera gasto?" (spec docs/specs/2026-12-01-vila-dourada-despesa-de-exercicios-anteriores-design.md, decisão 9): a
+  // ordem que custa diz quanto e de que programa sai. Nunca barra a ordem: sem disponível, sai com semOrcamento (o
+  // retrato da hora), e o que for feito sem empenho até 31/12 vira despesa de exercícios anteriores (GC.ordensCusto).
+  // d: { valorMi, programa } → { ok, custo } | falha('custo'). area: a pasta da demanda (o programa tem de ser dela).
+  GC.validarCustoOrdem = function (d, area, quem = {}, em = Date.now()) {
+    const valorMi = Math.round(Number(d && d.valorMi) * 100) / 100;
+    const prog = GC.orcamento && GC.orcamento.programa && d ? GC.orcamento.programa(d.programa) : null;
+    if (!(valorMi > 0) || !prog || prog.area !== area) return { ok: false, motivo: 'custo' };
+    return {
+      ok: true,
+      custo: { valorMi, programa: prog.id, disponivelNaHoraMi: prog.disponivelMi, semOrcamento: valorMi > prog.disponivelMi + 1e-9, informadoPor: { id: quem.id || null, nome: quem.nome || '' }, em, empenhado: null },
+    };
   };
 
   const limpo = (t, max) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, max);
@@ -60,6 +87,41 @@
     if (t.status === 'feita') return `feita há ${tt(agora - (t.feitaEm || agora))}`;
     if (t.status === 'cancelada') return 'cancelada';
     return agora > t.prazoEm ? `atrasada há ${tt(agora - t.prazoEm)}` : `vence em ${tt(t.prazoEm - agora)}`;
+  };
+
+  // Onde é a demanda: o local escrito por quem passou ou, se está ligada a um alerta, o lugar da ocorrência.
+  // { texto, bairro, coords: [lat, lng] | null } ou null. O check-in de campo mede a distância até coords.
+  GC.pontoDaDemanda = function (t) {
+    const bairros = (GC.data && GC.data.bairros) || [];
+    const bairro = (id) => bairros.find((b) => b.id === id);
+    if (t.local) {
+      const b = bairro(t.local.bairroId);
+      return { texto: t.local.texto, bairro: b ? b.nome : '', coords: b ? b.centro : null };
+    }
+    if (t.contexto && t.contexto.tipo === 'alerta') {
+      const o = [...((GC.data && GC.data.ocorrencias) || []), ...((GC.data && GC.data.ocorrenciasExtras) || [])].find((x) => x.id === t.contexto.id);
+      if (o) {
+        const b = bairro(o.bairroId);
+        return { texto: o.titulo, bairro: b ? b.nome : '', coords: o.lat != null ? [o.lat, o.lng] : b ? b.centro : null };
+      }
+    }
+    return null;
+  };
+  // Distância em metros entre [lat, lng] e [lat, lng].
+  GC.distanciaM = function (a, b) {
+    const r = Math.PI / 180;
+    const dLat = (b[0] - a[0]) * r;
+    const dLng = (b[1] - a[1]) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLng / 2) ** 2;
+    return Math.round(2 * 6371000 * Math.asin(Math.sqrt(h)));
+  };
+  // Centro da cidade: a média dos centros dos bairros. GPS a mais de 30 km daqui vira check-in simulado (a cidade é
+  // fictícia sobre coordenadas reais: na demonstração, o aparelho está quase sempre longe).
+  GC.CAMPO_LONGE_DA_CIDADE_M = 30000;
+  GC.centroDaCidade = function () {
+    const cs = ((GC.data && GC.data.bairros) || []).map((b) => b.centro).filter(Boolean);
+    if (!cs.length) return null;
+    return [cs.reduce((s, c) => s + c[0], 0) / cs.length, cs.reduce((s, c) => s + c[1], 0) / cs.length];
   };
 
   GC.criarTarefas = function ({ armazenamento, agora = () => (GC.agora ? GC.agora() : Date.now()), chave = 'gc.tarefas' } = {}) {
@@ -96,12 +158,21 @@
       if (local.texto || local.bairroId) dados.local = local;
       const detalhe = limpo(d.detalhe, 600);
       if (detalhe) dados.detalhe = detalhe;
+      // Roteiro de campo escolhido por quem passou (js/checklists-campo.js); 'nenhum' = trabalho de escritório.
+      // Sem escolha, GC.checklistDaDemanda sugere na hora.
+      if (d.checklistId && (d.checklistId === GC.SEM_ROTEIRO || (GC.CHECKLISTS_CAMPO && GC.CHECKLISTS_CAMPO[d.checklistId]))) dados.checklistId = d.checklistId;
+      // Custo da ordem (opcional): valor e programa da pasta.
+      if (d.custo) {
+        const c = GC.validarCustoOrdem(d.custo, d.area, d.quem || {}, t);
+        if (!c.ok) return c;
+        dados.custo = c.custo;
+      }
       return { ok: true, dados };
     }
 
     function passar(d, quem = {}) {
       estado = ler();
-      const v = validar(d || {});
+      const v = validar(Object.assign({}, d || {}, { quem }));
       if (!v.ok) return v;
       const t = Object.assign({ id: `tf-${++estado.seq}` }, v.dados, {
         status: 'a_fazer', criadaEm: agora(), criadaPor: { id: quem.id || null, nome: quem.nome || '', area: quem.area || null },
@@ -132,16 +203,136 @@
       return null;
     }, 'iniciar');
 
-    const concluir = (id, evidencia, quem = {}) => mudar(id, (t) => {
-      if (!aberta(t)) return falha('estado');
-      const e = limpo(evidencia, GC.LIMITES_TAREFA.resposta);
-      if (!e) return falha('evidencia');
-      Object.assign(t, { status: 'feita', feitaEm: agora(), evidencia: e, respostaPendente: false, atualizacaoPedidaEm: null });
-      nota(t, `Feita: ${e}`, quem.nome);
-      return null;
-    }, 'concluir');
+    // opcoes: { campo (quem conclui está no campo: o portal do servidor), motivoPendencia }. Com roteiro de campo e
+    // quem faz concluindo (pelo portal, ou depois de um gesto de campo), item obrigatório sem fazer pede o motivo:
+    // sem ele, { ok: false, motivo: 'pendencia_campo', faltam }; com ele, conclui e grava t.campo.pendencia.
+    // Nada trava o serviço. Demanda sem roteiro (escritório) conclui como sempre.
+    const concluir = (id, evidencia, quem = {}, opcoes = {}) => {
+      let faltam = null;
+      const r = mudar(id, (t) => {
+        if (!aberta(t)) return falha('estado');
+        const e = limpo(evidencia, GC.LIMITES_TAREFA.resposta);
+        if (!e) return falha('evidencia');
+        const quemFaz = !!quem.id && quem.id === t.responsavelId;
+        const sit = GC.situacaoCampo && (opcoes.campo || (t.campo && quemFaz)) ? GC.situacaoCampo(t) : null;
+        let pendencia = null;
+        if (sit && sit.faltam.length) {
+          const m = limpo(opcoes.motivoPendencia, GC.LIMITES_TAREFA.resposta);
+          if (!m) { faltam = sit.faltam.map((i) => ({ id: i.id, texto: i.texto, curto: i.curto || null, exige: i.exige || null })); return falha('pendencia_campo'); }
+          pendencia = { itens: sit.faltam.map((i) => i.id), motivo: m, t: agora() };
+        }
+        if (sit) {
+          const c = garantirCampo(t);
+          const ultimo = c.checkins[c.checkins.length - 1];
+          if (ultimo && !ultimo.saidaEm) ultimo.saidaEm = agora();
+          c.pendencia = pendencia;
+        }
+        Object.assign(t, { status: 'feita', feitaEm: agora(), evidencia: e, respostaPendente: false, atualizacaoPedidaEm: null });
+        nota(t, `Feita: ${e}`, quem.nome);
+        if (pendencia) nota(t, `Concluída com pendência (${GC.textoFaltamCampo(sit.faltam)}): ${pendencia.motivo}`, quem.nome, 'campo');
+        return null;
+      }, 'concluir');
+      return faltam ? Object.assign(r, { faltam }) : r;
+    };
 
-    const cancelar = (id, motivo, quem = {}) => mudar(id, (t) => {
+    // ---------- Campo (portal do servidor, spec 2026-11-18) ----------
+    // O bloco t.campo nasce no primeiro gesto de campo e fixa o roteiro. Nenhum gesto de campo muda prazo.
+    function garantirCampo(t) {
+      if (!t.campo) {
+        const roteiro = GC.checklistDaDemanda ? GC.checklistDaDemanda(t) : null;
+        t.campo = { checklistId: roteiro ? roteiro.id : null, checkins: [], fotos: [], itens: {}, pendencia: null, offline: [] };
+      }
+      return t.campo;
+    }
+    const comecar = (t, quem) => {
+      if (t.status !== 'a_fazer') return;
+      t.status = 'fazendo';
+      nota(t, 'Começou', quem.nome);
+    };
+
+    // Check-in: { lat, lng, precisaoM, modo: 'gps' | 'manual' }. GPS longe da cidade vira 'simulado' e grava o
+    // ponto da demanda. Começa a demanda se ela estava "A fazer". Pode haver mais de um (a equipe volta outro dia).
+    const chegar = (id, local = {}, quem = {}) => mudar(id, (t) => {
+      if (!aberta(t)) return falha('estado');
+      const ponto = GC.pontoDaDemanda(t);
+      const alvo = ponto && ponto.coords;
+      let modo = local.modo === 'gps' && Number.isFinite(local.lat) && Number.isFinite(local.lng) ? 'gps' : 'manual';
+      let lat = modo === 'gps' ? local.lat : null;
+      let lng = modo === 'gps' ? local.lng : null;
+      const centro = GC.centroDaCidade();
+      if (modo === 'gps' && centro && GC.distanciaM([lat, lng], centro) > GC.CAMPO_LONGE_DA_CIDADE_M) {
+        modo = 'simulado';
+        [lat, lng] = alvo || centro;
+      }
+      const distanciaM = modo === 'gps' && alvo ? GC.distanciaM([lat, lng], alvo) : modo === 'simulado' && alvo ? 0 : null;
+      const precisaoM = modo === 'gps' && Number.isFinite(local.precisaoM) ? Math.round(local.precisaoM) : null;
+      const c = garantirCampo(t);
+      const anterior = c.checkins[c.checkins.length - 1];
+      if (anterior && !anterior.saidaEm) anterior.saidaEm = agora();
+      c.checkins.push({ t: agora(), quem: quem.nome || '', quemId: quem.id || null, lat, lng, precisaoM, distanciaM, modo, saidaEm: null });
+      comecar(t, quem);
+      const onde = modo === 'simulado' ? ' (local simulado: o GPS estava fora da cidade)' : modo === 'manual' ? ' (sem localização)' : distanciaM != null ? ` a ${distanciaM} m do ponto` : '';
+      nota(t, `Chegou ao local${onde}`, quem.nome, 'campo');
+      return null;
+    }, 'campo');
+
+    const sair = (id, quem = {}) => mudar(id, (t) => {
+      const c = t.campo;
+      const ultimo = c && c.checkins[c.checkins.length - 1];
+      if (!aberta(t) || !ultimo || ultimo.saidaEm) return falha('estado');
+      ultimo.saidaEm = agora();
+      nota(t, 'Saiu do local', quem.nome, 'campo');
+      return null;
+    }, 'campo');
+
+    // A imagem já foi guardada (GC.fotosCampo.guardar); aqui vai só a referência. Até 4 por momento.
+    const anexarFoto = (id, { fotoId, momento, legenda } = {}, quem = {}) => mudar(id, (t) => {
+      if (!aberta(t)) return falha('estado');
+      if (!fotoId) return falha('foto');
+      if (!GC.MOMENTOS_FOTO || !GC.MOMENTOS_FOTO[momento]) return falha('foto');
+      const c = garantirCampo(t);
+      if (c.fotos.filter((f) => f.momento === momento).length >= (GC.LIMITES_FOTOS_CAMPO ? GC.LIMITES_FOTOS_CAMPO.porMomento : 4)) return falha('teto_fotos');
+      if (c.fotos.some((f) => f.id === fotoId)) return falha('foto');
+      c.fotos.push({ id: String(fotoId), momento, t: agora(), quem: quem.nome || '', quemId: quem.id || null, legenda: limpo(legenda, 120) });
+      comecar(t, quem);
+      nota(t, `Foto de ${GC.MOMENTOS_FOTO[momento].toLowerCase()}`, quem.nome, 'campo');
+      return null;
+    }, 'campo');
+
+    // Só quem anexou, e só com a demanda aberta. A imagem sai do aparelho por quem chamou (GC.fotosCampo.remover).
+    const tirarFoto = (id, fotoId, quem = {}) => mudar(id, (t) => {
+      if (!aberta(t) || !t.campo) return falha('estado');
+      const f = t.campo.fotos.find((x) => x.id === fotoId);
+      if (!f) return falha('nao_encontrada');
+      if (f.quemId && f.quemId !== quem.id) return falha('permissao');
+      t.campo.fotos = t.campo.fotos.filter((x) => x.id !== fotoId);
+      nota(t, `Tirou a foto de ${GC.MOMENTOS_FOTO[f.momento].toLowerCase()}`, quem.nome, 'campo');
+      return null;
+    }, 'campo');
+
+    // Marcar um item do roteiro (os de foto e check-in se marcam sozinhos). Não vai ao histórico.
+    const marcarItem = (id, itemId, feito, quem = {}) => mudar(id, (t) => {
+      if (!aberta(t)) return falha('estado');
+      const roteiro = GC.checklistDaDemanda ? GC.checklistDaDemanda(t) : null;
+      if (!roteiro) return falha('sem_roteiro');
+      const item = roteiro.itens.find((i) => i.id === itemId);
+      if (!item || item.exige) return falha('item');
+      const c = garantirCampo(t);
+      if (feito) c.itens[itemId] = { feito: true, t: agora(), quem: quem.nome || '' };
+      else delete c.itens[itemId];
+      comecar(t, quem);
+      return null;
+    }, 'campo');
+
+    // Quem acompanha viu a conclusão com pendência (abriu pela caixa): sai da caixa. Não vai ao histórico.
+    const verPendencia = (id, quem = {}) => mudar(id, (t) => {
+      const p = t.campo && t.campo.pendencia;
+      if (!p || p.vistaEm) return falha('estado');
+      Object.assign(p, { vistaEm: agora(), vistaPor: quem.nome || '' });
+      return null;
+    }, 'campo');
+
+    const cancelar =(id, motivo, quem = {}) => mudar(id, (t) => {
       if (!aberta(t)) return falha('estado');
       const m = limpo(motivo, GC.LIMITES_TAREFA.resposta);
       if (!m) return falha('motivo');
@@ -178,6 +369,23 @@
       nota(t, `Prazo mudou (${new Date(de).toLocaleDateString('pt-BR')} → ${new Date(p).toLocaleDateString('pt-BR')}): ${m}`, quem.nome);
       return null;
     }, 'remarcar');
+
+    // Custo da ordem depois de passada (quem passou ou a pasta, fase 2: GC.podeNaDEA/ordem.custo) e o empenho, que
+    // tira a ordem do risco de virar DEA. Nenhum dos dois muda status nem prazo.
+    const informarCusto = (id, d, quem = {}) => mudar(id, (t) => {
+      if (t.status === 'cancelada') return falha('estado');
+      const c = GC.validarCustoOrdem(d, t.area, quem, agora());
+      if (!c.ok) return c;
+      t.custo = c.custo;
+      nota(t, `Custo informado: R$ ${c.custo.valorMi.toLocaleString('pt-BR')} mi${c.custo.semOrcamento ? ', sem disponível no programa' : ''}`, quem.nome);
+      return null;
+    }, 'custo');
+    const marcarEmpenhada = (id, quem = {}) => mudar(id, (t) => {
+      if (!t.custo || t.custo.empenhado) return falha('estado');
+      t.custo.empenhado = { quem: quem.id || null, quemNome: quem.nome || '', em: agora() };
+      nota(t, 'Gasto empenhado', quem.nome);
+      return null;
+    }, 'empenhar');
 
     // Notícia do andamento: não muda status nem prazo; atende o pedido de notícia, se havia um.
     const atualizar = (id, texto, quem = {}) => mudar(id, (t) => {
@@ -223,7 +431,8 @@
     const doContexto = (tipo, id) => estado.lista.filter((t) => t.contexto.tipo === tipo && t.contexto.id === String(id));
 
     return {
-      passar, iniciar, concluir, cancelar, cobrar, responder, remarcar, atualizar, duvidar, esclarecer, pedirAtualizacao, validar, lista, buscar, doContexto,
+      passar, iniciar, concluir, cancelar, cobrar, responder, remarcar, informarCusto, marcarEmpenhada, atualizar, duvidar, esclarecer, pedirAtualizacao, validar, lista, buscar, doContexto,
+      chegar, sair, anexarFoto, tirarFoto, marcarItem, verPendencia,
       recarregar() { estado = ler(); emitir('recarga', null); },
       assinar(fn) { ouvintes.add(fn); return () => ouvintes.delete(fn); },
     };

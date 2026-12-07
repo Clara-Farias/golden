@@ -28,6 +28,7 @@
     const nomeDoToggle = {}; // id do interruptor → nome da camada
     Object.keys(CAMADAS).forEach((nome) => { nomeDoToggle[CAMADAS[nome][0]] = nome; });
     const grupos = []; // { btn, inputs(), nome }: montados mais abaixo
+    let painelV2 = null; // o painel do mapa da v2, montado no fim (js/mapa/painel-v2.js)
 
     // Contador do botão Camadas: quantas camadas extras estão ligadas (há quem as ligue por código, sem evento).
     function marcar() {
@@ -36,16 +37,18 @@
       c.textContent = n;
       c.hidden = !n;
       $('camadas-limpar').disabled = !n;
+      if (painelV2) painelV2.atualizarCamadas();
       $('camadas-ligadas').textContent = n ? `${n} ${n > 1 ? 'camadas ligadas' : 'camada ligada'}` : 'Nenhuma camada ligada';
       marcarGrupos();
     }
     // Botão de cada grupo: "Ligar o grupo" ou, com todas as camadas dele ligadas, "Desligar".
     function marcarGrupos() {
-      grupos.forEach(({ btn, inputs, nome }) => {
+      grupos.forEach(({ btn, inputs, nome, recolher }) => {
         const lista = inputs();
         const todas = lista.length > 0 && lista.every((i) => i.checked);
         btn.textContent = todas ? 'Desligar' : 'Ligar o grupo';
         btn.setAttribute('aria-label', `${todas ? 'Desligar' : 'Ligar'} o grupo ${nome}`);
+        if (recolher) recolher();
       });
     }
 
@@ -64,9 +67,13 @@
       app.noPainel(() => { app.subirAoMapa(); if (id && focarNela) mapa[focarNela](id); else mapa.visaoGeral(); });
     }
 
-    // Cada interruptor liga/desliga a sua camada no mapa.
-    Object.values(CAMADAS).forEach(([toggle, ligar]) => {
-      $(toggle).addEventListener('change', (ev) => app.mapa[ligar](ev.target.checked));
+    // Cada interruptor liga/desliga a sua camada no mapa. Ligada, os pinos dela nascem um a um (js/mapa/painel-v2.js).
+    Object.keys(CAMADAS).forEach((nome) => {
+      const [toggle, ligar] = CAMADAS[nome];
+      $(toggle).addEventListener('change', (ev) => {
+        app.mapa[ligar](ev.target.checked);
+        if (ev.target.checked && app.mapa.pmNascer) app.mapa.pmNascer(nome);
+      });
     });
     $('painel-camadas').addEventListener('change', marcar);
     // "Limpar todas": desliga cada camada ligada pelo mesmo caminho do clique (o evento change chama o mapa).
@@ -105,6 +112,21 @@
     $('camadas-fundo-ruas').setAttribute('aria-checked', String(ruas));
     $('camadas-fundo-ruas').addEventListener('click', () => preferirRuas(!ruas));
     app.mapa.mostrarRuas(ruas);
+    // Forma dos pinos: todos redondos (o padrão) ou cada tipo com a sua. Preferência do navegador; só uma classe
+    // no <body> (css/mapa-camadas.css), as camadas não mudam.
+    // Chave nova: a antiga (gc.mapa.pinos) era gravada a cada abertura com o padrão de antes ("tipo").
+    // Só o clique no botão grava.
+    const CHAVE_PINOS = 'gc.mapa.formaPinos';
+    let circulos = true;
+    try { circulos = localStorage.getItem(CHAVE_PINOS) !== 'tipo'; } catch (e) { /* sem armazenamento: redondos */ }
+    function preferirCirculos(v, { guardar = false } = {}) {
+      circulos = !!v;
+      if (guardar) { try { localStorage.setItem(CHAVE_PINOS, circulos ? 'circulos' : 'tipo'); } catch (e) { /* sem armazenamento */ } }
+      $('camadas-pinos-circulos').setAttribute('aria-checked', String(circulos));
+      document.body.classList.toggle('pinos-circulos', circulos); // no <body>: a legenda e os filtros acompanham
+    }
+    $('camadas-pinos-circulos').addEventListener('click', () => preferirCirculos(!circulos, { guardar: true }));
+    preferirCirculos(circulos);
     // Camadas fora do perfil somem do painel (gestor do setor: públicas + as da pasta).
     document.querySelectorAll('#painel-camadas input[type="checkbox"]').forEach((i) => {
       if (podeCamada(i.id)) return;
@@ -112,16 +134,17 @@
       const rotulo = i.closest('label');
       if (rotulo) { rotulo.hidden = true; rotulo.style.display = 'none'; } // .toggle tem display próprio
     });
-    // Contagem em cada camada: quantas pedem atenção (em vermelho) ou, sem nenhuma, o total.
+    // Contagem em cada camada: só o total, neutro (retorno de design de 23/11: "1 lotada" em vermelho não batia
+    // com o que o mapa mostrava). O que pede atenção vai na dica.
     const resumoCamadas = GC.mapaLogica.resumoCamadas();
     Object.values(CAMADAS).forEach(([id, , , chave]) => {
       const c = resumoCamadas[chave];
       const rotulo = $(id) && $(id).closest('label');
       if (!c || !rotulo || rotulo.querySelector('.camada-n')) return;
       const n = document.createElement('small');
-      n.className = `camada-n${c.alerta ? ' alerta' : ''}`;
-      n.textContent = c.alerta ? `${c.alerta} ${c.rotulo[c.alerta > 1 ? 1 : 0]}` : c.total.toLocaleString('pt-BR');
-      n.title = n.textContent; // contagem longa se encurta (css/mapa-camadas.css): o texto inteiro fica na dica
+      n.className = 'camada-n';
+      n.textContent = c.total.toLocaleString('pt-BR');
+      n.title = `${n.textContent} no total${c.alerta ? ` · ${c.alerta} ${c.rotulo[c.alerta > 1 ? 1 : 0]}` : ''}`;
       rotulo.appendChild(n);
     });
 
@@ -136,11 +159,22 @@
       caixa.className = 'camadas-grupo';
       caixa.setAttribute('role', 'group');
       caixa.setAttribute('aria-label', g.nome);
-      caixa.innerHTML = `<div class="camadas-grupo-cab"><span class="camadas-grupo-nome">${GC.escaparHtml(g.nome)}</span><button type="button" class="camadas-grupo-btn"></button></div>`;
-      rotulos.forEach((r) => caixa.appendChild(r));
+      // Grupo sem camada ligada fica recolhido (só o título); a seta abre para escolher.
+      const idCorpo = `camadas-grupo-${GC.mapaLogica.GRUPOS_CAMADAS.indexOf(g)}`;
+      caixa.innerHTML = `<div class="camadas-grupo-cab"><button type="button" class="camadas-grupo-abrir" aria-expanded="false" aria-controls="${idCorpo}"><i class="ti ti-chevron-right" aria-hidden="true"></i><span class="camadas-grupo-nome">${GC.escaparHtml(g.nome)}</span></button><button type="button" class="camadas-grupo-btn"></button></div><div class="camadas-grupo-corpo" id="${idCorpo}"></div>`;
+      const corpo = caixa.querySelector('.camadas-grupo-corpo');
+      rotulos.forEach((r) => corpo.appendChild(r));
       lista.appendChild(caixa);
       caixa.hidden = rotulos.every((r) => r.hidden); // fora do perfil: o grupo inteiro some
       const inputs = () => rotulos.filter((r) => !r.hidden).map((r) => r.querySelector('input'));
+      const abrirBtn = caixa.querySelector('.camadas-grupo-abrir');
+      let abertoPelaPessoa = false;
+      const recolher = () => {
+        const aberto = abertoPelaPessoa || inputs().some((i) => i.checked);
+        caixa.classList.toggle('recolhido', !aberto);
+        abrirBtn.setAttribute('aria-expanded', String(aberto));
+      };
+      abrirBtn.addEventListener('click', () => { abertoPelaPessoa = caixa.classList.contains('recolhido'); recolher(); });
       const btn = caixa.querySelector('.camadas-grupo-btn');
       btn.addEventListener('click', () => {
         const ligar = !inputs().every((i) => i.checked);
@@ -150,7 +184,7 @@
           i.dispatchEvent(new Event('change', { bubbles: true }));
         });
       });
-      grupos.push({ btn, inputs, nome: g.nome });
+      grupos.push({ btn, inputs, nome: g.nome, recolher });
     });
     marcarGrupos();
 
@@ -207,6 +241,13 @@
       marcar();
     }
 
-    return { marcar, abrir, estado, aplicar };
+    // Painel do mapa na identidade v2 (js/mapa/painel-v2.js): filtros e camadas num painel escuro à esquerda, os
+    // filtros ligados em pílulas, Agora / +6 h / +24 h, a fila "Na tela agora" e a ficha. Ele liga e desliga as
+    // camadas por estes mesmos interruptores (o change de sempre).
+    painelV2 = GC.criarPainelMapaV2 ? GC.criarPainelMapaV2(app, { CAMADAS }) : null;
+    marcar();
+
+    // painelV2(): o painel da v2 (ou null), para o clique no bairro abrir a ficha dele (js/app.js).
+    return { marcar, abrir, estado, aplicar, painelV2: () => painelV2 };
   };
 })(window.GC = window.GC || {});

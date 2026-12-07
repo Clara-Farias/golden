@@ -111,7 +111,7 @@
         const unidades = GC.data.areas.flatMap((a) => (GC.data.secretarias[a.id].unidades || []).filter((u) => u.bairroId === p.bairro && u.situacao === 'critica').map((u) => u.nome));
         const atencao = [
           ...abertas.filter((o) => o.severidade === 'critica').map((o) => `Crítica em aberto: ${o.titulo} (${area(o.area).secretaria.nome}).`),
-          ...abertas.filter((o) => o.severidade !== 'critica' && GC.estourada(o)).map((o) => `Prazo estourado: ${o.titulo}.`),
+          ...abertas.filter((o) => o.severidade !== 'critica' && GC.estourada(o)).map((o) => `Fora do prazo: ${o.titulo}.`),
           ...(sat < satCidade ? [`Satisfação de ${sat}%, abaixo da média da cidade (${satCidade}%).`] : []),
           ...unidades.map((u) => `Unidade em situação crítica: ${u}.`),
         ];
@@ -156,12 +156,12 @@
           subtitulo: 'O que está fora da meta, o que pede decisão e os compromissos da reunião',
           periodo: { rotulo: `reunião de ${hojeMais(0)}` },
           kpis: [
-            { rotulo: 'Pedem decisão', valor: num(decisoes.length), detalhe: `${estouradas} com prazo estourado` },
+            { rotulo: 'Pedem decisão', valor: num(decisoes.length), detalhe: `${estouradas} fora do prazo` },
             { rotulo: 'Secretarias abaixo da meta de prazo', valor: num(abaixo.length), detalhe: `meta ${META_PRAZO}%` },
             { rotulo: 'Compromissos do plano em situação crítica', valor: num(metas.length) },
           ],
           topicos: [
-            `${plural(decisoes.length, 'situação pede', 'situações pedem')} decisão${estouradas ? `, ${plural(estouradas, 'com prazo estourado', 'com prazo estourado')}` : ''}.`,
+            `${plural(decisoes.length, 'situação pede', 'situações pedem')} decisão${estouradas ? `, ${plural(estouradas, 'fora do prazo', 'fora do prazo')}` : ''}.`,
             abaixo.length ? `Abaixo da meta de ${META_PRAZO}% no prazo: ${abaixo.map((x) => `${area(x.area).nome} (${x.noPrazoPct}%)`).join(', ')}.` : `Todas as secretarias estão na meta de ${META_PRAZO}% no prazo.`,
             `Cada item tem um responsável e o prazo sugerido de ${prazo}.`,
           ],
@@ -276,6 +276,8 @@
     const data = new Date(GC.agora ? GC.agora() : Date.now()).toISOString().slice(0, 10);
     const nome = `${doc.nome}-${data}`;
     const m = MODELOS[arquivo.modelo];
+    // Arquivo montado pela Maia: vai à auditoria (grupo maia), com o modelo e o formato.
+    if (GC.auditar) GC.auditar('maia_arquivo', { alvo: doc.titulo || arquivo.titulo || arquivo.modelo, detalhe: `${arquivo.modelo} · ${DOWNLOAD[formato] || formato}` });
     if (m.baixar) return m.baixar(doc, formato, nome);
     if (formato === 'pdf') {
       if (!GC.relatorioPdf || !window.jspdf) throw new Error('PDF indisponível sem internet');

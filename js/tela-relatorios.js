@@ -1,9 +1,9 @@
 (function (GC) {
   // Tela de Relatórios: tipo, alvo e período no topo; o relatório montado como documento;
   // exportação em CSV (sempre) e PDF (jsPDF por CDN; sem internet o botão fica desabilitado).
-  // Os números ficam congelados desde a abertura; dados novos só entram pelo botão "Atualizar".
+  // Os números ficam congelados desde a abertura; dados novos só entram pelo botão "Atualizar relatório".
   const esc = (t) => GC.escaparHtml(t);
-  const TIPOS = [['executivo', 'Executivo'], ['secretaria', 'Secretaria'], ['bairro', 'Bairro'], ['alertas', 'Alertas'], ['entregas', 'Entregas'], ['comparacao', 'Comparação']];
+  const TIPOS = [['executivo', 'Executivo'], ['secretaria', 'Secretaria'], ['bairro', 'Bairro'], ['alertas', 'Alertas'], ['entregas', 'Entregas'], ['plano', 'Plano de governo'], ['comparacao', 'Comparação']];
   const PERIODOS = [['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias'], ['12m', '12 meses']];
   // A fonte padrão do jsPDF (WinAnsi) não tem emoji nem "≈": tira o emoji e troca o ≈ por "~".
   const semEmoji = (t) => String(t).replace(/\p{Extended_Pictographic}️?/gu, '').replace(/≈/g, '~').replace(/\s{2,}/g, ' ').trim();
@@ -97,7 +97,7 @@
     doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(120).text(`${m.slogan ? `${m.slogan} · ` : ''}Dados simulados para demonstração · dados de ${dataHoraDe(geradoEm)}`, xTexto, y + 12);
     y += 42;
     doc.setFont('helvetica', 'bold').setFontSize(16).setTextColor(20).text(semEmoji(rel.titulo), margem, y);
-    // Régua cartográfica sob o título (a mesma da tela): 12 segmentos, um sim e um não, na cor da marca.
+    // Régua cartográfica sob o título (grafismo da v1; a tela não a usa mais desde a v2): 12 segmentos, na cor da marca.
     if (GC.grafismo) {
       const L = 120; const a = 4; const p = L / 12;
       doc.setDrawColor(...m.cor).setLineWidth(0.6).rect(margem, y + 6, L, a, 'S');
@@ -122,7 +122,7 @@
       doc.splitTextToSize(`• ${semEmoji(t)}`, largura - 8).forEach((linha, i) => { novaPaginaSe(12); doc.text(linha, margem + (i ? 8 : 0), y); y += 12; });
       y += 2;
     });
-    // Perfil topográfico como divisória entre o resumo e as seções (como na tela).
+    // Perfil topográfico como divisória entre o resumo e as seções (grafismo da v1, só no PDF).
     if (GC.grafismo && rel.secoes.length) {
       const a = 18;
       novaPaginaSe(a + 20);
@@ -221,22 +221,24 @@
     return html + esc(t.slice(ultimo));
   };
 
-  // Cartão de número: o valor manda. A tendência vira um selo ao lado dele ("▲ 10%", com a referência
-  // "vs mês anterior" em cinza) e o detalhe fica em cinza, com a cor da meta só no pontinho.
+  // Cartão de número (placa pastel da v2): o valor manda. A tendência vira a pílula .tend ao lado dele
+  // (menta melhorou, pêssego piorou; "vs mês anterior" embaixo) e o detalhe fica com a cor só no pontinho.
+  // As placas não usam menta nem pêssego, que são da tendência: a cor da placa é só a posição.
   const TEND = /^([▲▼+\-−]?\s?[\d.,]+\s?(?:%|p\.p\.|min|h)?)\s+(.+)$/;
-  const numero = (k) => {
+  const PLACAS = ['ceu', 'lavanda', 'lima', 'nevoa'];
+  const numero = (k, i) => {
     const t = k.tendencia && TEND.exec(k.tendencia.texto);
     const tend = !k.tendencia ? '' : t
-      ? `<span class="rel-tend ${k.tendencia.tom || ''}" title="${esc(k.tendencia.texto)}">${esc(t[1])}</span><span class="rel-tend-ref">${esc(t[2])}</span>`
+      ? `<span class="rel-tend tend${k.tendencia.tom === 'ruim' ? ' ruim' : k.tendencia.tom === 'ok' ? '' : ' neutro'}" title="${esc(k.tendencia.texto)}">${esc(t[1])}</span><span class="rel-tend-ref">${esc(t[2])}</span>`
       : `<span class="rel-tend-ref">${esc(k.tendencia.texto)}</span>`;
-    return `<div class="rel-numero"><small>${esc(k.rotulo)}</small><div class="rel-numero-valor"><b>${esc(k.valor)}</b>${tend}</div>`
+    return `<div class="rel-numero placa ${PLACAS[i % PLACAS.length]}"><small>${esc(k.rotulo)}</small><div class="rel-numero-valor"><b>${esc(k.valor)}</b>${tend}</div>`
       + `${k.detalhe ? `<span class="rel-det ${k.tom ? `t-${k.tom}` : ''}">${esc(k.detalhe)}</span>` : ''}</div>`;
   };
 
   // Formatos secundários (o PDF é o botão principal): sempre no menu "Outros formatos", para a barra caber numa linha.
   const FORMATOS_SEC = [['xlsx', 'Excel', 'planilha'], ['doc', 'Word', 'documento editável'], ['csv', 'CSV', 'dados brutos']];
   const NOME_FORMATO = { csv: 'CSV', xlsx: 'Excel', doc: 'Word', pdf: 'PDF' };
-  const GRAVIDADES = [['critica', 'Crítica'], ['alta', 'Alta'], ['media', 'Média']];
+  const GRAVIDADES = ['critica', 'alta', 'media'].map((g) => [g, GC.nomeUrgencia(g)]);
   // Relatório sem nenhum ajuste do "Montar" (troca de tipo e "Voltar ao relatório completo").
   const SEM_AJUSTES = { ocultar: [], secretarias: [], gravidades: [], comparar: false };
 
@@ -252,13 +254,13 @@
     let detalhesAbertos = false; // tabelas completas recolhidas: a tela mostra o painel; o resto está no PDF/CSV
     el.innerHTML = `
       <div class="rel-topo">
-        <span class="rel-seg rel-tipos" role="tablist" aria-label="Tipo de relatório"></span>
+        <span class="v2-seg p rel-tipos" role="tablist" aria-label="Tipo de relatório"></span>
         <span class="rel-alvo"></span>
         <span class="rel-periodo rel-rotulo">Período <select aria-label="Período"></select><b class="rel-periodo-fixo" hidden>Últimos 30 dias</b><span class="rel-meses" hidden>de <select class="rel-mes-de" aria-label="Primeiro mês"></select> até <select class="rel-mes-ate" aria-label="Último mês"></select></span></span>
-        <span class="rel-montar"><button type="button" class="btn-sec rel-montar-btn" aria-expanded="false" aria-controls="rel-montar-painel"><span aria-hidden="true">⚙</span> Montar</button><div class="rel-montar-painel" id="rel-montar-painel" role="dialog" aria-label="Montar o relatório" hidden></div></span>
-        <span class="rel-exportar"><span class="rel-aviso" aria-live="polite"><button type="button" class="rel-novos" hidden><span aria-hidden="true">●</span> Dados novos · Atualizar</button></span>
+        <span class="rel-montar"><button type="button" class="btn-sec rel-montar-btn" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">⚙</span> Montar</button></span>
+        <span class="rel-exportar"><span class="rel-aviso" aria-live="polite"><button type="button" class="rel-novos" hidden><span aria-hidden="true">●</span> Dados novos · Atualizar relatório</button></span>
           <details class="rel-formatos-menu"><summary class="btn-sec"><span aria-hidden="true">⬇</span> Outros formatos <span class="rel-caret" aria-hidden="true">▾</span></summary><div role="menu">${FORMATOS_SEC.map(([f, n, d]) => `<button type="button" role="menuitem" data-formato="${f}"><b>${n}</b> <small>${d}</small></button>`).join('')}</div></details>
-          <button type="button" class="btn-primario rel-pdf" data-formato="pdf"><span aria-hidden="true">⬇</span> PDF</button></span>
+          <button type="button" class="btn-primario btn-seta rel-pdf" data-formato="pdf">Baixar PDF <span class="seta" aria-hidden="true">⬇</span></button></span>
       </div>
       <div class="rel-conteudo" id="rel-painel"></div>`;
     const tipos = el.querySelector('.rel-tipos');
@@ -357,37 +359,42 @@
     });
 
     // ---- Montar: escolher indicadores e seções (vão para a rota) e escrever as observações (só na tela) ----
+    // O Montar abre na folha à direita da v2 (GC.pecasV2.folha): o relatório continua à vista e muda a cada
+    // marca; o Esc e o clique fora fecham a folha e devolvem o foco ao botão.
     const btnMontar = el.querySelector('.rel-montar-btn');
-    const painelMontar = el.querySelector('.rel-montar-painel');
-    const montarAberto = () => !painelMontar.hidden;
+    let folhaMontar = null;
+    let painelMontar = null;
+    const montarAberto = () => !!folhaMontar;
     function abrirMontar(abrir) {
-      painelMontar.hidden = !abrir;
-      btnMontar.setAttribute('aria-expanded', String(abrir));
-      if (abrir) {
-        desenharMontar();
-        // Abre alinhado ao botão; se passar da borda direita da barra, recua (no estreito o CSS já o estica).
-        painelMontar.style.left = '';
-        const topo = el.querySelector('.rel-topo').getBoundingClientRect();
-        const r = painelMontar.getBoundingClientRect();
-        if (getComputedStyle(painelMontar.parentElement).position === 'relative' && r.right > topo.right - 8) painelMontar.style.left = `${Math.round(topo.right - 8 - r.right)}px`;
-        const primeiro = painelMontar.querySelector('input:not(:disabled), textarea');
-        if (primeiro) primeiro.focus();
-      }
+      if (!abrir) { if (folhaMontar) folhaMontar.fechar(); return; }
+      if (folhaMontar || !GC.pecasV2 || !rel) return;
+      folhaMontar = GC.pecasV2.folha({
+        rotulo: 'Montar o relatório',
+        titulo: 'Montar o relatório',
+        sub: 'O relatório muda a cada marca. O que sai daqui some da tela e dos arquivos; as observações vão só para os arquivos.',
+        corpo: '<div class="rel-montar-corpo"></div>',
+        pe: '<button type="button" class="btn-primario" data-montar-pronto>Ver o relatório</button>',
+        aoFechar: () => { folhaMontar = null; painelMontar = null; btnMontar.setAttribute('aria-expanded', 'false'); },
+      });
+      folhaMontar.el.classList.add('rel-folha-montar');
+      painelMontar = folhaMontar.el.querySelector('.rel-montar-corpo');
+      ligarPainelMontar(painelMontar);
+      folhaMontar.el.querySelector('[data-montar-pronto]').onclick = () => folhaMontar && folhaMontar.fechar();
+      btnMontar.setAttribute('aria-expanded', 'true');
+      desenharMontar();
     }
     btnMontar.onclick = () => abrirMontar(!montarAberto());
-    // Esc fecha só o suspenso aberto (Montar ou "Outros formatos"). Captura no window: roda antes do Esc
-    // geral do app.js (captura no document), que senão fecharia a tela inteira.
+    // Esc fecha só o suspenso aberto ("Outros formatos", a escolha da comparação; a folha do Montar cuida do
+    // dela). Captura no window: roda antes do Esc geral do app.js (captura no document), que fecharia a tela.
     const menuFormatos = el.querySelector('.rel-formatos-menu');
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || el.hidden) return;
-      if (montarAberto()) { abrirMontar(false); btnMontar.focus(); }
-      else if (menuFormatos.open) { menuFormatos.open = false; menuFormatos.querySelector('summary').focus(); }
+      if (menuFormatos.open) { menuFormatos.open = false; menuFormatos.querySelector('summary').focus(); }
       else if (alvo.querySelector('.rel-escolha[open]')) { const d = alvo.querySelector('.rel-escolha'); d.open = false; d.querySelector('summary').focus(); }
       else return;
       e.stopImmediatePropagation();
     }, true);
     document.addEventListener('click', (e) => {
-      if (montarAberto() && !e.target.closest('.rel-montar') && !e.target.closest('.rel-versao')) abrirMontar(false);
       if (menuFormatos.open && !e.target.closest('.rel-formatos-menu')) menuFormatos.open = false;
       const escolha = alvo.querySelector('.rel-escolha[open]');
       if (escolha && !e.target.closest('.rel-escolha')) escolha.open = false;
@@ -414,7 +421,7 @@
       const grupoSec = vale.secretarias && !travada ? `<fieldset class="rel-montar-grupo"><legend>Secretarias</legend>
         ${secs.length < GC.data.areas.length ? '<button type="button" class="rel-link" data-todas-sec>Marcar todas</button>' : ''}
         ${GC.data.areas.map((a) => caixaFiltro('data-sec', a.id, a.nome, secs.includes(a.id), secs.length === 1 && secs.includes(a.id))).join('')}</fieldset>` : '';
-      const grupoGrav = vale.gravidades ? `<fieldset class="rel-montar-grupo"><legend>Gravidade das ocorrências</legend>
+      const grupoGrav = vale.gravidades ? `<fieldset class="rel-montar-grupo"><legend>Urgência das ocorrências</legend>
         ${GRAVIDADES.map(([g, nome]) => caixaFiltro('data-grav', g, nome, gravs.includes(g), gravs.length === 1 && gravs.includes(g))).join('')}</fieldset>` : '';
       const em30 = rota.periodo === '30';
       const grupoCmp = vale.comparar === false ? '' : `<fieldset class="rel-montar-grupo"><legend>Comparação</legend>
@@ -436,7 +443,8 @@
       const nova = todos.filter((x) => (x === id ? ligado : atual.includes(x)));
       return nova.length === todos.length ? [] : nova;
     };
-    painelMontar.addEventListener('change', (e) => {
+    function ligarPainelMontar(painel) {
+    painel.addEventListener('change', (e) => {
       const c = e.target;
       if (c.matches('[data-parte]')) {
         const fora = new Set(ocultosDa());
@@ -450,7 +458,7 @@
         ir({ gravidades: alternar(rota.gravidades && rota.gravidades.length ? rota.gravidades : todos, todos, c.dataset.grav, c.checked) });
       } else if (c.matches('[data-cmp]')) ir({ comparar: c.checked });
     });
-    painelMontar.addEventListener('click', (e) => {
+    painel.addEventListener('click', (e) => {
       const todas = e.target.closest('[data-marcar-todas]');
       if (todas) {
         const ids = new Set(rel.partes[todas.dataset.marcarTodas].map((x) => x.id));
@@ -465,8 +473,7 @@
       }
     });
     // Observações: o documento muda 400 ms depois da última tecla; a rota não muda.
-    let esperaObs = null;
-    painelMontar.addEventListener('input', (e) => {
+    painel.addEventListener('input', (e) => {
       const t = e.target.closest('[data-campo="observacoes"]');
       if (!t) return;
       observacoes[chaveObs()] = t.value;
@@ -475,6 +482,8 @@
       clearTimeout(esperaObs);
       esperaObs = setTimeout(aplicarObservacoes, 400);
     });
+    }
+    let esperaObs = null;
     function aplicarObservacoes() {
       if (!base) return;
       rel = GC.comObservacoes ? GC.comObservacoes(base, observacoes[chaveObs()]) : base;
@@ -492,7 +501,7 @@
       const abaAtiva = tipos.querySelector('.ativo');
       if (abaAtiva && tipos.scrollWidth > tipos.clientWidth) {
         const desvio = abaAtiva.getBoundingClientRect().left - tipos.getBoundingClientRect().left;
-        tipos.scrollLeft += desvio - (tipos.clientWidth - abaAtiva.offsetWidth) / 2;
+        tipos.scrollLeft += desvio / (GC.escalaDe ? GC.escalaDe(tipos) : 1) - (tipos.clientWidth - abaAtiva.offsetWidth) / 2;
       }
       // Só os períodos que mudam este relatório; com um só (bairro), mostra o texto no lugar do select.
       const validos = GC.periodosDoRelatorio ? GC.periodosDoRelatorio(rota.tipo) : PERIODOS.map(([id]) => id);
@@ -505,7 +514,8 @@
       if (intervalo) { mesDe.value = String(intervalo.de); mesAte.value = String(intervalo.ate); }
       periodo.hidden = validos.length < 2 && !aceitaMeses;
       periodoFixo.hidden = !periodo.hidden;
-      periodoFixo.title = { bairro: 'Os dados por bairro existem só para os últimos 30 dias', comparacao: 'Taxas e contagens dos últimos 30 dias; o mês anterior vem ao lado' }[rota.tipo] || '';
+      periodoFixo.textContent = rota.tipo === 'plano' ? 'Hoje' : 'Últimos 30 dias';
+      periodoFixo.title = { bairro: 'Os dados por bairro existem só para os últimos 30 dias', comparacao: 'Taxas e contagens dos últimos 30 dias; o mês anterior vem ao lado', plano: 'O plano mostra a situação de hoje' }[rota.tipo] || '';
       const comp = rota.tipo === 'comparacao' && GC.lerAlvoComparacao ? GC.lerAlvoComparacao(rota.alvo) : null;
       // Comparação de períodos: os dois intervalos ficam no lugar do alvo; o seletor de período some.
       el.querySelector('.rel-periodo').hidden = !!(comp && comp.modo === 'periodos');
@@ -514,9 +524,10 @@
         secretaria: GC.data.areas.map((a) => [a.id, a.secretaria.nome]),
         bairro: GC.data.bairros.map((b) => [b.id, b.nome]),
         entregas: [['-', 'Toda a cidade'], ...GC.data.bairros.map((b) => [b.id, b.nome])],
+        plano: [['-', 'Toda a cidade (por eixo)'], ...GC.data.areas.map((a) => [a.id, a.secretaria.nome])],
       }[rota.tipo];
       // Rótulo visível, como o do Período: o select sozinho não diz o que escolhe.
-      const rotuloAlvo = rota.tipo === 'secretaria' ? 'Secretaria' : 'Bairro';
+      const rotuloAlvo = rota.tipo === 'secretaria' || rota.tipo === 'plano' ? 'Secretaria' : 'Bairro';
       alvo.innerHTML = opcoes ? `<label class="rel-rotulo">${rotuloAlvo} <select>${opcoes.map(([id, nome]) => `<option value="${id}"${id === rota.alvo ? ' selected' : ''}>${esc(nome)}</option>`).join('')}</select></label>` : '';
       const select = alvo.querySelector('select');
       if (select) select.onchange = () => ir({ alvo: select.value });
@@ -526,18 +537,96 @@
     // ---- Comparação: modo (bairros, secretarias, períodos) e o que entra ----
     const MODOS = [['bairros', 'Bairros'], ['secretarias', 'Secretarias'], ['periodos', 'Períodos']];
     let escolhaAberta = false; // o seletor de bairros/secretarias continua aberto entre um clique e outro
-    function controlesComparacao(c) {
-      const modo = `<select class="rel-comp-modo" aria-label="Comparar">${MODOS.map(([id, nome]) => `<option value="${id}"${id === c.modo ? ' selected' : ''}>${nome}</option>`).join('')}</select>`;
-      if (c.modo === 'periodos') {
-        const A = GC.periodoInfo(c.base);
-        const B = GC.periodoInfo(rota.periodo) || { de: 9, ate: 11 };
-        const mes = (classe, rotulo, v) => `<select class="${classe}" aria-label="${rotulo}">${Array.from({ length: 12 }, (_, i) => `<option value="${i}"${i === v ? ' selected' : ''}>${GC.rotuloMesSerie(i)}</option>`).join('')}</select>`;
-        alvo.innerHTML = `${modo} <span class="rel-comp-periodos"><b>A</b> ${mes('rel-a-de', 'Período A, primeiro mês', A.de)} até ${mes('rel-a-ate', 'Período A, último mês', A.ate)} <b>com B</b> ${mes('rel-b-de', 'Período B, primeiro mês', B.de)} até ${mes('rel-b-ate', 'Período B, último mês', B.ate)}</span>`;
-        const v = (s) => Number(alvo.querySelector(s).value);
-        const faixa = (a, b) => `m${Math.min(a, b)}-${Math.max(a, b)}`;
-        alvo.querySelectorAll('.rel-comp-periodos select').forEach((s) => {
-          s.onchange = () => ir({ alvo: `periodos:${faixa(v('.rel-a-de'), v('.rel-a-ate'))}`, periodo: faixa(v('.rel-b-de'), v('.rel-b-ate')) });
+    let focoComp = null; // seletor do controle que volta a ter o foco depois que a barra se redesenha
+    const rotuloMes = (i) => GC.rotuloMesSerie(i);
+    const faixaMeses = (p) => (p.de === p.ate ? rotuloMes(p.de) : `${rotuloMes(p.de)} a ${rotuloMes(p.ate)}`);
+    const nMeses = (p) => p.ate - p.de + 1;
+    const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+    // Os dois períodos em pílulas grandes, como na Linha do tempo (identidade v2): A, "antes", com a letra em
+    // tinta; B, "agora", com a letra na cor do clima. Cada uma abre a grade de meses na folha à direita.
+    function controlesPeriodos(c) {
+      const A = GC.periodoInfo(c.base);
+      const B = GC.periodoInfo(rota.periodo) || { de: 9, ate: 11 };
+      const pilula = (k, letra, cap, per) => `<button type="button" class="rel-per ${k}" data-rel-editar="${k}" aria-haspopup="dialog" aria-expanded="false" aria-label="Período ${letra} (${cap}): ${faixaMeses(per)}. Mudar">`
+        + `<span class="letra" aria-hidden="true">${letra}</span><span class="txt"><small>${cap} · ${plural(nMeses(per), 'mês', 'meses')}</small><b>${faixaMeses(per)}</b></span><i class="ti ti-chevron-down" aria-hidden="true"></i></button>`;
+      return {
+        html: `<span class="rel-comp-periodos">${pilula('a', 'A', 'Antes', A)}<button type="button" class="btn-circ rel-trocar" data-rel-inverter aria-label="Inverter os períodos A e B"><i class="ti ti-arrows-left-right" aria-hidden="true"></i></button>${pilula('b', 'B', 'Agora', B)}</span>`,
+        ligar: () => {
+          alvo.querySelectorAll('[data-rel-editar]').forEach((b) => { b.onclick = () => abrirMeses(b.dataset.relEditar, A, B); });
+          alvo.querySelector('[data-rel-inverter]').onclick = () => {
+            focoComp = '[data-rel-inverter]';
+            ir({ alvo: `periodos:m${B.de}-${B.ate}`, periodo: `m${A.de}-${A.ate}` });
+          };
+        },
+      };
+    }
+    // Grade dos 12 meses da série: um clique no primeiro mês, outro no último (um clique só e "Aplicar" = um mês).
+    // O outro período aparece contornado; os atalhos aplicam na hora.
+    function abrirMeses(k, A, B) {
+      if (!GC.pecasV2) return;
+      const letra = k === 'a' ? 'A' : 'B';
+      const outro = k === 'a' ? B : A;
+      const atual = k === 'a' ? A : B;
+      let sel = { de: atual.de, ate: atual.ate, fase: 'pronto' };
+      const atalhos = (k === 'a'
+        ? [{ rotulo: 'Logo antes de B, do mesmo tamanho', de: B.de - nMeses(B), ate: B.de - 1 }, { rotulo: 'Os 3 meses antes de B', de: B.de - 3, ate: B.de - 1 }]
+        : [{ rotulo: 'Os 3 últimos meses', de: 9, ate: 11 }, { rotulo: 'O último mês', de: 11, ate: 11 }, { rotulo: 'Logo depois de A, do mesmo tamanho', de: A.ate + 1, ate: A.ate + nMeses(A) }])
+        .filter((x, i, l) => x.de >= 0 && x.ate <= 11 && x.de <= x.ate && l.findIndex((y) => y.de === x.de && y.ate === x.ate) === i);
+      const botao = alvo.querySelector(`[data-rel-editar="${k}"]`);
+      const folha = GC.pecasV2.folha({
+        rotulo: `Escolher o período ${letra}`,
+        topo: `<span class="rel-folha-letra ${k}" aria-hidden="true">${letra}</span>`,
+        titulo: `Período ${letra}`,
+        sub: `Clique no primeiro e no último mês. O período ${k === 'a' ? 'B' : 'A'} (${esc(faixaMeses(outro))}) aparece contornado.`,
+        corpo: `<div class="rel-meses-folha">
+            ${atalhos.length ? `<section><h4>Atalhos</h4><div class="rel-meses-atalhos" role="group" aria-label="Atalhos">${atalhos.map((x) => `<button type="button" class="chip-f" data-de="${x.de}" data-ate="${x.ate}">${esc(x.rotulo)} <small class="mono">${esc(faixaMeses(x))}</small></button>`).join('')}</div></section>` : ''}
+            <section><h4>Meses</h4><div class="rel-meses12" role="group" aria-label="Meses">${Array.from({ length: 12 }, (_, i) => `<button type="button" data-mes="${i}">${esc(rotuloMes(i))}</button>`).join('')}</div></section>
+            <p class="rel-meses-escolha" aria-live="polite"></p></div>`,
+        pe: '<button type="button" class="btn-sec" data-cancelar>Cancelar</button><button type="button" class="btn-primario" data-aplicar>Aplicar</button>',
+        aoFechar: () => { if (botao.isConnected) botao.setAttribute('aria-expanded', 'false'); },
+      });
+      folha.el.classList.add('rel-folha-meses');
+      botao.setAttribute('aria-expanded', 'true');
+      const pintar = () => {
+        folha.el.querySelectorAll('[data-mes]').forEach((b) => {
+          const i = Number(b.dataset.mes);
+          const dentro = i >= sel.de && i <= sel.ate;
+          b.classList.toggle('dentro', dentro);
+          b.classList.toggle('ini', i === sel.de);
+          b.classList.toggle('fim', i === sel.ate);
+          b.classList.toggle('no-outro', i >= outro.de && i <= outro.ate);
+          b.setAttribute('aria-pressed', String(dentro));
         });
+        folha.el.querySelector('.rel-meses-escolha').innerHTML = sel.fase === 'fim'
+          ? `<b>${esc(rotuloMes(sel.de))}</b> a … agora clique no último mês`
+          : `<b>${esc(faixaMeses(sel))}</b> · ${plural(nMeses(sel), 'mês', 'meses')}`;
+      };
+      const aplicar = (de, ate) => {
+        focoComp = `[data-rel-editar="${k}"]`;
+        folha.fechar(true);
+        const faixa = `m${Math.min(de, ate)}-${Math.max(de, ate)}`;
+        ir(k === 'a' ? { alvo: `periodos:${faixa}` } : { periodo: faixa });
+      };
+      folha.el.querySelector('.rel-meses12').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-mes]');
+        if (!b) return;
+        const i = Number(b.dataset.mes);
+        sel = sel.fase === 'fim' ? { de: Math.min(sel.de, i), ate: Math.max(sel.de, i), fase: 'pronto' } : { de: i, ate: i, fase: 'fim' };
+        pintar();
+      });
+      const lista = folha.el.querySelector('.rel-meses-atalhos');
+      if (lista) lista.addEventListener('click', (e) => { const b = e.target.closest('[data-de]'); if (b) aplicar(Number(b.dataset.de), Number(b.dataset.ate)); });
+      folha.el.querySelector('[data-aplicar]').onclick = () => aplicar(sel.de, sel.ate);
+      folha.el.querySelector('[data-cancelar]').onclick = () => folha.fechar();
+      pintar();
+    }
+    function controlesComparacao(c) {
+      // Modo no controle segmentado da v2 (o indicador desliza sozinho ao trocar aria-pressed).
+      const modo = `<span class="v2-seg p rel-comp-modo" role="group" aria-label="Comparar">${MODOS.map(([id, nome]) => `<button type="button" data-comp-modo="${id}" aria-pressed="${id === c.modo}">${nome}</button>`).join('')}</span>`;
+      if (c.modo === 'periodos') {
+        const per = controlesPeriodos(c);
+        alvo.innerHTML = `${modo} ${per.html}`;
+        per.ligar();
       } else {
         const lista = c.modo === 'bairros' ? GC.data.bairros : GC.data.areas;
         const { min, max } = GC.LIMITES_COMPARACAO;
@@ -549,7 +638,7 @@
           const dica = travado ? (marcado ? ` title="Comparação precisa de pelo menos ${min}"` : ` title="No máximo ${max} lado a lado"`) : '';
           return `<label${dica}><input type="checkbox" data-comp="${esc(x.id)}"${marcado ? ' checked' : ''}${travado ? ' disabled' : ''}> ${esc(x.nome)}</label>`;
         }).join('');
-        alvo.innerHTML = `${modo} <details class="rel-escolha"${escolhaAberta ? ' open' : ''}><summary class="btn-sec" aria-label="Escolher ${c.modo === 'bairros' ? 'bairros' : 'secretarias'} (de ${min} a ${max})">${esc(nomes.join(', '))} <span aria-hidden="true">▾</span></summary>
+        alvo.innerHTML = `${modo} <details class="rel-escolha" data-flutua${escolhaAberta ? ' open' : ''}><summary class="btn-sec" aria-label="Escolher ${c.modo === 'bairros' ? 'bairros' : 'secretarias'} (de ${min} a ${max})">${esc(nomes.join(', '))} <span aria-hidden="true">▾</span></summary>
           <div class="rel-escolha-lista" role="group" aria-label="${c.modo === 'bairros' ? 'Bairros' : 'Secretarias'} na comparação"><small>De ${min} a ${max} lado a lado</small>${caixas}</div></details>`;
         const det = alvo.querySelector('.rel-escolha');
         det.addEventListener('toggle', () => { escolhaAberta = det.open; });
@@ -559,11 +648,16 @@
         });
       }
       // Trocar de modo muda as seções: esquece as escondidas.
-      alvo.querySelector('.rel-comp-modo').onchange = (e) => {
-        escolhaAberta = false;
-        const pad = GC.comparacaoPadrao(e.target.value);
-        ir({ alvo: pad.alvo, periodo: pad.periodo, ocultar: [] });
-      };
+      alvo.querySelectorAll('[data-comp-modo]').forEach((b) => {
+        b.onclick = () => {
+          if (b.dataset.compModo === c.modo) return;
+          escolhaAberta = false;
+          focoComp = `[data-comp-modo="${b.dataset.compModo}"]`;
+          const pad = GC.comparacaoPadrao(b.dataset.compModo);
+          ir({ alvo: pad.alvo, periodo: pad.periodo, ocultar: [] });
+        };
+      });
+      if (focoComp) { const f = alvo.querySelector(focoComp); focoComp = null; if (f) f.focus({ preventScroll: true }); }
     }
 
     function terminarBarra() {
@@ -583,8 +677,8 @@
       const ajustes = [GC.rotuloFiltros ? GC.rotuloFiltros(rel) : '', rel.versao === 'resumida' ? GC.rotuloVersao(rel) : ''].filter(Boolean).join(' · ');
       const secoesTela = [...(indTela.linhas.length ? [indTela] : []), ...rel.secoes.filter((s) => !s.soDocumento)];
       conteudo.innerHTML = `
-        <header class="rel-cabecalho"><div class="rel-cab-texto"><h2>${esc(rel.titulo)}</h2>${GC.grafismo ? GC.grafismo.regua(160, 6, 12) : ''}<p>${esc(rel.periodo.rotulo)} · ${esc(rel.subtitulo)}</p>
-          <p class="rel-chips"><span class="rel-chip rel-hora" title="Retrato dos dados neste horário: a tela não muda sozinha, e CSV e PDF saem com estes números">Dados de ${esc(horaDe(geradoEm))}</span>${ajustes ? `<span class="rel-chip rel-chip-filtro"><button type="button" class="rel-versao" title="Mudar o que entra no relatório">${esc(ajustes)}</button><button type="button" class="rel-limpar" title="Voltar ao relatório completo" aria-label="Tirar os ajustes e voltar ao relatório completo">×</button></span>` : ''}</p></div>
+        <header class="rel-cabecalho"><div class="rel-cab-texto"><h2>${esc(rel.titulo)}</h2><p>${esc(rel.periodo.rotulo)} · ${esc(rel.subtitulo)}</p>
+          <p class="rel-chips"><span class="rel-chip rel-hora selo-hora" title="Retrato dos dados neste horário: a tela não muda sozinha, e CSV e PDF saem com estes números">Dados de ${esc(horaDe(geradoEm))}</span>${ajustes ? `<span class="rel-chip rel-chip-filtro"><button type="button" class="rel-versao" title="Mudar o que entra no relatório">${esc(ajustes)}</button><button type="button" class="rel-limpar" title="Voltar ao relatório completo" aria-label="Tirar os ajustes e voltar ao relatório completo">×</button></span>` : ''}</p></div>
           <button type="button" class="btn-maia-tela" data-maia="Resuma este relatório">🛞 Resumir com a Maia</button></header>
         <ul class="rel-resumo">${(rel.topicos || [rel.resumo]).map((t) => `<li>${comNumeros(t)}</li>`).join('')}</ul>
         <div class="rel-numeros">${p.kpis.map(numero).join('')}</div>
@@ -592,7 +686,6 @@
           <section class="rel-cartao"><h3>${esc(p.esquerda.titulo)}</h3>${lista(p.esquerda)}</section>
           <section class="rel-cartao"><h3>${esc(p.direita.titulo)}${p.direita.nota ? ` <small>— ${esc(p.direita.nota)}</small>` : ''}</h3>${barrasHtml(p.direita)}</section>
         </div>
-        ${GC.grafismo ? GC.grafismo.perfil(600, 28, 'currentColor', GC.grafismo.semente(rel.titulo)) : ''}
         <details class="rel-detalhes"${detalhesAbertos || comparando || rel.tipo === 'comparacao' ? ' open' : ''}>
           <summary><span aria-hidden="true">📋</span> Ver dados detalhados <small>tabelas completas, as mesmas do PDF e do CSV</small></summary>
           <div class="rel-doc">${secoesTela.map(secao).join('')}<footer class="rel-fontes"><span aria-hidden="true">📚</span> Fontes: ${rel.fontes.map((f) => `<span title="${esc(f)}">${esc(GC.nomeFonte ? GC.nomeFonte(f) : f)}</span>`).join(' · ')}</footer></div>
