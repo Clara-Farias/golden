@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f4c5c">
-  <title>Vila Dourada · Golden Atlas</title>
+  <meta name="theme-color" content="#f4f5f9">
+  <title>Itapipoca · Golden Atlas</title>
   <link rel="icon" type="image/svg+xml" href="identidade-visual/logo/svg/favicon.svg">
   <link rel="apple-touch-icon" href="identidade-visual/logo/svg/app-icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="identidade-visual/tokens.css">
@@ -39,10 +39,23 @@
   <link rel="stylesheet" href="css/mapa-modos.css">
   <link rel="stylesheet" href="css/mapa-comparar.css">
   <link rel="stylesheet" href="css/telao.css">
+  <link rel="stylesheet" href="css/ronda.css">
   <link rel="stylesheet" href="css/crise.css">
   <link rel="stylesheet" href="css/modelos-crise.css">
   <link rel="stylesheet" href="css/modo-crise.css">
   <link rel="stylesheet" href="css/cobrancas.css">
+  <link rel="stylesheet" href="css/ouvidoria.css">
+  <link rel="stylesheet" href="css/participacao.css">
+  <link rel="stylesheet" href="css/governanca.css">
+  <link rel="stylesheet" href="css/comunicados.css">
+  <link rel="stylesheet" href="css/inicio.css">
+  <link rel="stylesheet" href="css/inicio-base.css">
+  <link rel="stylesheet" href="css/lancador.css">
+  <link rel="stylesheet" href="css/boas-vindas.css">
+  <link rel="stylesheet" href="css/leitura.css">
+  <link rel="stylesheet" href="css/jeito.css">
+  <link rel="stylesheet" href="css/resumo-telas.css">
+  <link rel="stylesheet" href="css/voz.css">
   <link rel="stylesheet" href="css/operacao.css">
   <link rel="stylesheet" href="css/ajudas.css">
   <link rel="stylesheet" href="css/tarefas.css">
@@ -57,6 +70,8 @@
   <link rel="stylesheet" href="css/personalizar.css">
   <link rel="stylesheet" href="css/resumo-dia.css">
   <link rel="stylesheet" href="css/secretarias.css">
+  <!-- Secretaria de Educação: abas próprias (js/tela-educacao.js) -->
+  <link rel="stylesheet" href="css/educacao.css">
   <link rel="stylesheet" href="css/indicadores.css">
   <!-- social fica aqui (e não junto dos outros domínios) para manter a ordem do CSS de sempre -->
   <link rel="stylesheet" href="css/dominios/social.css">
@@ -74,19 +89,16 @@
   <link rel="stylesheet" href="css/maia-respostas.css">
   <link rel="stylesheet" href="css/relatorios.css">
   <link rel="stylesheet" href="css/cruzamento.css">
+  <link rel="stylesheet" href="css/tempo.css">
   <link rel="stylesheet" href="css/sazonal.css">
   <link rel="stylesheet" href="css/sazonal-config.css">
   <link rel="stylesheet" href="css/entregas.css">
+  <link rel="stylesheet" href="css/contratos.css">
+  <link rel="stylesheet" href="css/orcamento.css">
+  <link rel="stylesheet" href="css/comunicacao.css">
   <link rel="stylesheet" href="css/metas.css">
-  <link rel="stylesheet" href="css/orcamento-gestao.css">
-  <link rel="stylesheet" href="css/visao-simples.css">
-  <link rel="stylesheet" href="css/resumo-essencial.css">
-  <link rel="stylesheet" href="css/resumo-telas.css">
-  <link rel="stylesheet" href="css/minha-visao.css">
-  <link rel="stylesheet" href="css/telas-novas.css">
-  <link rel="stylesheet" href="css/tela-inicio.css">
-  <link rel="stylesheet" href="css/voz.css">
   <link rel="stylesheet" href="css/marca.css">
+  <link rel="stylesheet" href="css/dica-botao.css">
   <link rel="stylesheet" href="css/cabecalho.css">
   <!-- Acabamento premium do painel inteiro (tokens --elev-* em identidade-visual/tokens.css). -->
   <link rel="stylesheet" href="css/premium.css">
@@ -96,6 +108,9 @@
   <link rel="stylesheet" href="css/atalhos.css">
   <!-- Acabamento premium da gaveta de Indicadores (só dentro de .dashboard). -->
   <link rel="stylesheet" href="css/indicadores-premium.css">
+  <!-- Widgets de domínio na identidade v2 (cartão, placas de número, avisos, pé com a seta). -->
+  <link rel="stylesheet" href="css/widgets-v2.css">
+  <link rel="stylesheet" href="css/vistas-v2.css">
   <!-- Doca e cabeçalhos dos painéis dela em Titã, com as curvas de nível da marca. -->
   <link rel="stylesheet" href="css/doca.css">
   <!-- Aviso de alerta novo no mapa (cartão com gravidade, alvo e tempo; js/app/simulacao.js). -->
@@ -108,21 +123,50 @@
   <script src="js/permissoes.js"></script>
   <script src="js/perfis-acesso.js"></script>
   <script src="js/personalizacao.js"></script>
+  <script src="js/clima-cidade.js"></script>
+  <script src="js/pecas-v2.js"></script>
+  <!-- Efeitos de vitrine (identidade-visual/proposta-v2.md, movimento; manual-v2/index.html): data-efeitos no <html> antes da tela de abertura. -->
+  <script src="js/efeitos.js"></script>
   <script src="js/grafismo.js"></script>
+  <!-- Erro dos formulários na linha, ao sair do campo (js/formularios.js); a folha vem por último. -->
+  <link rel="stylesheet" href="css/formularios.css">
+  <!-- Transições da zona de trabalho (identidade-visual/proposta-v2.md, movimento): algarismo que troca e acordeão. -->
+  <link rel="stylesheet" href="css/transicoes.css">
+  <link rel="stylesheet" href="css/atlas-v2.css">
+  <link rel="stylesheet" href="css/colecoes.css">
+  <!-- Mapa na identidade v2 (js/mapa/painel-v2.js): painel de filtros e camadas, pílulas, fila, ficha e pinos. -->
+  <link rel="stylesheet" href="css/mapa-painel.css">
+  <script src="js/transicoes.js"></script>
+  <script src="js/formularios.js"></script>
+  <!-- Efeitos de vitrine (js/efeitos.js): a última folha, vale sobre inicio.css e inicio-base.css. -->
+  <link rel="stylesheet" href="css/efeitos.css">
 </head>
 <body data-pagina="gestor">
   <!-- Tela de carregamento: some quando o mapa termina de carregar (ou depois de alguns segundos, no máximo). -->
   <div id="carregando" class="carregando" role="status" aria-live="polite">
     <div class="carregando-caixa">
       <img class="carregando-logo" src="identidade-visual/logo/svg/vertical-escuro.svg" alt="" width="136" height="124">
-      <b id="carregando-nome">Vila Dourada</b>
+      <b id="carregando-nome">Itapipoca</b>
       <span>Carregando o mapa e os indicadores da cidade…</span>
-      <!-- Espera longa (movimento.md, item 5): passou de 2 s, o símbolo enche de baixo para cima; a exclamação vazada fica sempre visível. -->
+      <!-- Espera longa (identidade-visual/manual-v2/index.html, movimento): passou de 2 s, o símbolo enche de baixo para cima; a exclamação vazada fica sempre visível. -->
       <svg class="ga-espera" viewBox="4 6 56 54" aria-hidden="true" focusable="false"><defs><clipPath id="ga-espera-forma"><path clip-rule="evenodd" d="M27.467 56.736C26.741 58.695 24.872 59.996 22.783 59.996C17.849 60 7.999 60 7.999 60C5.805 60 3.999 58.194 3.999 56C3.999 55.631 4.05 55.265 4.15 54.91L17.15 8.91C17.636 7.193 19.215 5.999 21 6L43 6C44.785 5.999 46.364 7.193 46.85 8.91L59.85 54.91C59.95 55.265 60.001 55.631 60.001 56C60.001 58.194 58.195 60 56.001 60C56.001 60 46.151 60 41.217 60C39.126 60 37.255 58.699 36.528 56.738C35.6 54.257 35.6 51.514 35.6 48L35.6 36.1C35.6 34.125 33.975 32.5 32 32.5C30.025 32.5 28.4 34.125 28.4 36.1L28.4 48C28.4 51.514 28.4 54.257 27.467 56.736ZM26.4 22C26.4 25.072 28.928 27.6 32 27.6C35.072 27.6 37.6 25.072 37.6 22C37.6 18.928 35.072 16.4 32 16.4C28.928 16.4 26.4 18.928 26.4 22Z"/></clipPath></defs><path class="ga-espera-fundo" fill-rule="evenodd" d="M27.467 56.736C26.741 58.695 24.872 59.996 22.783 59.996C17.849 60 7.999 60 7.999 60C5.805 60 3.999 58.194 3.999 56C3.999 55.631 4.05 55.265 4.15 54.91L17.15 8.91C17.636 7.193 19.215 5.999 21 6L43 6C44.785 5.999 46.364 7.193 46.85 8.91L59.85 54.91C59.95 55.265 60.001 55.631 60.001 56C60.001 58.194 58.195 60 56.001 60C56.001 60 46.151 60 41.217 60C39.126 60 37.255 58.699 36.528 56.738C35.6 54.257 35.6 51.514 35.6 48L35.6 36.1C35.6 34.125 33.975 32.5 32 32.5C30.025 32.5 28.4 34.125 28.4 36.1L28.4 48C28.4 51.514 28.4 54.257 27.467 56.736ZM26.4 22C26.4 25.072 28.928 27.6 32 27.6C35.072 27.6 37.6 25.072 37.6 22C37.6 18.928 35.072 16.4 32 16.4C28.928 16.4 26.4 18.928 26.4 22Z"/><g clip-path="url(#ga-espera-forma)"><rect class="ga-espera-nivel" x="4" y="6" width="56" height="54"/></g></svg>
     </div>
   </div>
   <script>
-    // "Achar o alerta" (manual, cap. 05): campo de símbolos apagados e um só aceso, em Chama, no terço oposto ao logo.
+    // Enquanto a tela de abertura cobre o painel, <html class="abrindo">: a entrada do Início fica parada (css/efeitos.css)
+    // e espera a abertura sair (GC.abertura.depois, js/tela-inicio.js), em vez de rodar escondida. js/app.js chama saiu().
+    (function (GC) {
+      var raiz = document.documentElement, fila = [];
+      raiz.classList.add("abrindo");
+      GC.abertura = {
+        ativa: function () { return raiz.classList.contains("abrindo"); },
+        depois: function (f) { if (this.ativa()) fila.push(f); else f(); },
+        saiu: function () { raiz.classList.remove("abrindo"); fila.splice(0).forEach(function (f) { f(); }); },
+      };
+    })(window.GC = window.GC || {});
+  </script>
+  <script>
+    // "Achar o alerta" (identidade-visual/manual-v2/index.html): campo de símbolos apagados e um só aceso, nas cores do logo, no terço oposto a ele.
     // Zona limpa de 2x em volta do logo e do texto; o campo some junto com a tela de abertura.
     (function () {
       var g = window.GC && GC.grafismo, el = document.getElementById("carregando");
@@ -139,6 +183,8 @@
       }
       // Veio do login (entrar.html), que já mostrou esta mesma tela com o logo chegando: não repete a chegada.
       try { if (sessionStorage.getItem("gc.vemDoLogin")) { el.classList.add("vem-do-login"); sessionStorage.removeItem("gc.vemDoLogin"); } } catch (e) { /* sem armazenamento */ }
+      // Efeitos de vitrine (identidade-visual/proposta-v2.md, movimento): brilho no logo e o nome da cidade entrando.
+      if (GC.efeitos) GC.efeitos.abertura(el);
     })();
   </script>
   <div class="app menu-recolhido chat-recolhido">
@@ -151,42 +197,48 @@
 
       <header class="topo vidro">
         <!-- Cabeçalho enxuto: nome e, embaixo, a linha de contexto (perfil, ao vivo com a hora, selo de demonstração);
-             3 números e os botões. O perfil entra em #topo-perfil (js/app/cabecalho.js). -->
+             e os botões. Os números moram sobre o mapa, na fileira de baixo (#kpis). O perfil entra em #topo-perfil (js/app/cabecalho.js). -->
         <div class="topo-id">
-          <h1 id="cidade-nome">Vila Dourada</h1>
+          <h1 id="cidade-nome">Itapipoca</h1>
           <p class="topo-contexto">
             <span id="topo-perfil" class="topo-perfil"></span>
             <span class="topo-vivo"><span class="ao-vivo" id="ao-vivo" aria-hidden="true"></span><span id="relogio">Ao vivo</span></span>
             <button type="button" id="crise-chip" class="crise-chip" hidden></button>
-            <span class="selo-demo" title="Cidade fictícia: todos os números deste painel são de demonstração.">Demo<span class="selo-demo-longo">nstração · dados fictícios</span></span>
+            <span class="selo-demo" title="Demonstração: mapa, bairros, distritos e escolas vêm de dados públicos (IBGE e INEP); ocorrências, filas e indicadores são simulados.">Demo<span class="selo-demo-longo">nstração · dados simulados</span></span>
           </p>
         </div>
-        <section id="kpis" class="faixa" aria-label="Números-chave"></section>
         <div class="topo-botoes">
           <button type="button" id="btn-alertas" class="btn-vidro btn-alertas" aria-expanded="false" aria-controls="gaveta-atencao" title="Alertas: o que precisa de você"><i class="ti ti-bell" aria-hidden="true"></i> <span class="rot">Alertas</span> <span id="alertas-contador" class="alertas-contador" aria-hidden="true" hidden></span></button>
-          <button type="button" id="chat-aba" class="btn-vidro btn-ia" aria-expanded="false" aria-controls="gaveta-copiloto" title="Maia (IA)"><span class="maia-rosto" aria-hidden="true"></span> <span class="rot">Maia</span> <span id="chat-nao-lidas" class="chat-nao-lidas" title="Mensagens novas da Maia" hidden></span></button>
+          <button type="button" id="chat-aba" class="btn-vidro btn-ia" aria-expanded="false" aria-controls="gaveta-copiloto" title="Maia, a assistente de IA: pergunte sobre a cidade, peça um relatório ou uma ação"><span class="maia-rosto" aria-hidden="true"></span> <span class="rot">Maia</span> <span class="selo-ia" aria-hidden="true">IA</span> <span id="chat-nao-lidas" class="chat-nao-lidas" title="Mensagens novas da Maia" hidden></span></button>
           <!-- Menu ⋯: abre no avatar de quem usa o painel (sem usuário, nos três pontos). Conta, ferramentas e demonstração. -->
           <div class="mais">
             <button type="button" id="btn-mais" class="btn-vidro btn-mais-avatar" aria-haspopup="true" aria-expanded="false" aria-controls="menu-mais" title="Mais opções" aria-label="Mais opções"><span id="avatar-iniciais" class="mais-iniciais" aria-hidden="true" hidden></span><i class="ti ti-dots mais-pontos" aria-hidden="true"></i></button>
             <div id="menu-mais" class="menu-mais vidro" hidden>
               <!-- Conta: quem usa o painel (js/app/cabecalho.js preenche); o avatar é o próprio botão do menu. -->
               <button type="button" id="btn-conta" class="item-mais item-conta"><span class="conta-texto"><b id="conta-nome">Minha conta</b><small id="conta-cargo"></small></span></button>
-              <!-- Grupos com título; um grupo sem item à vista some inteiro (css/v3.css). -->
+              <!-- Grupos com título; um grupo sem item à vista some inteiro (css/v3.css). Os itens com data-lancador
+                   moram no lançador "Todas as funções" (js/lancador.js): ficam aqui escondidos, e o lançador os clica. -->
               <div class="mais-grupo" role="group" aria-labelledby="mais-g-painel">
                 <p id="mais-g-painel" class="mais-grupo-tit">Painel</p>
-                <button type="button" id="btn-telao" class="item-mais"><i class="ti ti-device-tv" aria-hidden="true"></i> Modo telão</button>
-                <button type="button" id="btn-dados" class="item-mais"><i class="ti ti-database" aria-hidden="true"></i> Dados</button>
-                <button type="button" id="btn-historico-cobrancas" class="item-mais"><i class="ti ti-speakerphone" aria-hidden="true"></i> Histórico de cobranças</button>
+                <button type="button" id="btn-jeito" class="item-mais"><i class="ti ti-layout-grid" aria-hidden="true"></i> Personalizar a minha tela</button>
+                <!-- Tema noturno: ligado pelo mapa (js/map.js, botaoTema), que troca mapa e interface juntos. -->
+                <button type="button" id="btn-tema" class="item-mais" aria-pressed="false"><i class="ti ti-moon" aria-hidden="true"></i> Tema noturno</button>
+                <button type="button" id="btn-telao" class="item-mais" data-lancador="Acompanhar" data-desc="Para a sala de situação"><i class="ti ti-device-tv" aria-hidden="true"></i> Modo telão</button>
+                <button type="button" id="btn-ronda" class="item-mais" data-lancador="Acompanhar" data-desc="Um alerta por vez" hidden><i class="ti ti-route" aria-hidden="true"></i> Ronda pelos alertas</button>
+                <button type="button" id="btn-historico-cobrancas" class="item-mais" data-lancador="Acompanhar" data-desc="O que foi cobrado e respondido" data-tela="cobrancas"><i class="ti ti-speakerphone" aria-hidden="true"></i> Histórico de cobranças</button>
+                <button type="button" id="btn-ouvidoria" class="item-mais" data-lancador="Cidadão e comunicação" data-desc="Reclamações, elogios e pedidos" data-tela="ouvidoria"><i class="ti ti-message-chatbot" aria-hidden="true"></i> Ouvidoria</button>
+                <button type="button" id="btn-participacao" class="item-mais" data-lancador="Cidadão e comunicação" data-desc="Votações e consultas" data-tela="participacao"><i class="ti ti-checkbox" aria-hidden="true"></i> Participação</button>
+                <button type="button" id="btn-comunicados" class="item-mais" data-lancador="Pessoas" data-desc="Comunicados aos servidores" data-tela="comunicados"><i class="ti ti-speakerphone" aria-hidden="true"></i> Mural dos servidores</button>
               </div>
               <div class="mais-grupo" role="group" aria-labelledby="mais-g-admin">
                 <p id="mais-g-admin" class="mais-grupo-tit">Administração</p>
-                <button type="button" id="btn-regras" class="item-mais"><i class="ti ti-bell-cog" aria-hidden="true"></i> Regras de alerta</button>
-                <button type="button" id="btn-prazos" class="item-mais"><i class="ti ti-clock-cog" aria-hidden="true"></i> Parâmetros de prazo</button>
-                <button type="button" id="btn-usuarios" class="item-mais"><i class="ti ti-users" aria-hidden="true"></i> Usuários e permissões</button>
-                <button type="button" id="btn-auditoria" class="item-mais"><i class="ti ti-list-search" aria-hidden="true"></i> Auditoria</button>
-                <button type="button" id="btn-personalizar" class="item-mais"><i class="ti ti-palette" aria-hidden="true"></i> Personalização</button>
-                <button type="button" id="btn-governanca" class="item-mais"><i class="ti ti-robot" aria-hidden="true"></i> Governança da Maia</button>
-                <button type="button" id="btn-fontes" class="item-mais"><i class="ti ti-database-cog" aria-hidden="true"></i> Fontes e integrações</button>
+                <button type="button" id="btn-regras" class="item-mais" data-lancador="Configurar" data-desc="Quando um alerta nasce" data-tela="regras"><i class="ti ti-bell-cog" aria-hidden="true"></i> Regras de alerta</button>
+                <button type="button" id="btn-prazos" class="item-mais" data-lancador="Configurar" data-desc="Atendimento e solução" data-tela="prazos"><i class="ti ti-clock-cog" aria-hidden="true"></i> Parâmetros de prazo</button>
+                <button type="button" id="btn-usuarios" class="item-mais" data-lancador="Pessoas" data-desc="Pessoas e perfis de acesso" data-tela="usuarios"><i class="ti ti-users" aria-hidden="true"></i> Usuários e permissões</button>
+                <button type="button" id="btn-auditoria" class="item-mais" data-lancador="Configurar" data-desc="Quem fez o quê" data-tela="auditoria"><i class="ti ti-list-search" aria-hidden="true"></i> Auditoria</button>
+                <button type="button" id="btn-governanca" class="item-mais" data-lancador="Configurar" data-desc="Princípios e registro da Maia" data-tela="governanca"><i class="ti ti-shield-check" aria-hidden="true"></i> Governança da Maia</button>
+                <button type="button" id="btn-fontes" class="item-mais" data-lancador="Configurar" data-desc="De onde vem cada dado, tabelas e planilhas para baixar" data-tela="fontes"><i class="ti ti-database" aria-hidden="true"></i> Dados e fontes</button>
+                <button type="button" id="btn-personalizar" class="item-mais" data-lancador="Configurar" data-desc="Para mim, marca, assistente e portal" data-tela="personalizar"><i class="ti ti-palette" aria-hidden="true"></i> Personalização</button>
               </div>
               <div class="mais-grupo mais-demo" role="group" aria-labelledby="mais-g-demo">
                 <p id="mais-g-demo" class="mais-grupo-tit">Demonstração</p>
@@ -197,10 +249,13 @@
                     <select id="perfil-sel" class="cidade-sel" aria-label="Perfil de acesso"></select></label>
                 </div>
                 <p id="perfil-desc" class="item-mais-dica"></p>
+                <button type="button" id="btn-boasvindas" class="item-mais"><i class="ti ti-sparkles" aria-hidden="true"></i> Ver o primeiro acesso</button>
                 <div class="mais-demo-linha">
                   <button type="button" id="btn-tour" class="item-mais"><i class="ti ti-player-play" aria-hidden="true"></i> Tour guiado</button>
                   <span class="mais-atalho" title="Atalho da demonstração: N simula uma ocorrência nova"><kbd>N</kbd> nova ocorrência</span>
                 </div>
+                <button type="button" class="item-mais" data-roteiro="prefeito"><i class="ti ti-route" aria-hidden="true"></i> Roteiro do prefeito</button>
+                <button type="button" class="item-mais" data-roteiro="educacao"><i class="ti ti-school" aria-hidden="true"></i> Roteiro da Educação</button>
               </div>
               <div class="mais-rodape">
                 <a id="link-privacidade" class="item-mais" href="privacidade.html"><i class="ti ti-shield-lock" aria-hidden="true"></i> Privacidade</a>
@@ -218,7 +273,7 @@
       <div class="sob-topo">
         <!-- Busca rápida: a lupa abre um campo para achar bairro, ocorrência, escola, hospital… (atalho: /). -->
         <div id="busca" class="busca">
-          <button type="button" id="btn-busca" class="btn-vidro btn-busca" aria-expanded="false" aria-controls="busca-caixa" aria-label="Buscar" title="Buscar (atalho: /)"><i class="ti ti-search" aria-hidden="true"></i></button>
+          <button type="button" id="btn-busca" class="btn-vidro btn-busca" aria-expanded="false" aria-controls="busca-caixa" title="Buscar ou fazer uma ação (atalho: /)"><i class="ti ti-search" aria-hidden="true"></i><span class="btn-busca-txt">Buscar bairro ou ocorrência</span><kbd class="btn-busca-kbd" aria-hidden="true">/</kbd></button>
           <div id="busca-caixa" class="busca-caixa vidro" hidden>
             <div class="busca-campo">
               <i class="ti ti-search" aria-hidden="true"></i>
@@ -231,6 +286,9 @@
         </div>
         <!-- Visualizações rápidas: troca o conjunto de filtros + widgets num clique (salvar e descartar ficam na lista). -->
         <div id="vistas" class="vistas vidro" aria-label="Visualização"></div>
+        <!-- Números do topo (js/dashboard.js): abertas e fora do prazo em placas pastel, contando com todos os filtros do
+             mapa; o js/mapa/painel-v2.js põe Agora / +6 h / +24 h logo depois. -->
+        <section id="kpis" class="faixa" aria-label="Números do mapa"></section>
         <div id="mapa-controles" class="mapa-controles">
           <button type="button" id="btn-limpar-camada" class="btn-vidro" hidden><i class="ti ti-x" aria-hidden="true"></i> Limpar camada</button>
           <!-- Filtros ao lado de Camadas: os dois decidem o que aparece no mapa. -->
@@ -257,10 +315,7 @@
         <section id="resumo-dia" class="resumo-dia vidro" aria-label="Resumo do dia" hidden></section>
         <section id="resumo-semana" class="resumo-dia resumo-semana vidro" aria-label="Resumo da semana" hidden></section>
         <section id="desde-visita" class="resumo-dia desde-visita vidro" aria-label="Desde a sua última visita" hidden></section>
-        <!-- Visão resumida (js/visao-simples.js): o resumo do dia num cartão só (js/resumo-essencial.js). -->
-        <section id="resumo-essencial" class="resumo-dia resumo-essencial vidro" aria-label="Resumo de hoje" hidden></section>
         <div class="doca-botoes vidro" role="toolbar" aria-label="Painéis do mapa">
-          <button type="button" id="btn-resumo-essencial" class="doca-btn so-visao-simples" aria-expanded="false" aria-controls="resumo-essencial"><i class="ti ti-sun" aria-hidden="true"></i> <span class="rot">Resumo de hoje</span><span class="rot-curto">Resumo</span></button>
           <button type="button" id="btn-resumo-dia" class="doca-btn" aria-expanded="false" aria-controls="resumo-dia"><i class="ti ti-sun" aria-hidden="true"></i> <span class="rot">Resumo do dia</span><span class="rot-curto">Resumo</span> <span id="resumo-dia-n" class="rd-n" hidden></span> <i class="ti ti-chevron-up doca-seta" aria-hidden="true"></i></button>
           <button type="button" id="btn-resumo-semana" class="doca-btn" aria-expanded="false" aria-controls="resumo-semana"><i class="ti ti-calendar-week" aria-hidden="true"></i> <span class="rot">Resumo da semana</span><span class="rot-curto">Semana</span> <i class="ti ti-chevron-up doca-seta" aria-hidden="true"></i></button>
           <button type="button" id="btn-desde-visita" class="doca-btn" aria-expanded="false" aria-controls="desde-visita" title="O que mudou desde a sua última visita"><i class="ti ti-history" aria-hidden="true"></i> <span class="rot">Desde a última visita</span><span class="rot-curto">Novidades</span> <span id="desde-visita-n" class="rd-n dv-n" hidden></span> <i class="ti ti-chevron-up doca-seta" aria-hidden="true"></i></button>
@@ -270,8 +325,9 @@
       <div id="aviso-novo" class="aviso-novo vidro" role="status" aria-live="polite" hidden></div>
     </section>
 
-    <!-- Indicadores: a única porta é "Indicadores" na doca (ou #/indicadores). A gaveta sobe da base e
-         cobre a tela inteira; duas abas: Painel (widgets) e Fichas (catálogo de js/tela-indicadores.js). -->
+    <!-- Indicadores no modo Mapa: "Indicadores" na doca (ou #/indicadores). A gaveta sobe da base e cobre a tela
+         inteira; duas abas: Painel (widgets) e Fichas (catálogo de js/tela-indicadores.js). Nos modos sem mapa, as
+         duas peças moram fora daqui (o Painel no Início, as Fichas em #tela-ind) e voltam quando a gaveta abre. -->
     <main id="dashboard" class="dashboard" aria-label="Indicadores" hidden>
       <header class="dash-topo">
         <h2>Indicadores <small id="dash-escopo"></small></h2>
@@ -292,28 +348,32 @@
       <div class="w-modal-corpo"></div>
     </dialog>
 
-    <!-- Telas sem mapa: num painel sobre o mapa esmaecido (no Início, sem mapa nenhum). -->
+    <!-- Telas sem mapa: num painel sobre o mapa esmaecido. -->
     <section id="sobre" class="sobre vidro" aria-label="Tela" hidden>
       <button type="button" id="sobre-expandir" class="btn-expandir sobre-expandir btn-vidro" data-expandir="tela" aria-pressed="false" title="Expandir para a tela inteira" aria-label="Expandir para a tela inteira"><i class="ti ti-arrows-maximize" aria-hidden="true"></i><i class="ti ti-arrows-minimize" aria-hidden="true"></i></button>
-      <button type="button" id="sobre-fechar" class="sobre-fechar btn-vidro" title="Voltar ao início (Esc)"><i class="ti ti-x" aria-hidden="true"></i><span class="sobre-fechar-rotulo">Voltar ao início</span></button>
+      <button type="button" id="sobre-fechar" class="sobre-fechar btn-vidro" title="Voltar ao mapa (Esc)"><i class="ti ti-x" aria-hidden="true"></i><span class="sobre-fechar-rotulo">Voltar ao mapa</span></button>
       <div id="esqueleto" class="esqueleto" aria-hidden="true" hidden>
         <div class="esq-linha"><i></i><i></i><i></i><i></i></div>
         <div class="esq-bloco grande"></div>
         <div class="esq-linha dupla"><i></i><i></i></div>
       </div>
-      <!-- Início: hub de ações (js/tela-inicio.js), a tela de abertura no lugar do mapa. -->
-      <div id="tela-inicio" class="tela tela-rolagem" hidden></div>
+      <!-- Indicadores nos modos sem mapa (#/indicadores): as Fichas da gaveta (#tela-indicadores) entram no encaixe. -->
+      <div id="tela-ind" class="tela tela-rolagem ind-fora" hidden>
+        <div data-plano-abas></div>
+        <header class="sec-topo"><div><h2 data-ind-titulo>📊 Indicadores</h2><p>Cada indicador com a meta, a evolução e a secretaria que responde por ele.</p></div></header>
+        <div data-fichas-slot></div>
+      </div>
       <div id="tela-relatorios" class="tela tela-rolagem" hidden></div>
       <div id="tela-alertas" class="tela tela-rolagem" hidden></div>
       <div id="tela-cruzamento" class="tela tela-rolagem" hidden></div>
+      <div id="tela-tempo" class="tela tela-rolagem" hidden></div>
       <div id="tela-sazonal" class="tela tela-rolagem" hidden></div>
       <div id="tela-entregas" class="tela tela-rolagem" hidden></div>
-      <div id="tela-metas" class="tela tela-rolagem" hidden></div>
+      <div id="tela-contratos" class="tela tela-rolagem" hidden></div>
       <div id="tela-orcamento" class="tela tela-rolagem" hidden></div>
+      <div id="tela-metas" class="tela tela-rolagem" hidden></div>
       <div id="tela-tarefas" class="tela tela-rolagem" hidden></div>
-      <div id="tela-publicacoes" class="tela tela-rolagem" hidden></div>
-      <div id="tela-governanca" class="tela tela-rolagem" hidden></div>
-      <div id="tela-fontes" class="tela tela-rolagem" hidden></div>
+      <div id="tela-comunicacao" class="tela tela-rolagem" hidden></div>
       <div id="tela-dados" class="tela tela-rolagem" hidden></div>
       <div id="tela-secretarias" class="tela tela-rolagem" hidden></div>
       <div id="tela-secretaria" class="tela tela-rolagem" hidden></div>
@@ -321,6 +381,13 @@
       <div id="tela-conta" class="tela tela-rolagem" hidden></div>
       <div id="tela-auditoria" class="tela tela-rolagem" hidden></div>
       <div id="tela-cobrancas" class="tela tela-rolagem" hidden></div>
+      <div id="tela-ouvidoria" class="tela tela-rolagem" hidden></div>
+      <div id="tela-participacao" class="tela tela-rolagem" hidden></div>
+      <div id="tela-governanca" class="tela tela-rolagem" hidden></div>
+      <div id="tela-fontes" class="tela tela-rolagem" hidden></div>
+      <div id="tela-comunicados" class="tela tela-rolagem" hidden></div>
+      <div id="tela-inicio" class="tela tela-rolagem" hidden></div>
+      <div id="tela-jeito" class="tela tela-rolagem" hidden></div>
       <div id="tela-usuarios" class="tela tela-rolagem" hidden></div>
       <div id="tela-regras" class="tela tela-rolagem" hidden></div>
       <div id="tela-prazos" class="tela tela-rolagem" hidden></div>
@@ -334,7 +401,11 @@
       <section id="gaveta-filtros" class="gaveta-painel" data-gaveta="filtros" aria-label="Filtros" hidden>
         <header class="gaveta-cab">
           <div><h2><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Filtros</h2><p>O único lugar para filtrar: vale para o mapa, os alertas, a legenda e os indicadores.</p></div>
-          <button type="button" id="filtros-fechar" class="gaveta-x" aria-label="Fechar"><i class="ti ti-x" aria-hidden="true"></i></button>
+          <div class="gaveta-cab-acoes">
+            <!-- Ação de limpar ao lado do título, discreta (terciária, em vermelho); js/filtros.js liga e desliga. -->
+            <button type="button" id="filtros-limpar" class="filtros-limpar-topo" disabled>Limpar filtros</button>
+            <button type="button" id="filtros-fechar" class="gaveta-x" aria-label="Fechar"><i class="ti ti-x" aria-hidden="true"></i></button>
+          </div>
         </header>
         <!-- Uma rolagem só (o rodapé fica preso embaixo). A visualização fica fora, ao lado da busca. -->
         <div class="filtros-rolagem">
@@ -378,13 +449,18 @@
               <span class="camadas-atencao-txt">Ruas no fundo<small id="camadas-fundo-ruas-dica" class="sr-only">O desenho das ruas, claro e sem nomes, por baixo dos bairros</small></span>
               <span class="camadas-atencao-chave" aria-hidden="true"></span>
             </button>
+            <button type="button" id="camadas-pinos-circulos" class="camadas-atencao" role="switch" aria-checked="false" title="Todos os pinos redondos; desligado, cada tipo tem a sua forma (obras e prédios quadrados, por exemplo)" aria-describedby="camadas-pinos-circulos-dica">
+              <i class="ti ti-circle" aria-hidden="true"></i>
+              <span class="camadas-atencao-txt">Pinos todos redondos<small id="camadas-pinos-circulos-dica" class="sr-only">Todos os pinos redondos; desligado, cada tipo tem a sua forma</small></span>
+              <span class="camadas-atencao-chave" aria-hidden="true"></span>
+            </button>
             <div class="camadas-pe-linha"><span id="camadas-ligadas" class="camadas-ligadas">Nenhuma camada ligada</span><button type="button" id="camadas-limpar" class="camadas-limpar" disabled><i class="ti ti-eraser" aria-hidden="true"></i> Limpar todas</button></div>
           </footer>
         </div>
       </section>
-      <section id="gaveta-widgets" class="gaveta-painel" data-gaveta="widgets" aria-label="Widgets" hidden></section>
-      <section id="gaveta-vistas" class="gaveta-painel" data-gaveta="vistas" aria-label="Visualizações" hidden></section>
-      <section id="gaveta-copiloto" class="gaveta-painel chat" data-gaveta="copiloto" aria-label="Maia" hidden>
+      <section id="gaveta-widgets" class="gaveta-painel" data-gaveta="widgets" data-tema="escuro" aria-label="Widgets" hidden></section>
+      <section id="gaveta-vistas" class="gaveta-painel" data-gaveta="vistas" data-tema="escuro" aria-label="Visualizações" hidden></section>
+      <section id="gaveta-copiloto" class="gaveta-painel chat" data-gaveta="copiloto" data-tema="escuro" aria-label="Maia" hidden>
         <header class="chat-topo">
           <div>
             <h2><span class="maia-rosto" aria-hidden="true"></span> Maia</h2>
@@ -402,7 +478,7 @@
         <div id="chat-sugestoes" class="chat-sugestoes"></div>
         <form id="chat-form" class="chat-form" autocomplete="off">
           <input id="chat-input" type="text" placeholder="Pergunte sobre a cidade…" aria-label="Pergunta para a IA">
-          <button type="submit" aria-label="Enviar"><i class="ti ti-send-2" aria-hidden="true"></i></button>
+          <button type="submit" aria-label="Enviar pergunta"><i class="ti ti-send-2" aria-hidden="true"></i></button>
         </form>
       </section>
       <section id="gaveta-info" class="gaveta-painel gaveta-info" data-gaveta="info" aria-label="Detalhes" hidden></section>
@@ -431,7 +507,12 @@
   <script src="js/data-social.js"></script>
   <script src="js/data-entregas.js"></script>
   <script src="js/entregas-registro.js"></script>
+  <script src="js/cidade-itapipoca.js"></script>
   <script src="js/cidade.js"></script>
+  <!-- A rede de Educação por dentro (dia de aula, aprendizagem, busca ativa, dinheiro, prazos e ofícios): lógica pura -->
+  <script src="js/educacao-rede.js"></script>
+  <script src="js/matriculas.js"></script>
+  <script src="js/educacao-escolas.js"></script>
   <!-- Domínios que se posicionam pelos bairros já remontados pelo cidade.js -->
   <script src="js/data-vigilancia.js"></script>
   <script src="js/data-transito.js"></script>
@@ -441,12 +522,17 @@
   <script src="js/data-eventos.js"></script>
   <script src="js/data-gestao.js"></script>
   <script src="js/data-orcamento.js"></script>
-  <script src="js/orcamento-gestao.js"></script>
   <script src="js/data-secretarias.js"></script>
+  <script src="js/data-contratos.js"></script>
+  <script src="js/data-licitacoes.js"></script>
+  <script src="js/data-dea.js"></script>
   <script src="js/data-sazonal.js"></script>
   <script src="js/sazonal-registro.js"></script>
   <script src="js/data-pedidos.js"></script>
   <script src="js/data-usuarios.js"></script>
+  <script src="js/contratos-registro.js"></script>
+  <script src="js/orcamento-registro.js"></script>
+  <script src="js/dea-registro.js"></script>
   <script src="js/usuarios.js"></script>
   <script src="js/sessao.js"></script>
   <script src="js/prazos-parametros.js"></script>
@@ -456,15 +542,42 @@
   <script src="js/cobrancas-historico.js"></script>
   <script src="js/operacao.js"></script>
   <script src="js/ajudas.js"></script>
+  <script src="js/checklists-campo.js"></script>
   <script src="js/tarefas.js"></script>
+  <script src="js/ordens-custo.js"></script>
+  <!-- Comunicação: redes e publicações iniciais, a Maia da comunicação (pautas, textos, conferência) e o registro -->
+  <script src="js/data-comunicacao.js"></script>
+  <script src="js/comunicacao-maia.js"></script>
+  <script src="js/comunicacao-arte.js"></script>
+  <script src="js/comunicacao.js"></script>
+  <script src="js/fotos-campo.js"></script>
+  <!-- Mural dos servidores (comunicados ao portal do servidor): exemplos e o registro -->
+  <script src="js/data-comunicados.js"></script>
+  <script src="js/comunicados.js"></script>
+  <!-- Pessoas: escala dos servidores (sem salário nem banco de horas) e pedidos ao RH -->
+  <script src="js/escala.js"></script>
   <script src="js/pedidos.js"></script>
+  <script src="js/ouvidoria.js"></script>
+  <script src="js/data-servicos-cidadao.js"></script>
+  <script src="js/agendamentos.js"></script>
+  <script src="js/creche.js"></script>
+  <script src="js/data-participacao.js"></script>
+  <script src="js/cidade-textos.js"></script>
+  <script src="js/participacao.js"></script>
+  <script src="js/avisos-celular.js"></script>
   <script src="js/satisfacao.js"></script>
   <script src="js/acoes-prefeito.js"></script>
   <script src="js/pactos.js"></script>
   <script src="js/reuniao.js"></script>
   <script src="js/caixa-entrada.js"></script>
   <script src="js/perfil.js"></script>
-  <script src="js/tarefas-demo.js"></script>
+  <!-- Jeito de usar: preferência (modo Mapa ou Cartões, módulos escolhidos) e o catálogo de módulos -->
+  <script src="js/uso.js"></script>
+  <script src="js/modulos.js"></script>
+  <!-- "Explicar os termos": o glossário e o balão (GC.termo) -->
+  <script src="js/glossario.js"></script>
+  <!-- Dica dos botões só de ícone (no lugar do title nativo) -->
+  <script src="js/dica-botao.js"></script>
   <script src="js/auditoria.js"></script>
   <script src="js/foco.js"></script>
   <script src="js/visualizacoes.js"></script>
@@ -480,8 +593,10 @@
   <script src="js/ia/acoes-prontas.js"></script>
   <script src="js/ia/arquivos.js"></script>
   <script src="js/ia/cards.js"></script>
+  <script src="js/ia/plano-editorial.js"></script>
   <script src="js/ia/audio.js"></script>
   <script src="js/ia/cruzamento-ia.js"></script>
+  <script src="js/ia/sinais.js"></script>
   <!-- Temas da Maia: um por arquivo (a ordem de desempate fica no campo "ordem" de cada tema). -->
   <script src="js/ia/tema-alagamento.js"></script>
   <script src="js/ia/tema-cobrancas.js"></script>
@@ -498,6 +613,7 @@
   <script src="js/ia/tema-medicamentos.js"></script>
   <script src="js/ia/tema-mobilidade.js"></script>
   <script src="js/ia/tema-obras.js"></script>
+  <script src="js/ia/tema-contratos.js"></script>
   <script src="js/ia/tema-prioridade.js"></script>
   <script src="js/ia/tema-resumo.js"></script>
   <script src="js/ia/tema-risco.js"></script>
@@ -514,7 +630,10 @@
   <script src="js/ia/tema-predios.js"></script>
   <script src="js/ia/tema-economia.js"></script>
   <script src="js/ia/tema-orcamento.js"></script>
+  <script src="js/ia/tema-dea.js"></script>
   <script src="js/ia/tema-eventos.js"></script>
+  <script src="js/ia/tema-comunicacao.js"></script>
+  <script src="js/ia/tema-sinais.js"></script>
   <script src="js/mapa-logica.js"></script>
   <script src="js/mapa-ambiente.js"></script>
   <script src="js/map.js"></script>
@@ -534,14 +653,14 @@
   <script src="js/mapa/camada-economia.js"></script>
   <script src="js/mapa/camada-orcamento.js"></script>
   <script src="js/mapa/camada-eventos.js"></script>
+  <!-- Mapa na identidade v2: painel escuro de filtros e camadas, pílulas, previsão, fila "Na tela agora" e ficha
+       (antes de varias-camadas.js: o clique no pino passa por ele primeiro). Montado por js/app/camadas.js. -->
+  <script src="js/mapa/painel-v2.js"></script>
   <!-- Depois de todas as camadas: destacar, agrupar por bairro, menos detalhe e sobrepostos (lê as outras). -->
   <script src="js/mapa/varias-camadas.js"></script>
   <script src="js/conversas.js"></script>
   <script src="js/chat.js"></script>
-  <script src="js/visao-simples.js"></script>
-  <script src="js/minha-visao.js"></script>
-  <script src="js/resumo-telas.js"></script>
-  <script src="js/tamanho-texto.js"></script>
+  <script src="js/voz.js"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/desempenho.js"></script>
   <script src="js/cobrancas-ui.js"></script>
@@ -576,12 +695,17 @@
   <script src="js/widgets/social.js"></script>
   <script src="js/widgets/sazonal.js"></script>
   <script src="js/widgets/entregas.js"></script>
+  <script src="js/widgets/limites.js"></script>
+  <script src="js/widgets/dea.js"></script>
+  <script src="js/widgets/comunicacao.js"></script>
   <script src="js/widgets/vigilancia.js"></script>
   <script src="js/widgets/transito.js"></script>
   <script src="js/widgets/habitacao.js"></script>
   <script src="js/widgets/predios.js"></script>
   <script src="js/widgets/economia.js"></script>
   <script src="js/widgets/eventos.js"></script>
+  <!-- Os blocos do Início como widgets (o conteúdo vem de js/tela-inicio.js) -->
+  <script src="js/widgets-inicio.js"></script>
   <script src="js/embed/dialogo.js"></script>
   <script src="js/widgets.js"></script>
   <script src="js/relatorios.js"></script>
@@ -589,13 +713,20 @@
   <script src="js/relatorio-formatos.js"></script>
   <script src="js/cruzamento.js"></script>
   <script src="js/tela-cruzamento.js"></script>
+  <script src="js/tela-tempo.js"></script>
   <script src="js/tela-sazonal.js"></script>
   <script src="js/tela-sazonal-config.js"></script>
   <script src="js/tela-tarefas.js"></script>
+  <script src="js/tela-comunicacao.js"></script>
   <script src="js/tela-entregas.js"></script>
+  <script src="js/tela-contratos.js"></script>
+  <script src="js/tela-orcamento.js"></script>
+  <script src="js/financas-acoes.js"></script>
   <script src="js/tela-alertas.js"></script>
   <script src="js/dados.js"></script>
   <script src="js/tela-dados.js"></script>
+  <script src="js/tela-educacao.js"></script>
+  <script src="js/tela-educacao-escolas.js"></script>
   <script src="js/tela-secretaria.js"></script>
   <script src="js/tela-secretarias.js"></script>
   <script src="js/modelos-crise.js"></script>
@@ -606,6 +737,17 @@
   <script src="js/tela-conta.js"></script>
   <script src="js/tela-auditoria.js"></script>
   <script src="js/tela-cobrancas.js"></script>
+  <script src="js/tela-ouvidoria.js"></script>
+  <script src="js/tela-participacao.js"></script>
+  <script src="js/fontes-dados.js"></script>
+  <script src="js/tela-fontes.js"></script>
+  <script src="js/tela-governanca.js"></script>
+  <script src="js/tela-comunicados.js"></script>
+  <script src="js/tela-inicio.js"></script>
+  <script src="js/lancador.js"></script>
+  <script src="js/boas-vindas.js"></script>
+  <script src="js/tela-jeito.js"></script>
+  <script src="js/resumo-telas.js"></script>
   <script src="js/tela-perfis.js"></script>
   <script src="js/tela-usuarios.js"></script>
   <script src="js/tela-regras.js"></script>
@@ -615,24 +757,18 @@
   <script src="js/resumo-dia.js"></script>
   <script src="js/resumo-semana.js"></script>
   <script src="js/desde-visita.js"></script>
-  <script src="js/resumo-essencial.js"></script>
   <script src="js/indicadores.js"></script>
   <!-- Compromissos do plano de governo: depois dos indicadores e da agenda de entregas (calcula com eles ao carregar). -->
   <script src="js/metas-governo.js"></script>
-  <script src="js/plano-eixos.js"></script>
+  <script src="js/eixos-governo.js"></script>
   <script src="js/tela-metas.js"></script>
-  <script src="js/tela-orcamento.js"></script>
-  <script src="js/orcamento-oficio.js"></script>
-  <script src="js/tela-publicacoes.js"></script>
-  <script src="js/tela-inicio.js"></script>
-  <script src="js/tela-fontes.js"></script>
-  <script src="js/tela-governanca.js"></script>
   <script src="js/tela-indicadores.js"></script>
   <script src="js/grafico-dica.js"></script>
   <script src="js/rotas.js"></script>
   <script src="js/painel-bairro.js"></script>
   <script src="js/linha-tempo.js"></script>
   <script src="js/linha-tempo-indicadores.js"></script>
+  <script src="js/tempo-cidade.js"></script>
   <script src="js/modos-mapa.js"></script>
   <script src="js/mapa-comparar.js"></script>
   <script src="js/telao/cena-crise.js"></script>
@@ -643,7 +779,9 @@
   <script src="js/telao/cena-bairros.js"></script>
   <script src="js/telao/cena-sazonal.js"></script>
   <script src="js/telao/cena-entregas.js"></script>
+  <script src="js/telao/cena-sinais.js"></script>
   <script src="js/telao/ajustes.js"></script>
+  <script src="js/ronda.js"></script>
   <!-- Partes do app (cada uma recebe o "app" de js/app.js, que as monta) -->
   <script src="js/app/desfazer.js"></script>
   <script src="js/app/telas.js"></script>
@@ -659,6 +797,5 @@
   <script src="js/movimento.js"></script>
   <!-- Atalhos visíveis ao segurar Ctrl. -->
   <script src="js/atalhos.js"></script>
-  <script src="js/voz.js"></script>
 </body>
 </html>

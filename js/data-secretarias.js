@@ -189,6 +189,27 @@
     },
   };
 
+  // Itapipoca (cidade real): na página da Educação, as unidades são escolas de verdade (as que mais pedem atenção) e os
+  // números do topo saem da rede (js/educacao-rede.js): alfabetização, professores e transporte de hoje.
+  if (GC.cidade && GC.cidade.real && GC.redeEducacao && GC.educacao) {
+    const ed = secretarias.educacao;
+    const r = GC.educacao.resumo();
+    const ap = GC.redeEducacao.aprendizagem();
+    const dia = GC.redeEducacao.dia();
+    const noHorario = dia.rotas.total ? Math.round((dia.rotas.noHorario / dia.rotas.total) * 100) : 100;
+    const f = GC.FATOS_EDUCACAO_REAIS.alfabetizacao;
+    ed.indicadores = [
+      { rotulo: 'Alfabetizados no 2º ano', valor: `${String(ap.alfabetizadosPct).replace('.', ',')}%`, variacao: `${String(f.pct).replace('.', ',')}% em ${f.ano} (oficial)`, bom: true },
+      ed.indicadores[1],
+      { rotulo: 'Transporte escolar no horário', valor: `${noHorario}%`, variacao: `${dia.rotas.paradas} parada e ${dia.rotas.desvio} em desvio hoje`, bom: noHorario >= 90 },
+    ];
+    const SIT = { critica: 'critica', atencao: 'atencao', ok: 'ok' };
+    ed.unidades = r.escolas.slice(0, 5).map((x) => ({
+      nome: x.nome, bairroId: x.bairroId, situacao: SIT[x.situacao],
+      metricas: [{ rotulo: 'frequência', valor: `${x.frequenciaPct}%` }, x.fila ? { rotulo: 'fila', valor: `${x.fila} crianças` } : { rotulo: 'ocupação', valor: `${x.ocupacaoPct}%` }],
+    }));
+  }
+
   // De onde vem cada indicador (aparece no cartão do Pulso e na página da secretaria).
   const FONTES = {
     infraestrutura: 'Concessionária de energia + sistema de obras (integração)',
@@ -225,4 +246,6 @@
 
   Object.assign(GC.data, { secretarias, mesesSerie });
   if (GC.cidade) GC.cidade.ajustarSecretarias(); // cidade pequena: unidades de bairros que sumiram vão para o vizinho
+  // Orçamento: a dotação e o executado das pastas saem da execução por programa (js/data-orcamento.js).
+  if (GC.orcamento && GC.orcamento.alinhar) GC.orcamento.alinhar();
 })(window.GC = window.GC || {});

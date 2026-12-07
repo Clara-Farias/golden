@@ -11,7 +11,13 @@
   const ESTILO = 'https://tiles.openfreemap.org/styles/positron';
   // Cidade fictícia: por padrão, fundo liso (sem ruas e nomes reais embaixo dos bairros inventados).
   // ?mapa=real liga o mapa de ruas (útil só para conferir escala).
-  const BASE_REAL = (() => { try { return new URLSearchParams(window.location.search).get('mapa') === 'real'; } catch (e) { return false; } })();
+  // Cidade real (Itapipoca): o mapa de ruas de verdade já vem ligado; ?mapa=liso volta ao fundo liso.
+  const BASE_REAL = (() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get('mapa');
+      return q === 'real' || (q !== 'liso' && !!(GC.cidade && GC.cidade.real));
+    } catch (e) { return false; }
+  })();
   // Reserva se o estilo base não carregar (provedor fora, sem internet, firewall): fundo liso no tom do
   // tema, e bairros, pinos e camadas funcionando por cima. As fontes dos
   // nomes dos bairros vêm do mesmo provedor: sem ele, o MapLibre desenha as letras com a fonte local
@@ -91,7 +97,8 @@
 
   // Tema escolhido (fica no navegador; sem acesso ao armazenamento, começa claro).
   const CHAVE_TEMA = 'vd-mapa-tema';
-  const lerTemaSalvo = () => { try { return localStorage.getItem(CHAVE_TEMA) === 'escuro' ? 'escuro' : 'claro'; } catch (e) { return 'claro'; } };
+  // O modelo Noite da Personalização (data-modelo="noite") deixa o mapa escuro também.
+  const lerTemaSalvo = () => { if (document.documentElement.dataset.modelo === 'noite') return 'escuro'; try { return localStorage.getItem(CHAVE_TEMA) === 'escuro' ? 'escuro' : 'claro'; } catch (e) { return 'claro'; } };
   const salvarTema = (t) => { try { localStorage.setItem(CHAVE_TEMA, t); } catch (e) { /* sem armazenamento */ } };
 
   // Abre o popup do pino no fim de um voo. O pino pode ter saído do mapa no meio do caminho (camada desligada,
@@ -139,6 +146,7 @@
       bounds: limites,
       fitBoundsOptions: { padding: margens(30) },
       maxZoom: ZOOM_MAX,
+      locale: { 'NavigationControl.ZoomIn': 'Aproximar o mapa', 'NavigationControl.ZoomOut': 'Afastar o mapa' },
       // Quem usa não gira nem inclina com o mouse: a inclinação é só a do foco.
       dragRotate: false,
       pitchWithRotate: false,
@@ -146,10 +154,10 @@
       // A atribuição vai para o canto de baixo (CSS a põe sob o botão Legenda), sempre recolhida no ⓘ.
       attributionControl: false,
     });
-    mapa.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: `${GC.cidade ? GC.cidade.nome : 'Vila Dourada'} (cidade fictícia)` }), 'bottom-left');
+    mapa.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: GC.cidade && GC.cidade.real ? `${GC.cidade.nome}: limites e escolas do IBGE e do INEP (bairros aproximados); ocorrências e números simulados` : `${GC.cidade ? GC.cidade.nome : 'Vila Dourada'} (cidade fictícia)` }), 'bottom-left');
     mapa.touchZoomRotate.disableRotation();
     mapa.keyboard.disableRotation();
-    mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    // O zoom (NavigationControl) entra junto dos controles extras, mais abaixo, para ficar colado ao "Centralizar mapa".
     // Sem escala gráfica: ao lado da legenda só poluía (o mapa é de uma cidade só e ninguém mede distância nele).
 
     // Voo até um ponto de perto (pino de camada, conquista, ocorrência) inclina a câmera, se quem chamou não
@@ -166,16 +174,22 @@
     let botaoTema = null;
     const marcarBotaoTema = () => {
       document.body.classList.toggle('mapa-escuro', temaAtual === 'escuro');
-      // Titã noturno (paleta.md): o tema vale para a interface toda, não só para o mapa.
+      // Titã noturno (identidade-visual/proposta-v2.md): o tema vale para a interface toda, não só para o mapa.
       GC.aplicarTemaInterface(temaAtual);
       if (!botaoTema) return;
       const escuro = temaAtual === 'escuro';
-      botaoTema.innerHTML = `<i class="ti ti-${escuro ? 'sun' : 'moon'}" aria-hidden="true"></i>`;
-      botaoTema.title = escuro ? 'Tema claro' : 'Tema noturno (sala de crise, uso à noite)';
-      botaoTema.setAttribute('aria-label', botaoTema.title);
+      // Item do menu do usuário (#btn-tema): o texto diz o que o clique faz.
+      botaoTema.innerHTML = `<i class="ti ti-${escuro ? 'sun' : 'moon'}" aria-hidden="true"></i> ${escuro ? 'Tema claro' : 'Tema noturno'}`;
+      botaoTema.title = escuro ? 'Voltar ao tema claro' : 'Usar o tema noturno (sala de crise, uso à noite)';
       botaoTema.setAttribute('aria-pressed', String(escuro));
     };
-    // Um grupo só de controles extras: ver a cidade inteira, linha do tempo e tema.
+    // O tema mora no menu do usuário (não é um controle do mapa); o mapa só liga o botão.
+    botaoTema = document.getElementById('btn-tema');
+    if (botaoTema) {
+      botaoTema.dataset.ligado = '1';
+      botaoTema.addEventListener('click', () => trocarTema(temaAtual === 'escuro' ? 'claro' : 'escuro'));
+    }
+    // Controles extras: "Centralizar mapa" logo abaixo do zoom e a linha do tempo acima dele.
     const botaoCtrl = (classe, icone, titulo, acao) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -186,19 +200,21 @@
       b.onclick = acao;
       return b;
     };
-    mapa.addControl({
+    // Nos cantos de baixo o MapLibre põe o último controle adicionado em cima: de cima para baixo fica
+    // linha do tempo, + e −, Centralizar mapa.
+    const grupoCtrl = (...botoes) => ({
       onAdd() {
         const div = document.createElement('div');
         div.className = 'maplibregl-ctrl maplibregl-ctrl-group';
-        div.appendChild(botaoCtrl('ctrl-cidade', 'focus-2', 'Ver a cidade inteira', () => (aoCidadeInteira ? aoCidadeInteira() : visaoGeral())));
-        if (aoLinhaTempo) div.appendChild(botaoCtrl('ctrl-linha-tempo', 'history', 'Linha do tempo (escolha o dia e a hora)', () => aoLinhaTempo()));
-        botaoTema = botaoCtrl('ctrl-tema', 'moon', '', () => trocarTema(temaAtual === 'escuro' ? 'claro' : 'escuro'));
-        div.appendChild(botaoTema);
-        marcarBotaoTema();
+        botoes.forEach((b) => div.appendChild(b));
         return div;
       },
       onRemove() {},
-    }, 'bottom-right');
+    });
+    mapa.addControl(grupoCtrl(botaoCtrl('ctrl-cidade', 'arrows-maximize', 'Centralizar mapa', () => (aoCidadeInteira ? aoCidadeInteira() : visaoGeral()))), 'bottom-right');
+    mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    if (aoLinhaTempo) mapa.addControl(grupoCtrl(botaoCtrl('ctrl-linha-tempo', 'history', 'Ver o mapa em outro dia e hora', () => aoLinhaTempo())), 'bottom-right');
+    marcarBotaoTema();
 
     // Céu e neblina: com o mapa inclinado, o que está longe some aos poucos na cor do fundo (profundidade).
     function aplicarCeu() {
@@ -484,9 +500,12 @@
     let bairrosEmAlerta = [];
     let respirando = false;
     const HALO_MS = 2400;
+    // Desligado: o prazo vencido já pulsa no pino (.marcador.pulsar); o bairro pulsando repetia a mesma
+    // informação. Para religar, volte HALO_BAIRROS a true.
+    const HALO_BAIRROS = false;
     function atualizarHalo() {
       if (!bairrosProntos()) return;
-      const novos = ML.bairrosEmAlerta(lista());
+      const novos = HALO_BAIRROS ? ML.bairrosEmAlerta(lista()) : [];
       GC.data.bairros.forEach((b) => estadoBairro(b.id, { alerta: novos.includes(b.id) }));
       bairrosEmAlerta = novos;
       if (novos.length && !poucoMovimento()) respirarHalo();
@@ -698,7 +717,7 @@
         const det = document.createElement('button');
         det.className = 'btn-detalhes';
         det.dataset.abreGaveta = '';
-        det.textContent = 'Ver detalhes →';
+        det.textContent = 'Ver detalhes';
         det.onclick = (e) => {
           e.stopPropagation();
           emFoco = false; // o foco passa para a gaveta, sem voltar o mapa no meio
@@ -1063,7 +1082,8 @@
     // espacoEsquerda(): pixels ocupados à esquerda (o cartão do telão). O ponto fica no centro da área
     // livre, e o giro lento acontece em volta dele (o padding muda o centro da câmera).
     const SEM_PADDING = { top: 0, right: 0, bottom: 0, left: 0 };
-    async function sobrevoar(id, { aoComecar, espacoEsquerda } = {}) {
+    // espacoBaixo(): pixels ocupados embaixo (a folha da Ronda no celular, js/ronda.js).
+    async function sobrevoar(id, { aoComecar, espacoEsquerda, espacoBaixo } = {}) {
       if (!dados.has(id)) return false;
       fecharPopups();
       fecharDica();
@@ -1083,8 +1103,9 @@
       // sem uma parada entre o deslize e o giro.
       const parou = esperarEvento('moveend', duracao + 1500);
       const esquerda = espacoEsquerda ? espacoEsquerda() : 0;
+      const baixo = espacoBaixo ? espacoBaixo() : 0;
       mapa.easeTo({ center: [o.lng, o.lat], zoom, pitch: 50, bearing: giro, duration: duracao, essential: true,
-        padding: Object.assign({}, SEM_PADDING, { left: esquerda }) });
+        padding: Object.assign({}, SEM_PADDING, { left: esquerda, bottom: baixo }) });
       await parou;
       return meu === pedidoFoco && dados.has(id);
     }

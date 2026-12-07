@@ -33,12 +33,42 @@
     return t.prazoEm < em + 7 * DIA ? 'semana' : 'depois';
   };
 
+  // ---------- Do campo (portal do servidor, spec 2026-11-18) ----------
+  // Chegada, fotos de antes e depois, roteiro e pendência, como o servidor registrou. Só aparece quando houve campo.
+  const horaCurta = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  GC.htmlDoCampo = function (t) {
+    const c = t.campo;
+    if (!c || !GC.situacaoCampo) return '';
+    const sit = GC.situacaoCampo(t);
+    const ultimo = c.checkins[c.checkins.length - 1];
+    const chegada = !ultimo ? `<span class="tf-campo-sem">${ic('map-pin')} Ninguém registrou chegada ao local</span>`
+      : `<span class="tf-campo-chegada${ultimo.modo === 'simulado' ? ' simulado' : ''}">${ic('map-pin-check')} No local às ${horaCurta(ultimo.t)}${ultimo.modo === 'simulado' ? ' · check-in simulado (GPS fora da cidade)' : ultimo.modo === 'manual' ? ' · sem localização' : ultimo.distanciaM != null ? ` · a ${ultimo.distanciaM} m` : ''}${c.checkins.length > 1 ? ` · ${c.checkins.length} chegadas` : ''}</span>`;
+    const fotos = ['antes', 'durante', 'depois'].map((m) => {
+      const fs = c.fotos.filter((f) => f.momento === m);
+      if (!fs.length) return m === 'durante' ? '' : `<span class="tf-campo-sem-foto">${ic('camera-off')} Sem foto de ${m}</span>`;
+      return `<span class="tf-campo-momento"><small>${GC.MOMENTOS_FOTO[m]}</small>${fs.slice(0, 3).map((f) => {
+        const src = GC.fotosCampo ? GC.fotosCampo.ler(f.id) : null;
+        return src ? `<button type="button" class="tf-campo-foto" data-tf-foto aria-label="Ampliar a foto de ${m} das ${horaCurta(f.t)}" title="${esc(`${f.quem || ''} · ${horaCurta(f.t)}`)}"><img src="${esc(src)}" alt="Foto de ${m}"></button>`
+          : `<span class="tf-campo-foto longe" title="A foto ficou no aparelho de quem tirou">${ic('photo-off')}</span>`;
+      }).join('')}${fs.length > 3 ? `<small>+${fs.length - 3}</small>` : ''}</span>`;
+    }).join('');
+    const p = c.pendencia;
+    const pendencia = p ? `<p class="tf-campo-pendencia">${ic('alert-circle')} <b>Concluída com pendência:</b> faltou ${esc(GC.textoFaltamCampo(sit ? sit.roteiro.itens.filter((i) => p.itens.includes(i.id)) : []))} (${esc(p.motivo)})</p>` : '';
+    return `<div class="tf-campo">
+        <p class="tf-campo-cab">${ic('route')} <b>Do campo</b>${sit ? `<span>${sit.feitos} de ${sit.total} itens do roteiro · ${esc(sit.roteiro.nome)}</span>` : ''}</p>
+        <p class="tf-campo-linha">${chegada}</p>
+        <div class="tf-campo-fotos">${fotos}</div>
+        ${pendencia}
+      </div>`;
+  };
+
   // ---------- Cartão ----------
   // opcoes: { comContexto (mostra o chip; no bloco do próprio contexto, não), aberto (histórico à vista) }
   GC.htmlCartaoTarefa = function (t, opcoes = {}) {
     const atrasada = GC.tarefaAtrasada(t);
-    const situacao = t.respostaPendente ? 'cobrada' : atrasada ? 'atrasada' : t.status;
-    const rotuloSit = t.respostaPendente ? 'Cobrada: falta responder' : atrasada ? 'Atrasada' : GC.STATUS_TAREFA[t.status];
+    const comPendencia = t.status === 'feita' && !!(t.campo && t.campo.pendencia);
+    const situacao = t.respostaPendente ? 'cobrada' : atrasada ? 'atrasada' : comPendencia ? 'feita pendencia' : t.status;
+    const rotuloSit = t.respostaPendente ? 'Cobrada: falta responder' : atrasada ? 'Atrasada' : comPendencia ? 'Concluída com pendência' : GC.STATUS_TAREFA[t.status];
     const quem = t.responsavelId ? nomeUsuario(t.responsavelId) : nomeArea(t.area);
     const gab = t.origem === 'gabinete';
     const urg = GC.urgenciaTarefa(t);
@@ -58,7 +88,7 @@
       if (GC.tarefaAberta(t) && pode('cancelar', t)) mais.push(`<button type="button" role="menuitem" class="tf-perigo" data-tf-form="cancelar">${ic('x')} Cancelar demanda</button>`);
     }
     // O "⋯" fica no canto de cima: o pé do cartão só existe quando há um botão de verdade.
-    const menuMais = mais.length ? `<details class="tf-mais"><summary aria-label="Mais ações" title="Mais ações">${ic('dots')}</summary><div class="tf-mais-menu" role="menu">${mais.join('')}</div></details>` : '';
+    const menuMais = mais.length ? `<details class="tf-mais" data-flutua><summary aria-label="Mais ações" title="Mais ações">${ic('dots')}</summary><div class="tf-mais-menu" role="menu">${mais.join('')}</div></details>` : '';
     const dataPrazo = new Date(t.prazoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     // Um selo só para a situação: "Atrasada há 8 h" no lugar de "Atrasada" + "atrasada há 8 h".
     const textoPrazo = GC.prazoTarefaTexto(t);
@@ -78,7 +108,7 @@
       </form>`;
     const texto = (rotulo, ph) => `<label class="cb-campo">${rotulo}<textarea name="texto" rows="2" maxlength="${GC.LIMITES_TAREFA.resposta}" placeholder="${esc(ph)}" required></textarea></label>`;
     const formularios = gab ? '' : [
-      pode('concluir', t) ? form('concluir', 'Concluir a demanda', texto('O que foi feito', 'Ex.: 42 bueiros limpos no Centro e na Vila Nova'), 'Marcar como feita') : '',
+      pode('concluir', t) ? form('concluir', 'Concluir a demanda', texto('O que foi feito', (GC.trocarNomes || ((t) => t))('Ex.: 42 bueiros limpos no Centro e na Vila Nova')), 'Marcar como feita') : '',
       t.respostaPendente && pode('responder', t) ? form('responder', 'Responder à cobrança', texto('O que está sendo feito e quando fica pronto', 'Ex.: equipe na rua; termina na sexta'), 'Enviar resposta') : '',
       pode('remarcar', t) ? form('remarcar', 'Mudar o prazo', `<label class="cb-campo">Novo prazo<input type="date" name="data" required min="${new Date(agora()).toISOString().slice(0, 10)}"></label>${texto('Motivo', 'Ex.: o material chega só na semana que vem')}`, 'Mudar prazo') : '',
       pode('cancelar', t) ? form('cancelar', 'Cancelar a demanda', texto('Motivo', 'Ex.: o problema foi resolvido de outro jeito'), 'Cancelar demanda') : '',
@@ -98,11 +128,13 @@
         <p class="tf-texto">${esc(t.texto)}</p>
         ${t.local ? `<p class="tf-local">${ic('map-pin')} ${esc([t.local.texto, nomeBairroTf(t.local.bairroId)].filter(Boolean).join(' · '))}</p>` : ''}
         ${t.detalhe ? `<p class="tf-detalhe">${esc(t.detalhe)}</p>` : ''}
+        ${t.custo ? `<p class="tf-custo-linha">${ic('coin')} Gasto estimado de R$ ${Number(t.custo.valorMi * 1000).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} mil${t.custo.empenhado ? ', empenhado' : t.custo.semOrcamento ? ' <span class="tf-sem-orcamento">sem orçamento</span>' : ', ainda sem empenho'}</p>` : ''}
         ${ultima && GC.tarefaAberta(t) ? `<p class="tf-ultima">${ic('message-2')} <span>Última notícia${ultima.quem ? ` de ${esc(ultima.quem)}` : ''}:</span> ${esc(ultima.texto)}</p>` : ''}
         ${duvida}
         <p class="tf-meta"${passada ? ` title="${esc(passada)}"` : ''}>${avatar}<b>${esc(quem)}</b>${t.responsavelId ? `<span>${esc(nomeArea(t.area))}</span>` : ''}</p>
         ${opcoes.comContexto !== false ? `<div class="tf-cartao-ctx">${GC.htmlContextoTarefa(t.contexto)}</div>` : ''}
         ${t.status === 'feita' && t.evidencia ? `<p class="tf-evidencia">${ic('check')} ${esc(t.evidencia)}</p>` : ''}
+        ${gab ? '' : GC.htmlDoCampo(t)}
         ${botoes.length || hist ? `<div class="tf-pe">${botoes.length ? `<div class="cb-botoes">${botoes.join('')}</div>` : ''}${hist}</div>` : ''}
         ${formularios}
       </li>`;
@@ -115,7 +147,49 @@
   // com véu e botão de fechar; no detalhe do alerta e da temporada, fica no lugar.
   // A ordem segue o que a pessoa decide: o quê, ligada a quê (que já escolhe a secretaria), quem faz, até quando.
   // Lugar e detalhes, opcionais, ficam recolhidos.
-  const rotulo = (texto, opcional) => `<span class="tf-rot">${texto}${opcional ? ' <span class="tf-opcional">opcional</span>' : ''}</span>`;
+  // "Roteiro de campo": a primeira opção segue a sugestão (GC.checklistDaDemanda) e muda com o texto; depois os
+  // roteiros que cabem na pasta e "Sem roteiro". Vazio = automático.
+  const sugestaoRoteiro = (d) => (GC.checklistDaDemanda ? GC.checklistDaDemanda(d) : null);
+  const textoAutomatico = (r) => (r ? `Sugerido: ${r.nome}` : 'Sugerido: sem roteiro (sem lugar, é de escritório)');
+  function opcoesRoteiro(area, sugerido, escolhido = '') {
+    const lista = GC.checklistsDaPasta ? GC.checklistsDaPasta(area) : [];
+    return `<option value="">${esc(textoAutomatico(sugerido))}</option>${lista.map((c) => `<option value="${esc(c.id)}"${c.id === escolhido ? ' selected' : ''}>${esc(c.nome)}${c.area !== area ? ` (${esc(nomeArea(c.area))})` : ''}</option>`).join('')}<option value="${esc(GC.SEM_ROTEIRO || 'nenhum')}"${escolhido === GC.SEM_ROTEIRO ? ' selected' : ''}>Sem roteiro (trabalho de escritório)</option>`;
+  }
+  const rotulo = (texto, opcional) =>`<span class="tf-rot">${texto}${opcional ? ' <span class="tf-opcional">opcional</span>' : ''}</span>`;
+  // "Gera gasto?" (DEA, spec docs/specs/2026-12-01-vila-dourada-despesa-de-exercicios-anteriores-design.md, decisão 9):
+  // valor estimado e o programa da pasta que paga, com o disponível ao lado. Nunca impede a ordem: sem disponível, ela
+  // sai com a marca "sem orçamento" (GC.validarCustoOrdem em js/tarefas.js) e entra no risco de virar DEA.
+  const programasDaOrdem = (areas) => (GC.orcamento && GC.orcamento.execucao ? GC.orcamento.execucao().programas.filter((p) => areas.some((a) => a.id === p.area)) : []);
+  function htmlCustoOrdem(areasPodem, areaInicial, gabinete) {
+    const progs = programasDaOrdem(areasPodem);
+    if (!progs.length) return '';
+    const primeiro = progs.find((p) => p.area === areaInicial);
+    return `<details class="tf-extra tf-custo" data-tf-custo${gabinete ? ' hidden' : ''}>
+          <summary>${ic('coin')} Gera gasto? <span class="tf-opcional">opcional</span></summary>
+          <div class="tf-onde">
+            <div class="tf-linha">
+              <label class="cb-campo">${rotulo('Valor estimado (R$ mil)')}<input name="custoValor" inputmode="decimal" autocomplete="off" placeholder="Ex.: 120"></label>
+              <label class="cb-campo">${rotulo('Programa que paga')}<select name="custoPrograma">${progs.map((p) => `<option value="${esc(p.id)}" data-area="${esc(p.area)}"${p.area === areaInicial ? '' : ' hidden'}${primeiro && p.id === primeiro.id ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>
+            </div>
+            <p class="tf-dica" data-tf-custo-info aria-live="polite">${textoCusto(primeiro ? primeiro.id : '', '')}</p>
+          </div>
+        </details>`;
+  }
+  const miCusto = (n) => `R$ ${Number(n).toLocaleString('pt-BR', { maximumFractionDigits: n < 10 ? 2 : 1 })} mi`;
+  function textoCusto(programa, valor) {
+    const p = programa && GC.orcamento ? GC.orcamento.programa(programa) : null;
+    if (!p) return 'Diga quanto deve custar e de que programa sai. A ordem sai de qualquer jeito.';
+    const v = Number(String(valor || '').replace(/\./g, '').replace(',', '.')) / 1000;
+    if (v > 0 && v > p.disponivelMi + 1e-9) return `${p.nome} tem só ${miCusto(p.disponivelMi)} disponíveis. A ordem sai, mas o que for feito sem empenho até 31/12 vira dívida do ano que vem: peça remanejamento antes.`;
+    return `${p.nome} tem ${miCusto(p.disponivelMi)} disponíveis.`;
+  }
+  const atualizarCusto = (form) => {
+    const info = form.querySelector('[data-tf-custo-info]');
+    if (!info) return;
+    const c = (n) => { const x = form.querySelector(`[name="${n}"]`); return x ? x.value : ''; };
+    info.textContent = textoCusto(c('custoPrograma'), c('custoValor'));
+  };
+
   GC.htmlFormTarefa = function (ctx, escolhas = {}, texto = '', opcoes = {}) {
     const areasPodem = (GC.data.areas || []).filter((a) => GC.podeNaTarefa && GC.podeNaTarefa('passar', { area: a.id }));
     const areaInicial = ctx && ctx.area && areasPodem.some((a) => a.id === ctx.area) ? ctx.area : (areasPodem[0] || {}).id;
@@ -127,7 +201,9 @@
     const responsaveis = areasPodem.flatMap((a) => (podemReceber ? podemReceber(a.id) : []).map((u) => ({ u, area: a.id })))
       .filter(({ u }) => !eu || u.id !== eu.id)
       .sort((a, b) => nivelResp(a.u) - nivelResp(b.u));
-    const papelResp = (u) => (u.perfil === 'servidor' ? ` (${u.cargo || 'servidor'})` : GC.nivelDe(u) === 'unidade' ? ' (diretor de unidade)' : ' (secretário)');
+    // De férias ou de folga hoje (js/escala.js, pelos pedidos atendidos e pela escala): só aviso, não impede.
+    const dispo = (u) => (u.perfil === 'servidor' && GC.disponibilidadeServidor ? GC.textoDisponibilidade(GC.disponibilidadeServidor(u)) : '');
+    const papelResp = (u) => `${u.perfil === 'servidor' ? ` (${u.cargo || 'servidor'})` : GC.nivelDe(u) === 'unidade' ? ' (diretor de unidade)' : ' (secretário)'}${dispo(u) ? ` · ${dispo(u)}` : ''}`;
     const optsResp = `<option value="">A secretaria (sem pessoa)</option>${responsaveis.map(({ u, area }) => `<option value="${esc(u.id)}" data-area="${esc(area)}"${area === areaInicial ? '' : ' hidden'}>${esc(u.nome)}${esc(papelResp(u))}</option>`).join('')}`;
     const sug = ctx && ctx.prazoSugerido && ctx.prazoSugerido.em > agora() + 30 * MIN ? ctx.prazoSugerido : null;
     // Prazo em botões: tudo à vista num clique. "Data…" abre o campo de data.
@@ -156,16 +232,19 @@
           <label class="cb-campo" data-tf-data hidden>${rotulo('Até o dia')}<input type="date" name="data" min="${new Date(agora()).toISOString().slice(0, 10)}"></label>
         </fieldset>
         <details class="tf-extra" data-tf-onde${gabinete ? ' hidden' : ''}>
-          <summary>${ic('plus')} Lugar e mais detalhes <span class="tf-opcional">opcional</span></summary>
+          <summary>${ic('plus')} Lugar, roteiro de campo e mais detalhes <span class="tf-opcional">opcional</span></summary>
           <div class="tf-onde">
             <div class="tf-linha">
               <label class="cb-campo">${rotulo('Onde')}<input name="localTexto" maxlength="160" placeholder="Ex.: Rua das Flores, 120, em frente à padaria"></label>
               <label class="cb-campo">${rotulo('Bairro')}<select name="localBairro"><option value="">Nenhum</option>${(GC.data.bairros || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((b) => `<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join('')}</select></label>
             </div>
             <label class="cb-campo">${rotulo('Mais detalhes')}<textarea name="detalhe" rows="2" maxlength="600" placeholder="Ex.: levar tampa de 60 cm e isolar a área até terminar"></textarea></label>
+            <label class="cb-campo">${rotulo('Roteiro de campo')}<select name="roteiro" data-tf-roteiro>${opcoesRoteiro(areaInicial, sugestaoRoteiro({ texto, area: areaInicial, contexto: ctx && ctx.tipo === 'alerta' ? ctx : { tipo: 'avulsa' } }))}</select></label>
+            <p class="tf-dica">Quem faz vê o roteiro no portal do servidor: chegada ao local, fotos de antes e depois e os passos. Nada trava a conclusão.</p>
             ${ctx && ctx.tipo === 'alerta' ? '<p class="tf-dica">Sem endereço, quem faz vê o lugar do alerta.</p>' : ''}
           </div>
         </details>
+        ${htmlCustoOrdem(areasPodem, areaInicial, gabinete)}
         <p class="cb-erro" role="alert"></p>`;
     const pe = `<div class="cb-form-pe tf-pe-form"><button type="submit" class="btn-acao principal">${ic('send')} Passar demanda</button><button type="button" class="btn-sec" data-tf-fechar>Voltar</button></div>`;
     const atributos = `class="cb-form tf-form tf-passar${folha ? ' tf-em-folha' : ''}" data-tf-tipo="passar"${ctx ? ` data-tf-ctx-fixo="${esc(ctx.tipo)}" data-tf-ctx-fixo-id="${esc(ctx.id)}" data-tf-ctx-fixo-nome="${esc(ctx.nome)}"` : ''}${sug ? ` data-tf-sugerido="${sug.em}"` : ''}`;
@@ -267,9 +346,11 @@
     raiz.addEventListener('click', (e) => {
       fecharMenus(e.target.closest('.tf-mais'));
       if (e.target.matches && e.target.matches('.tf-em-folha')) { fecharFolha(e.target); return; } // o véu
-      const alvo = e.target.closest('[data-tf], [data-tf-form], [data-tf-fechar], [data-tf-ctx], [data-tf-prefill]');
+      const alvo = e.target.closest('[data-tf], [data-tf-form], [data-tf-fechar], [data-tf-ctx], [data-tf-prefill], [data-tf-foto]');
       if (!alvo || !raiz.contains(alvo)) return;
       e.stopPropagation();
+      // Foto do campo: amplia no lugar (e volta no segundo clique).
+      if (alvo.matches('[data-tf-foto]')) { alvo.classList.toggle('grande'); return; }
       const menu = alvo.closest('.tf-mais');
       if (menu) menu.open = false;
       if (alvo.matches('[data-tf]')) {
@@ -311,24 +392,52 @@
       }
     });
 
+    // Roteiro de campo sugerido: acompanha o texto, o lugar, a secretaria e o contexto do formulário.
+    const atualizarRoteiro = (form, refazer) => {
+      const sel = form.querySelector('[data-tf-roteiro]');
+      if (!sel) return;
+      const v = (n) => { const c = form.querySelector(`[name="${n}"]`); return c ? c.value : ''; };
+      let contexto = { tipo: 'avulsa' };
+      if (form.dataset.tfCtxFixo) contexto = { tipo: form.dataset.tfCtxFixo, id: form.dataset.tfCtxFixoId, nome: form.dataset.tfCtxFixoNome };
+      else if (v('ctxTipo') === 'alerta') { const s = form.querySelector('[name="ctx_alerta"]'); contexto = { tipo: 'alerta', id: s.value, nome: s.selectedOptions[0] ? s.selectedOptions[0].textContent : '' }; }
+      const area = v('area');
+      const d = { texto: v('texto'), detalhe: v('detalhe'), area, contexto, local: v('localTexto').trim() || v('localBairro') ? { texto: v('localTexto') } : null };
+      if (refazer) sel.innerHTML = opcoesRoteiro(area, sugestaoRoteiro(d), sel.value);
+      else sel.options[0].textContent = textoAutomatico(sugestaoRoteiro(d));
+    };
+    raiz.addEventListener('input', (e) => {
+      const form = e.target.closest && e.target.closest('.tf-passar');
+      if (form && ['texto', 'detalhe', 'localTexto'].includes(e.target.name)) atualizarRoteiro(form, false);
+      if (form && e.target.name === 'custoValor') atualizarCusto(form);
+    });
     // Campos que dependem de outros: responsável pela secretaria, data pelo prazo, contexto pelo tipo.
     raiz.addEventListener('change', (e) => {
       const form = e.target.closest('.tf-passar');
       if (!form) return;
       const nome = e.target.name;
+      if (['area', 'localBairro', 'ctxTipo'].includes(nome) || nome.startsWith('ctx_')) atualizarRoteiro(form, nome === 'area');
       if (nome === 'area') {
         if (e.isTrusted) form.dataset.tfAreaEscolhida = '1'; // escolhida à mão: o contexto não troca mais
         const area = e.target.value;
         const sel = form.querySelector('[name="responsavel"]');
         [...sel.options].forEach((o) => { if (o.value) o.hidden = o.dataset.area !== area; });
         if (sel.selectedOptions[0] && sel.selectedOptions[0].hidden) sel.value = '';
+        const prog = form.querySelector('[name="custoPrograma"]');
+        if (prog) {
+          [...prog.options].forEach((o) => { o.hidden = o.dataset.area !== area; });
+          if (!prog.selectedOptions[0] || prog.selectedOptions[0].hidden) { const v = [...prog.options].find((o) => !o.hidden); prog.value = v ? v.value : ''; }
+        }
+        atualizarCusto(form);
       }
+      if (nome === 'custoPrograma') atualizarCusto(form);
       if (nome === 'prazo') form.querySelector('[data-tf-data]').hidden = e.target.value !== 'data';
       if (nome === 'ctxTipo' || nome.startsWith('ctx_')) {
         const tipo = form.querySelector('[name="ctxTipo"]').value;
         form.querySelectorAll('[data-tf-ctx-campo]').forEach((c) => { c.hidden = c.dataset.tfCtxCampo !== tipo; });
         form.querySelector('[data-tf-resp]').hidden = tipo === 'gabinete'; // a tarefa do gabinete é da secretaria
         form.querySelector('[data-tf-onde]').hidden = tipo === 'gabinete'; // e não guarda local nem detalhes
+        const custo = form.querySelector('[data-tf-custo]');
+        if (custo) custo.hidden = tipo === 'gabinete'; // o custo da sala é informado depois (fase 2)
         // A secretaria acompanha o contexto escolhido, a não ser que a pessoa já a tenha escolhido à mão.
         const sel = tipo !== 'avulsa' ? form.querySelector(`[name="ctx_${tipo}"]`) : null;
         const areaCtx = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].dataset.area : '';
@@ -356,7 +465,8 @@
         }
         const local = val('localTexto').trim() || val('localBairro') ? { texto: val('localTexto'), bairroId: val('localBairro') || null } : null;
         r = executar('passar', null, Object.assign({ texto: val('texto'), area: val('area'), responsavelId: val('responsavel') || null, prazoEm: prazoDoForm(form), contexto },
-          local ? { local } : {}, val('detalhe').trim() ? { detalhe: val('detalhe') } : {}));
+          local ? { local } : {}, val('detalhe').trim() ? { detalhe: val('detalhe') } : {}, val('roteiro') ? { checklistId: val('roteiro') } : {},
+          val('custoValor').trim() ? { custo: { valorMi: Number(val('custoValor').replace(/\./g, '').replace(',', '.')) / 1000, programa: val('custoPrograma') } } : {}));
       } else if (tipo === 'remarcar') {
         const d = val('data');
         const [a, m, dia] = (d || '').split('-').map(Number);
@@ -368,8 +478,8 @@
       delete form.dataset.tfAreaEscolhida;
       const campoData = form.querySelector('[data-tf-data]');
       if (campoData) campoData.hidden = true;
-      const extra = form.querySelector('.tf-extra');
-      if (extra) extra.open = false;
+      form.querySelectorAll('.tf-extra').forEach((x) => { x.open = false; });
+      atualizarCusto(form);
       const dono = form.closest('[data-tf-caixa]');
       if (dono) marcarAberto(dono);
       if (acoes.aoConcluir) acoes.aoConcluir();

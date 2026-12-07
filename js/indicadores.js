@@ -212,7 +212,8 @@
   GC.fimDoMes = fimDoMes;
   const agoraMs = () => (GC.agora ? GC.agora() : Date.now());
   const catalogo = (id) => GC.CATALOGO_INDICADORES.find((x) => x.id === id) || null;
-  const porteAtual = () => (GC.cidade && GC.cidade.id) || 'media';
+  // Cidade real usa as metas do porte dela (GC.cidade.porteMetas: Itapipoca, 131 mil habitantes, é 'media').
+  const porteAtual = () => (GC.cidade && (GC.cidade.porteMetas || GC.cidade.id)) || 'media';
 
   // Uma meta só em todas as telas (spec: docs/specs/2026-11-12-vila-dourada-metas-ciclo-design.md): a pactuada
   // entre a secretaria e o prefeito (js/pactos.js), se houver, senão a do catálogo no porte da cidade.
@@ -342,7 +343,7 @@
   };
 
   // Meta de % de ocorrências resolvidas no prazo (GAB01) no porte da cidade: a dos relatórios e dos arquivos da Maia.
-  GC.metaNoPrazo = function (porte = (GC.cidade && GC.cidade.id) || 'media') {
+  GC.metaNoPrazo = function (porte = porteAtual()) {
     const i = GC.CATALOGO_INDICADORES.find((x) => x.id === 'GAB01');
     return (i && i.meta[porte]) || 85;
   };
@@ -351,7 +352,7 @@
   // Indicador aberto ao cidadão (os internos têm publico: false).
   GC.indicadorPublico = (id) => { const i = GC.CATALOGO_INDICADORES.find((x) => x.id === id); return !!i && i.publico !== false; };
 
-  GC.avaliarIndicadores = function (ctx, { porte = (GC.cidade && GC.cidade.id) || 'media', area = null, publico = false } = {}) {
+  GC.avaliarIndicadores = function (ctx, { porte = porteAtual(), area = null, publico = false } = {}) {
     return GC.CATALOGO_INDICADORES
       .filter((i) => !area || (area === 'gabinete' ? i.area === null : i.area === area))
       .filter((i) => !publico || i.publico !== false)

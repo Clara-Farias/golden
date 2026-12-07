@@ -50,7 +50,7 @@
       const [lat, lng] = b.centro;
       for (let i = 0; i < n; i++) {
         const ang = i * 2.39996; // ângulo de ouro: espalha sem amontoar
-        const raio = 0.0012 + 0.0065 * Math.sqrt(i / Math.max(n, 1));
+        const raio = (0.0012 + 0.0065 * Math.sqrt(i / Math.max(n, 1))) * (GC.escalaBairro ? Math.min(2, GC.escalaBairro(b)) : 1);
         pontos.push({ lat: +(lat + Math.sin(ang) * raio).toFixed(5), lng: +(lng + Math.cos(ang) * raio * 0.9).toFixed(5), peso: 0.5 });
       }
     });

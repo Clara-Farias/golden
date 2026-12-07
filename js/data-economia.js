@@ -82,6 +82,7 @@
   const diasDesde = (iso) => Math.round((utc(GC.relogio.hoje) - utc(iso)) / DIA_MS);
   const bairro = (id) => GC.data.bairros.find((b) => b.id === id);
   const ponto = (bairroId, [dLat, dLng]) => {
+    if (GC.cidade && GC.cidade.real && GC.pontoNoBairro) { const [la, lo] = GC.pontoNoBairro(bairro(bairroId), [dLat, dLng]); return { lat: la, lng: lo }; }
     const [lat, lng] = bairro(bairroId).centro;
     return { lat: +(lat + dLat).toFixed(5), lng: +(lng + dLng).toFixed(5) };
   };

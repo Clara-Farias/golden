@@ -5,19 +5,15 @@
   // As escolas vêm de GC.educacao / GC.data.educacao na hora da chamada (podem não estar carregadas).
   const RAIO_ESCOLA_M = 300;
 
-  // Bairro que não existe na cidade aberta (a pequena tem outros nomes): um bairro dela, sempre o mesmo para o id.
-  const centroDe = (id) => {
-    const bs = GC.data.bairros;
-    const b = bs.find((x) => x.id === id);
-    if (b) return b.centro;
-    let h = 0;
-    for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return bs[h % bs.length].centro;
-  };
+  // Ponto de bairro que a cidade aberta não tem (a pequena tem menos bairros) fica de fora, como em prédios e vigilância.
+  const centroDe = (id) => { const b = GC.data.bairros.find((x) => x.id === id); return b ? b.centro : null; };
   // p(id, nome, tipo, bairro, desloc, acidentes com vítima, sem vítima, mortes, atropelamentos,
   //   [acidentes no semestre anterior, no último semestre], horário de pico)
   const p = (id, nome, tipo, bairroId, [dLat, dLng], comVitima, semVitima, mortes, atropelamentos, semestres, pico) => {
-    const [lat, lng] = centroDe(bairroId);
+    const centro = centroDe(bairroId);
+    if (!centro) return null;
+    const [lat, lng] = GC.cidade && GC.cidade.real && GC.pontoNoBairro
+      ? GC.pontoNoBairro(GC.data.bairros.find((b) => b.id === bairroId), [dLat, dLng]).map((v, i) => v - [dLat, dLng][i]) : centro;
     return { id, nome, tipo, bairroId, lat: +(lat + dLat).toFixed(5), lng: +(lng + dLng).toFixed(5), comVitima, semVitima, mortes, atropelamentos, semestres, pico };
   };
 
@@ -32,7 +28,7 @@
     p('tr-flores-girassol', 'Av. das Flores × Rua Girassol', 'cruzamento', 'jardim_das_flores', [-0.003, 0.003], 3, 14, 0, 0, [9, 8], '18h às 19h'),
     p('tr-curva-serra', 'Curva da Serra, Estrada do Mirante', 'trecho', 'alto_da_serra', [-0.004, -0.004], 6, 5, 1, 0, [6, 5], 'noite'),
     p('tr-central-dourada', 'Av. Central × Av. Dourada', 'cruzamento', 'centro', [-0.005, -0.001], 10, 27, 0, 2, [17, 20], '17h às 19h'),
-  ];
+  ].filter(Boolean);
 
   GC.data.transito = { pontos, raioEscolaM: RAIO_ESCOLA_M, periodo: '12 meses', fonte: 'Boletins de acidente da Guarda Municipal e do SAMU' };
 

@@ -8,8 +8,18 @@
   const GABINETE = [
     { id: 'u-prefeita', nome: 'Helena Prado', cargo: 'Prefeita' },
     { id: 'u-gabinete', nome: 'Rafael Moura', cargo: 'Chefe de Gabinete' },
-    // Perfil de acesso reduzido (visão simples, sem agir): js/permissoes.js, 'gestor_consulta'.
-    { id: 'u-vice', nome: 'Otávio Lins', cargo: 'Vice-prefeito', papel: 'gestor_consulta' },
+  ];
+  const COMUNICACAO = [
+    { id: 'u-com-coord', nome: 'Lívia Barros', cargo: 'Coordenadora de comunicação' },
+    { id: 'u-com-analista', nome: 'Tomás Viana', cargo: 'Analista de comunicação' },
+  ];
+  // Quem só acompanha (perfil do sistema 'acompanhamento': a cidade inteira, sempre no resumido, sem agir).
+  const ACOMPANHAMENTO = [
+    { id: 'u-vice', nome: 'Otávio Lins', cargo: 'Vice-prefeito' },
+  ];
+  // Controle interno (perfil do sistema 'controle_interno'): o parecer da DEA e dos remanejamentos.
+  const CONTROLE = [
+    { id: 'u-controle', nome: 'Beatriz Soares', cargo: 'Controladora-geral do município' },
   ];
   // Um responsável por pasta. Pasta sem entrada aqui (cidade com outra lista) ganha um nome genérico.
   const DA_PASTA = {
@@ -51,9 +61,22 @@
   const login = (nome) => nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().split(/\s+/).join('.');
   const iniciais = (nome) => nome.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
+  // Itapipoca (cidade real da demonstração): o gabinete é o do prefeito Felipe Pinheiro (eleito em 2020, reeleito em
+  // 2024) e a pasta da Educação aparece pelo cargo, sem nome inventado para quem ocupa o cargo de verdade.
+  // Os demais nomes continuam fictícios.
+  if (GC.cidade && GC.cidade.id === 'itapipoca') {
+    GABINETE[0].nome = 'Felipe Pinheiro'; GABINETE[0].cargo = 'Prefeito';
+    DA_PASTA.educacao = { nome: 'Secretária de Educação', cargo: 'Secretária Municipal de Educação' };
+  }
+
   function montar() {
     const areas = (GC.data && GC.data.areas) || [];
     const gabinete = GABINETE.map((u) => ({ ...u, perfil: 'prefeito', area: null }));
+    // Assessoria de comunicação (spec 2026-11-18): duas pessoas, para a aprovação de quatro olhos fechar sem o gestor.
+    // Painel da cidade (perfil 'prefeito') com o perfil do sistema 'comunicacao'.
+    const comunicacao = COMUNICACAO.map((u) => ({ ...u, perfil: 'prefeito', area: null, papel: 'comunicacao' }));
+    const acompanhamento = ACOMPANHAMENTO.map((u) => ({ ...u, perfil: 'prefeito', area: null, papel: 'acompanhamento' }));
+    const controle = CONTROLE.map((u) => ({ ...u, perfil: 'prefeito', area: null, papel: 'controle_interno' }));
     const setor = areas.map((a) => {
       const base = DA_PASTA[a.id] || { nome: `Gestor(a) ${a.secretaria ? a.secretaria.nome : a.id}`, cargo: `Responsável pela ${a.secretaria ? a.secretaria.nome : a.id}` };
       return { id: `u-${a.id}`, ...base, perfil: 'setor', area: a.id, nivel: 'secretario' };
@@ -65,7 +88,7 @@
       id: `u-${a.id}-s${i + 1}`, nome, cargo, unidade, perfil: 'servidor', area: a.id, nivel: 'servidor',
       equipeId: equipe ? `eq-${a.id}-${equipe}` : null,
     })));
-    return [...gabinete, ...setor, ...diretores, ...servidores].map((u) => ({ ...u, email: `${login(u.nome)}@${GC.DOMINIO_DEMO}`, iniciais: iniciais(u.nome) }));
+    return [...gabinete, ...comunicacao, ...acompanhamento, ...controle, ...setor, ...diretores, ...servidores].map((u) => ({ ...u, email: `${login(u.nome)}@${GC.DOMINIO_DEMO}`, iniciais: iniciais(u.nome) }));
   }
 
   GC.data = GC.data || {};
@@ -84,6 +107,8 @@
     // O do portal do servidor: o primeiro servidor da pasta.
     if (p.id === 'servidor') return ativos.find((u) => u.perfil === 'servidor' && u.area === p.area) || null;
     if (p.id === 'setor') return ativos.find((u) => u.perfil === 'setor' && u.area === p.area && u.nivel !== 'unidade') || ativos.find((u) => u.perfil === 'setor' && u.area === p.area) || null;
-    return ativos.find((u) => u.perfil === 'prefeito') || null;
+    // Com o perfil próprio escolhido (?papel=comunicacao), a primeira pessoa dele; senão, o gabinete (sem papel).
+    if (p.papel) { const dele = ativos.find((u) => u.perfil === p.id && u.papel === p.papel); if (dele) return dele; }
+    return ativos.find((u) => u.perfil === 'prefeito' && !u.papel) || ativos.find((u) => u.perfil === 'prefeito') || null;
   };
 })(window.GC = window.GC || {});

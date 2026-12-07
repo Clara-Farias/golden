@@ -1,0 +1,446 @@
+/* Secretaria de Educação: as abas próprias (js/tela-educacao.js) dentro da página da secretaria, na identidade v2
+   (identidade-visual/aplicacao-v2.md). Usa as peças comuns: .placa, .cartao-escuro, .ponto-vivo (css/atlas-v2.css),
+   .v2-seg, .v2-tbl, .v2-sit, .v2-qd e .v2-folha (css/colecoes.css). Classes edu-. Situação é bolinha + palavra; cor
+   de gravidade só onde é dado (os padrões do SPAECE-Alfa), nunca pintando a linha inteira. */
+
+#tela-secretaria .edu-abas { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: 16px 0 6px; }
+#tela-secretaria .edu-abas .v2-seg { max-width: 100%; }
+#tela-secretaria .edu-abas .v2-seg button .ti, #tela-secretaria .edu-abas .v2-seg button [class^="ic-"] { font-size: 16px; }
+.edu-perguntar { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--ia); border-color: var(--ia-borda); background: var(--ia-fundo); }
+.edu-perguntar:hover { border-color: var(--ia); }
+.edu-conteudo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 14px; }
+.edu-conteudo > *, .edu-coluna-dir > * { min-width: 0; }
+.edu-conteudo h3 small, .edu-conteudo h4 small { font-family: var(--fonte-texto); font-weight: 400; font-size: 12px; letter-spacing: 0; color: var(--suave); margin-left: 6px; }
+.edu-conteudo h4 { margin: 16px 0 8px; font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; }
+.edu-conteudo .painel-card { border-radius: var(--raio-cartao, 20px); border: 1px solid var(--borda); padding: 18px 20px; }
+.edu-conteudo .painel-card > h3 { margin: 0 0 12px; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.edu-conteudo .painel-card > h3 .ti { color: var(--suave); }
+.edu-fds { margin: 0; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--r-pilula, 999px); background: var(--nevoa); font-size: 13px; font-weight: 600; justify-self: start; }
+
+/* ---------- abertura escura (uma por aba) ---------- */
+.edu-abre { padding: 22px 24px 20px; display: grid; gap: 8px; position: relative; overflow: hidden; }
+.edu-abre::after { content: ''; position: absolute; right: -60px; top: -60px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--clima, #7da9ff) 45%, transparent), transparent); opacity: .5; pointer-events: none; }
+.edu-abre-topo { display: flex; align-items: center; gap: 10px; color: #c9ccd6; }
+.edu-abre h3 { margin: 2px 0 0; font-size: clamp(22px, calc(2.6 * var(--vw)), 32px); font-weight: 500; letter-spacing: -0.035em; line-height: 1.12; color: #fff; }
+.edu-abre h3 b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.edu-abre p { margin: 0; color: #d7dae3; font-size: 14px; max-width: 70ch; line-height: 1.5; }
+.edu-abre-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.edu-abre-chips span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-pilula, 999px); background: rgba(255, 255, 255, .1); color: #fff; font-size: 12.5px; font-weight: 600; }
+
+/* ---------- placas ---------- */
+.edu-placas { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.edu-placa { container-type: inline-size; display: flex; flex-direction: column; gap: 2px; min-height: 120px; position: relative; }
+.edu-placa small { font-size: 13px; font-weight: 600; }
+.edu-placa > b { margin-top: auto; padding-top: 12px; font-family: var(--fonte-titulo); font-size: clamp(22px, 15cqi, 34px); font-weight: 500; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#tela-secretaria .edu-placa > b small { display: inline; font-size: .5em; font-weight: 500; letter-spacing: 0; color: rgba(20, 22, 28, .55); }
+.edu-placa > span { font-size: 12px; line-height: 1.35; color: rgba(20, 22, 28, .72); }
+.edu-placa .edu-nota { position: absolute; top: 12px; right: 12px; }
+[data-tema="escuro"] .edu-placa > span, [data-tema="escuro"] .edu-placa > b small { color: var(--suave); }
+
+/* real × simulado */
+.edu-nota { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: var(--r-pilula, 999px); line-height: 1.3; }
+.edu-nota.real { background: color-mix(in srgb, var(--menta) 80%, #fff); color: #0d4a39; }
+.edu-nota.sim { background: rgba(255, 255, 255, .7); color: var(--texto-2); }
+.edu-fontes .edu-nota.sim { background: var(--nevoa); }
+[data-tema="escuro"] .edu-nota.sim { background: rgba(255, 255, 255, .12); color: var(--texto-2); }
+[data-tema="escuro"] .edu-nota.real { background: color-mix(in srgb, var(--positivo) 22%, transparent); color: var(--positivo); }
+.edu-fontes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.edu-fontes .edu-nota { font-weight: 500; }
+.edu-real { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: 18px; background: color-mix(in srgb, var(--menta) 55%, var(--cartao)); font-size: 13.5px; line-height: 1.5; }
+.edu-real .ti { color: #0d6b52; font-size: 18px; margin-top: 1px; }
+
+/* ---------- grades ---------- */
+.edu-grade { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.edu-grade-inversa { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.painel-card .edu-grade { gap: 20px; }
+.edu-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.edu-acoes .btn-acao { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
+#tela-secretaria .edu-rodape { margin: 10px 0 0; font-size: 12.5px; color: var(--suave); line-height: 1.5; }
+.edu-rodape .ti { vertical-align: -2px; }
+.edu-maia { margin: 6px 0 0; display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; color: var(--ia); line-height: 1.45; }
+
+/* ---------- precisa de você ---------- */
+.edu-lista-acao { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.edu-lista-acao li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 18px; background: var(--sup-2, #f6f7fa); }
+.edu-lista-acao li .v2-qd { width: 38px; height: 38px; font-size: 18px; background: var(--cartao); }
+.edu-lista-acao li.t-critico .v2-qd { background: #fde0de; color: #9b1c1f; }
+.edu-lista-acao li.t-atencao .v2-qd { background: #fdeedd; color: #8a3f0a; }
+.edu-lista-acao b { font-size: 14px; font-weight: 600; display: block; }
+.edu-lista-acao p { margin: 2px 0 0; font-size: 13px; color: var(--texto-2); line-height: 1.45; }
+
+/* ---------- avisos da manhã ---------- */
+.edu-feed ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 420px; overflow-y: auto; }
+.edu-feed li { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--borda); position: relative; }
+.edu-feed li:last-child { border-bottom: 0; }
+.edu-feed time { color: var(--suave); padding-top: 2px; }
+.edu-feed li::before { content: ''; position: absolute; left: 38px; top: 14px; width: 6px; height: 6px; border-radius: 50%; background: var(--borda-forte); }
+.edu-feed li.t-critico::before { background: var(--g-alta); }
+.edu-feed li.t-atencao::before { background: var(--g-media); }
+.edu-feed li.t-ok::before { background: var(--positivo); }
+.edu-feed small { display: block; font-size: 11.5px; color: var(--suave); font-weight: 600; }
+.edu-feed span { font-size: 13px; line-height: 1.45; }
+.edu-feed .link-mais { display: block; padding: 2px 0 0; font-size: 12px; }
+
+/* ---------- ponte entre pastas ---------- */
+.edu-ponte { background: linear-gradient(180deg, color-mix(in srgb, var(--lavanda) 35%, var(--cartao)), var(--cartao)); }
+.edu-ponte ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.edu-ponte li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 18px; background: var(--cartao); border: 1px solid var(--borda); }
+.edu-ponte-pasta { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: var(--r-pilula, 999px); background: var(--nevoa); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.edu-ponte li b { font-size: 14px; }
+.edu-ponte li p { margin: 2px 0 0; font-size: 13px; color: var(--texto-2); }
+.edu-ponte-num { text-align: right; }
+.edu-ponte-num b { display: block; font-family: var(--fonte-titulo); font-size: 24px; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.edu-ponte-num small { font-size: 11.5px; color: var(--suave); }
+.edu-ponte .edu-acoes { margin: 0; }
+
+/* ---------- tabelas e barras ---------- */
+.edu-conteudo .v2-seg.p { margin-bottom: 10px; }
+.edu-tbl { font-size: 13px; }
+.edu-tbl td, .edu-tbl th { padding: 10px 12px; }
+.edu-tbl tr.clicavel { cursor: pointer; }
+.edu-tbl .v2-sit { height: 24px; }
+.edu-min { display: block; margin-top: 3px; font-size: 11.5px; color: var(--suave); font-family: var(--fonte-mono); }
+.edu-evol { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.edu-evol i { font-style: normal; color: var(--suave); }
+.edu-barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.edu-barras li { display: grid; grid-template-columns: minmax(110px, 1.1fr) minmax(70px, 1.6fr) 56px; gap: 10px; align-items: center; font-size: 13px; }
+.edu-barras li > b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.edu-barras li small { color: var(--suave); }
+.edu-barra { display: block; height: 8px; border-radius: var(--r-pilula, 999px); background: var(--nevoa); overflow: hidden; }
+.edu-barra > i { display: block; height: 100%; border-radius: inherit; background: var(--acao); transition: width .9s var(--e-sai); }
+.edu-barra.baixa > i { background: var(--g-media); }
+.edu-barra.ref > i { background: var(--apagado); }
+.edu-vistoria { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.edu-vistoria li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.edu-vistoria b { font-variant-numeric: tabular-nums; }
+
+/* ---------- matrículas ---------- */
+.edu-coluna-dir { display: grid; gap: 16px; align-content: start; }
+.edu-pedido-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.edu-pedido-lista li { display: grid; gap: 4px; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--borda); background: var(--cartao); animation: ga-entra .4s var(--e-sai) both; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+.edu-pedido-lista li.t-critico { border-color: color-mix(in srgb, var(--g-alta) 45%, var(--borda)); }
+.edu-pedido-lista li > b { font-size: 14px; }
+.edu-pedido-lista li > p { margin: 0; font-size: 13px; color: var(--texto-2); }
+.edu-pedido-lista li > p small { color: var(--suave); }
+.edu-pedido-topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.edu-pedido-topo .mono { color: var(--suave); }
+.edu-pedido-topo small { font-size: 11.5px; color: var(--suave); }
+.edu-pedido-topo .v2-sit { height: 22px; font-size: 11px; margin-left: auto; }
+.edu-tag.t-novo { background: var(--lima); color: #1d2a05; }
+.edu-pedido-lista li:has(.t-novo) { border-color: color-mix(in srgb, var(--lima) 70%, var(--borda)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--lima) 45%, transparent); }
+.edu-tag.t-neutro { background: var(--nevoa); color: var(--texto-2); }
+.edu-nono-num { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; }
+.edu-nono-num b { font-family: var(--fonte-titulo); font-size: 22px; font-weight: 500; letter-spacing: -0.03em; }
+.edu-fundeb-mat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: center; background: linear-gradient(180deg, color-mix(in srgb, var(--lima) 45%, var(--cartao)), var(--cartao)); }
+.edu-fundeb-mat h3 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.edu-fundeb-mat p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--texto-2); max-width: 80ch; }
+.edu-fundeb-num { display: grid; justify-items: end; gap: 4px; text-align: right; }
+.edu-fundeb-num b { font-family: var(--fonte-titulo); font-size: 30px; font-weight: 500; letter-spacing: -0.04em; white-space: nowrap; }
+.edu-fundeb-num small { font-size: 12px; color: var(--suave); max-width: 28ch; }
+
+/* ---------- aprendizagem ---------- */
+.edu-cartoes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.edu-cartoes li { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 20px; border: 1px solid var(--borda); background: var(--cartao); box-shadow: var(--sombra-1); animation: ga-entra .5s var(--e-sai) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.edu-cartoes li > b { font-size: 14px; line-height: 1.3; }
+.edu-cartoes li > p { margin: 0; font-size: 12.5px; color: var(--texto-2); line-height: 1.45; }
+.edu-cartao-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.edu-cartao-topo .mono { color: var(--suave); }
+.edu-rodadas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
+.edu-rodadas span { display: grid; gap: 3px; justify-items: center; }
+.edu-rodadas em { display: flex; align-items: flex-end; width: 100%; height: 44px; background: var(--nevoa); border-radius: 8px; overflow: hidden; }
+.edu-rodadas em i { display: block; width: 100%; background: color-mix(in srgb, var(--acao) 22%, var(--nevoa)); border-radius: 6px 6px 0 0; }
+.edu-rodadas span:last-child em i { background: var(--acao); }
+.edu-rodadas small { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--texto-2); }
+.edu-rodadas span:last-child small { color: var(--texto); }
+.edu-empilhada { display: flex; height: 18px; border-radius: var(--r-pilula, 999px); overflow: hidden; background: var(--nevoa); gap: 2px; }
+.edu-empilhada i { display: block; height: 100%; min-width: 2px; font-style: normal; }
+.edu-empilhada.grande { height: 44px; border-radius: 14px; margin: 10px 0 4px; }
+.edu-empilhada.grande i { display: flex; align-items: center; padding: 0 10px; overflow: hidden; }
+.edu-empilhada.grande small { font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.edu-empilhada .vaf { background: var(--nevoa); filter: brightness(.94); }
+.edu-empilhada .edu { background: var(--acao); color: var(--sobre-acao); }
+.edu-empilhada .sau { background: var(--ceu); }
+.edu-empilhada .amb { background: var(--menta); }
+.edu-empilhada .n0, .edu-legenda .n0 { background: var(--g-alta); }
+.edu-empilhada .n1, .edu-legenda .n1 { background: var(--g-media); }
+.edu-empilhada .n2, .edu-legenda .n2 { background: var(--g-baixa); }
+.edu-empilhada .n3, .edu-legenda .n3 { background: color-mix(in srgb, var(--positivo) 45%, var(--menta)); }
+.edu-empilhada .n4, .edu-legenda .n4 { background: var(--positivo); }
+.edu-legenda { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 5px; font-size: 12.5px; }
+.edu-legenda li { display: flex; align-items: center; gap: 8px; }
+.edu-legenda li i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.edu-legenda li b { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* ---------- busca ativa ---------- */
+.edu-privacidade { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--suave); }
+.edu-fluxo { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(190px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.edu-coluna { background: var(--fundo); border-radius: 22px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 220px; }
+.edu-coluna.voltou { background: color-mix(in srgb, var(--menta) 45%, var(--fundo)); }
+.edu-coluna header { display: flex; align-items: center; gap: 8px; padding: 4px 6px 0; font-size: 13px; }
+.edu-coluna header .n { margin-left: auto; min-width: 24px; height: 22px; border-radius: var(--r-pilula, 999px); background: var(--cartao); display: grid; place-items: center; font-size: 11.5px; font-weight: 600; padding: 0 7px; }
+.edu-regra { font-size: 11.5px; color: var(--suave); padding: 0 6px; line-height: 1.4; }
+.edu-coluna-lista { display: grid; gap: 8px; }
+.edu-caso { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 3px; padding: 10px 12px; border-radius: 16px; background: var(--cartao); box-shadow: var(--sombra-1); font-size: 12.5px; transition: transform var(--t-micro, .15s) var(--e-sai), box-shadow var(--t-micro, .15s); animation: ga-entra .45s var(--e-sai) both; animation-delay: calc(min(var(--i, 0), 8) * 50ms); }
+.edu-caso:hover { transform: translateY(-2px); box-shadow: var(--sombra-2); }
+.edu-caso:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.edu-caso small { color: var(--suave); font-size: 11.5px; }
+.edu-caso-topo { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.edu-caso-topo b { font-size: 14px; }
+.edu-caso-topo .mono { color: var(--suave); }
+.edu-caso-pe { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.edu-faltas { font-weight: 600; }
+.edu-tag { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: var(--r-pilula, 999px); background: var(--ceu); color: #23408f; }
+.edu-tag.t-critico { background: #fde0de; color: #9b1c1f; }
+[data-tema="escuro"] .edu-tag { background: color-mix(in srgb, #6d8cff 26%, transparent); color: #c9d6ff; }
+[data-tema="escuro"] .edu-tag.t-critico { background: color-mix(in srgb, #ff6b6b 24%, transparent); color: #ffc9c6; }
+[data-tema="escuro"] .edu-tag.t-neutro { background: color-mix(in srgb, #ffffff 10%, transparent); color: var(--texto-2); }
+[data-tema="escuro"] .edu-tag.t-novo { background: color-mix(in srgb, #c6f36b 30%, transparent); color: #e6ffb8; }
+.edu-motivo { font-style: italic; }
+.edu-mais { padding: 2px 6px; color: var(--suave); font-size: 12px; }
+
+/* ---------- dinheiro em jogo ---------- */
+.edu-dinheiro { background: var(--cartao-escuro); }
+.edu-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.edu-checklist li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; align-items: start; }
+.edu-checklist li .v2-sit { justify-self: start; }
+.edu-checklist b { display: block; font-size: 13.5px; font-weight: 600; }
+.edu-checklist small { font-size: 12.5px; color: var(--suave); line-height: 1.4; }
+.edu-mini { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.edu-mini li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--borda); font-size: 13px; }
+.edu-mini li:last-child { border-bottom: 0; }
+.edu-mini li span { color: var(--suave); text-align: right; }
+.edu-icms > p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--texto-2); }
+
+/* ---------- prazos ---------- */
+.edu-prazo-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.edu-prazo-lista li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--borda); background: var(--cartao); }
+.edu-prazo-data { display: grid; gap: 2px; padding: 8px 10px; border-radius: 14px; background: var(--nevoa); text-align: center; }
+.edu-prazo-data b { font-family: var(--fonte-titulo); font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.edu-prazo-data small { font-size: 11px; color: var(--texto-2); font-weight: 600; }
+.edu-prazo-lista li.t-critico .edu-prazo-data { background: #fde0de; color: #9b1c1f; }
+.edu-prazo-lista li.t-atencao .edu-prazo-data { background: #fdeedd; color: #8a3f0a; }
+.edu-prazo-lista li.t-ok { opacity: .72; }
+.edu-prazo-lista li > div > b { font-size: 14px; }
+.edu-prazo-lista li p { margin: 3px 0; font-size: 13px; color: var(--texto-2); line-height: 1.45; }
+.edu-prazo-lista li > div > small { font-size: 11.5px; color: var(--suave); }
+.edu-prazo-dir { display: grid; justify-items: end; gap: 4px; }
+.edu-prazo-dir .edu-acoes { margin: 0; }
+
+/* ---------- ofícios ---------- */
+.edu-oficios { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.edu-caixa ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.edu-caixa button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; gap: 3px; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--borda); background: var(--cartao); font-size: 12.5px; color: var(--texto-2); transition: box-shadow var(--t-micro, .15s), transform var(--t-micro, .15s); }
+.edu-caixa button:hover { box-shadow: var(--sombra-1); transform: translateX(2px); }
+.edu-caixa button:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.edu-caixa button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--acao); }
+.edu-caixa button small { color: var(--suave); font-size: 11.5px; }
+.edu-oficio-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.edu-oficio-topo b { color: var(--texto); font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px; }
+.edu-oficio-topo .v2-sit { height: 22px; font-size: 11px; flex: none; }
+.edu-oficio-vazio { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 48px 20px; color: var(--suave); }
+.edu-oficio-vazio .ti { font-size: 34px; }
+.edu-oficio-vazio b { color: var(--texto); font-size: 15px; }
+.edu-oficio-vazio p { margin: 0; max-width: 46ch; font-size: 13px; line-height: 1.5; }
+.edu-original { margin: 0 0 12px; border-radius: 14px; background: var(--sup-2, #f6f7fa); padding: 10px 14px; }
+.edu-original summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.edu-original pre { white-space: pre-wrap; font-family: var(--fonte-texto); font-size: 13px; line-height: 1.5; margin: 10px 0 2px; color: var(--texto-2); }
+.edu-colado { width: 100%; font-size: 13.5px; line-height: 1.5; }
+.edu-lido { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 18px; background: var(--ia-fundo); border: 1px solid var(--ia-borda); font-size: 13.5px; line-height: 1.5; margin-bottom: 12px; }
+.edu-lido > i, .edu-lido > [class^="ic-"] { color: var(--ia); margin-top: 2px; }
+.edu-carta { border-radius: 14px; border: 1px solid var(--borda); background: #fff; box-shadow: var(--sombra-1); padding: 6px; }
+[data-tema="escuro"] .edu-carta { background: var(--cartao); }
+.edu-carta-texto { width: 100%; box-sizing: border-box; border: 0; resize: vertical; font-family: var(--fonte-texto); font-size: 14px; line-height: 1.6; padding: 18px 22px; background: transparent; color: var(--texto); min-height: 340px; }
+.edu-carta-texto:focus-visible { outline: 3px solid var(--foco); outline-offset: 0; border-radius: 10px; }
+.edu-conferir { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: var(--sup-2, #f6f7fa); }
+.edu-conferir h4 { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; }
+.edu-conferir ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--texto-2); line-height: 1.5; }
+.edu-acoes-carta { margin-top: 14px; }
+.edu-acoes-carta > * { flex: 0 0 auto; width: auto; }
+.edu-acoes-carta .btn-primario, .edu-acoes-carta .btn-sec { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Passar demanda (o formulário de sempre numa folha): acima da tela aberta (#sobre fica em 1500). */
+#edu-demanda .tf-passar.tf-em-folha { z-index: 2410; }
+
+/* ---------- no detalhe do alerta de outra secretaria (js/gaveta.js) ---------- */
+.gaveta-educacao { background: linear-gradient(180deg, color-mix(in srgb, var(--lavanda) 40%, var(--cartao)), var(--cartao)); }
+.gaveta-educacao h3 { display: flex; align-items: center; gap: 6px; }
+.gaveta-edu-num { margin: 4px 0 6px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.gaveta-edu-num b { font-family: var(--fonte-titulo); font-size: 26px; font-weight: 500; letter-spacing: -0.03em; }
+.gaveta-edu-num span { flex-basis: 100%; color: var(--texto-2); }
+.gaveta-educacao ul { margin: 0 0 6px; padding-left: 18px; font-size: 12.5px; color: var(--texto-2); }
+.gaveta-edu-maia { display: flex; gap: 6px; font-size: 12px; color: var(--ia); margin: 4px 0 6px; }
+
+@media (max-width: 1100px) {
+  .edu-grade, .edu-grade-inversa, .edu-oficios { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .edu-perguntar { margin-left: 0; }
+  .edu-ponte li { grid-template-columns: minmax(0, 1fr) auto; }
+  .edu-ponte-pasta, .edu-ponte .edu-acoes { grid-column: 1 / -1; }
+  .edu-prazo-lista li { grid-template-columns: 76px minmax(0, 1fr); }
+  .edu-prazo-dir { grid-column: 1 / -1; justify-items: start; }
+  .edu-checklist li { grid-template-columns: minmax(0, 1fr); }
+  .edu-fundeb-mat { grid-template-columns: minmax(0, 1fr); }
+  .edu-fundeb-num { justify-items: start; text-align: left; }
+  .edu-pedido-topo .v2-sit { margin-left: 0; }
+  .edu-transp-novos .edu-mini li { flex-direction: column; gap: 2px; }
+  .edu-transp-novos .edu-mini li span { text-align: left; }
+  .edu-barras li { grid-template-columns: minmax(90px, 1fr) minmax(50px, 1fr) 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edu-cartoes li, .edu-caso { animation: none; }
+  .edu-caso:hover { transform: none; }
+}
+
+/* ================= Escolas, Professores, Merenda, Inclusão e a ficha (js/tela-educacao-escolas.js) ================= */
+#tela-secretaria .edu-abas .v2-seg button { padding: 8px 12px; }
+.edu-sub { margin: 14px 0 8px; font-size: 13.5px; font-weight: 600; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.edu-sub small { font-weight: 400; color: var(--suave); font-size: 12px; }
+.edu-falta { color: var(--g-alta, #c9353a); font-weight: 700; }
+.edu-pouco { color: #a5560f; font-weight: 700; }
+[data-tema="escuro"] .edu-pouco { color: #f0b06a; }
+.edu-escola-link { font-weight: 600; color: var(--texto); text-decoration: none; padding: 0; }
+.edu-escola-link:hover { text-decoration: underline; }
+
+/* lista das escolas */
+.edu-escolas-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.edu-busca { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid var(--borda); border-radius: var(--r-pilula, 999px); background: var(--cartao); min-width: min(300px, 100%); }
+.edu-busca input { border: 0; background: none; font: inherit; font-size: 13.5px; color: var(--texto); outline: none; flex: 1; min-width: 0; }
+.edu-busca:focus-within { border-color: var(--acao); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acao) 15%, transparent); }
+.edu-escolas-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+.edu-escolas-lista > li { animation: ga-entra .4s var(--e-sai) both; animation-delay: calc(min(var(--i, 0), 12) * 25ms); }
+.edu-escolas-lista > li[hidden] { display: none; }
+.edu-escola-cartao { width: 100%; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; padding: 12px 14px; border: 1px solid var(--borda); border-radius: 18px; background: var(--cartao); cursor: pointer; color: var(--texto); font: inherit; transition: border-color var(--t-media, .2s), transform var(--t-media, .2s); }
+.edu-escola-cartao:hover { border-color: color-mix(in srgb, var(--acao) 40%, var(--borda)); transform: translateY(-1px); }
+.edu-escola-cartao > b { grid-column: 1; font-size: 14px; }
+.edu-escola-cartao > small { grid-column: 1; font-size: 12px; color: var(--suave); }
+.edu-escola-cartao > .ti { grid-column: 2; grid-row: 1 / span 3; align-self: center; color: var(--suave); }
+.edu-marcas { grid-column: 1; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.edu-marca { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-pilula, 999px); background: var(--nevoa); color: var(--texto-2); }
+.edu-marca.t-critico { background: #fde0de; color: #9b1c1f; }
+.edu-marca.t-atencao { background: color-mix(in srgb, var(--pessego) 85%, #fff); color: #7a3d08; }
+.edu-marca.t-ok { background: color-mix(in srgb, var(--menta) 70%, #fff); color: #0d4a39; }
+[data-tema="escuro"] .edu-marca { background: rgba(255, 255, 255, .1); color: var(--texto-2); }
+[data-tema="escuro"] .edu-marca.t-critico { background: color-mix(in srgb, #ff6b6b 24%, transparent); color: #ffc9c6; }
+[data-tema="escuro"] .edu-marca.t-atencao { background: color-mix(in srgb, #f0a24a 24%, transparent); color: #ffd9ad; }
+[data-tema="escuro"] .edu-marca.t-ok { background: color-mix(in srgb, var(--positivo) 22%, transparent); color: var(--positivo); }
+.edu-busca-vazio { margin: 8px 0 0; color: var(--suave); font-size: 13px; }
+
+/* listas com ação (dias letivos, onde falta, merenda, AEE) */
+.edu-acao-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.edu-acao-lista > li { padding: 12px 14px; border: 1px solid var(--borda); border-radius: 18px; background: var(--cartao); }
+.edu-acao-lista > li > div:first-child { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
+.edu-acao-lista > li > div:first-child > b { font-size: 14px; }
+.edu-acao-lista > li > div:first-child > small { color: var(--suave); font-size: 12px; }
+.edu-acao-lista > li .v2-sit { height: 22px; font-size: 11px; margin-left: auto; }
+.edu-acao-lista > li p { flex-basis: 100%; margin: 4px 0 0; font-size: 13px; color: var(--texto-2); line-height: 1.45; }
+.edu-acao-lista .edu-acoes { margin-top: 8px; }
+.edu-merenda-lista > li > div { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
+
+/* dias letivos */
+.edu-dias-num { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.edu-dias-num > div { padding: 10px 12px; border-radius: 16px; background: var(--nevoa); display: grid; gap: 2px; }
+.edu-dias-num b { font-family: var(--fonte-titulo); font-size: 26px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
+.edu-dias-num small { font-size: 12px; color: var(--texto-2); }
+[data-tema="escuro"] .edu-dias-num > div { background: rgba(255, 255, 255, .06); }
+
+/* metas (tempo integral, temporários) */
+.edu-metas { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.edu-metas > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; }
+.edu-metas > li > span:first-child { font-size: 13.5px; font-weight: 600; }
+.edu-metas > li > span:first-child small { font-weight: 400; color: var(--suave); margin-left: 4px; }
+.edu-metas > li > b { font-family: var(--fonte-titulo); font-size: 22px; font-weight: 500; letter-spacing: -0.03em; }
+.edu-metas > li > .edu-barra { grid-column: 1 / -1; height: 10px; }
+.edu-metas > li > small { grid-column: 1 / -1; font-size: 12px; color: var(--suave); }
+.edu-meta-marca { position: absolute; bottom: 18px; width: 2px; height: 16px; background: var(--texto); border-radius: 2px; transform: translateX(-1px); pointer-events: none; }
+
+/* obras e manutenção */
+.edu-obras-lista { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.edu-obras-lista > li { padding: 12px 14px; border-radius: 18px; border: 1px solid var(--borda); display: grid; gap: 4px; }
+.edu-obras-lista p { margin: 0; font-size: 13px; color: var(--texto-2); }
+.edu-obra-barra { display: grid; gap: 3px; }
+.edu-obra-barra small { font-size: 12px; color: var(--suave); }
+.edu-manut { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.edu-manut > li { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--borda); }
+.edu-manut > li:last-child { border-bottom: 0; }
+.edu-manut > li > div { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; min-width: 0; }
+.edu-manut > li > div > small { color: var(--suave); font-size: 12px; }
+.edu-manut > li p { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--suave); }
+.edu-manut > li .v2-sit { height: 20px; font-size: 10.5px; }
+.edu-manut > li.feito { opacity: .6; }
+.edu-manut .btn-acao { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+
+/* professores */
+.edu-empilha { display: flex; height: 10px; width: 100%; min-width: 90px; border-radius: 6px; overflow: hidden; background: var(--nevoa); }
+.edu-empilha i, .edu-legenda i { display: block; height: 100%; }
+.edu-empilha .ef, .edu-legenda .ef { background: #6f86d6; }
+.edu-empilha .sel, .edu-legenda .sel { background: #a7c0ff; }
+.edu-empilha .fa, .edu-legenda .fa { background: #ef8a7a; }
+.edu-legenda { display: flex; gap: 14px; margin: 8px 0 0; font-size: 12px; color: var(--suave); }
+.edu-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.edu-legenda i { width: 10px; height: 10px; border-radius: 3px; }
+.edu-kv { margin: 0; display: grid; gap: 0; }
+.edu-kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--borda); font-size: 13px; }
+.edu-kv > div:last-child { border-bottom: 0; }
+.edu-kv dt { color: var(--texto-2); }
+.edu-kv dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.edu-onde .v2-seg { margin-bottom: 10px; }
+.edu-onde .edu-barras { margin-top: 12px; }
+
+/* merenda */
+.edu-estoque { display: flex; flex-wrap: wrap; gap: 4px; flex-basis: 100%; margin-top: 6px; }
+.edu-estoque > span { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 9px; border-radius: 10px; background: var(--nevoa); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.edu-estoque small { font-size: 11px; color: var(--suave); }
+[data-tema="escuro"] .edu-estoque > span { background: rgba(255, 255, 255, .07); }
+.edu-cardapio .edu-mini li { align-items: baseline; }
+.edu-cardapio .edu-mini li span { display: grid; text-align: right; color: var(--texto); }
+.edu-cardapio .edu-mini li span small { color: var(--suave); font-size: 11.5px; }
+
+/* risco de evasão */
+.edu-risco-topo { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin: 10px 0 12px; }
+.edu-fatores { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--suave); }
+.edu-fatores b { color: var(--texto); }
+.edu-risco-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.edu-risco-lista > li { padding: 12px 14px; border: 1px solid var(--borda); border-radius: 18px; background: var(--cartao); display: grid; gap: 4px; animation: ga-entra .4s var(--e-sai) both; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+.edu-risco-lista > li.feito { opacity: .7; }
+.edu-risco-lista > li > p { margin: 0; font-size: 12.5px; color: var(--suave); }
+.edu-risco-lista .edu-pedido-topo b { font-size: 15px; }
+.edu-motivos { margin: 2px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--texto-2); display: grid; gap: 2px; }
+
+/* ficha da escola (folha larga à direita) */
+.v2-folha.edu-ficha-folha { width: min(720px, calc(calc(100 * var(--vw)) - 28px)); }
+.edu-ficha-folha .v2-folha-corpo { display: grid; gap: 14px; align-content: start; }
+.edu-ficha-atencao { padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--pessego) 45%, var(--cartao)); }
+.edu-ficha-atencao h4 { margin: 0 0 8px; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
+.edu-ficha-atencao ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.edu-ficha-atencao li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; line-height: 1.4; }
+.edu-ficha-atencao li.t-critico > .ti { color: #c9353a; }
+.edu-ficha-atencao li.t-atencao > .ti { color: #a5560f; }
+[data-tema="escuro"] .edu-ficha-atencao { background: color-mix(in srgb, #f0a24a 14%, var(--cartao)); }
+.edu-ficha-ok { margin: 0; display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 18px; background: color-mix(in srgb, var(--menta) 55%, var(--cartao)); font-size: 13.5px; }
+.edu-ficha-numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.edu-ficha-numeros > div { padding: 10px 12px; border-radius: 16px; background: var(--nevoa); display: grid; gap: 2px; }
+.edu-ficha-numeros b { font-family: var(--fonte-titulo); font-size: 24px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
+.edu-ficha-numeros small { font-size: 12px; color: var(--texto-2); }
+[data-tema="escuro"] .edu-ficha-numeros > div { background: rgba(255, 255, 255, .06); }
+.edu-ficha-etapas { margin: -4px 0 0; font-size: 12.5px; color: var(--suave); }
+.edu-ficha-secao { border-top: 1px solid var(--borda); padding-top: 10px; }
+.edu-ficha-secao h4 { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.edu-ficha-secao p { margin: 0; font-size: 13px; line-height: 1.5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.edu-ficha-secao .v2-sit { height: 22px; font-size: 11px; }
+.edu-ficha-folha .edu-mini { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.edu-ficha-folha .edu-mini li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--borda); font-size: 13px; }
+.edu-ficha-folha .edu-mini li:last-child { border-bottom: 0; }
+.edu-ficha-folha .edu-mini li span { color: var(--suave); text-align: right; display: inline-flex; align-items: center; gap: 6px; }
+.edu-ficha-folha .edu-rodape { margin: 0; font-size: 12.5px; color: var(--suave); line-height: 1.5; }
+.edu-ficha-folha .edu-estoque > span { background: var(--nevoa); }
+.edu-ficha-folha .v2-folha-pe { display: flex; flex-wrap: wrap; gap: 8px; }
+.edu-ficha-folha .v2-folha-pe .btn-acao, .edu-ficha-folha .v2-folha-pe .btn-sec, .edu-ficha-folha .v2-folha-pe .btn-primario { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (max-width: 720px) {
+  .edu-busca { margin-left: 0; width: 100%; }
+  .edu-escolas-lista, .edu-risco-lista { grid-template-columns: minmax(0, 1fr); }
+  .edu-ficha-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edu-acao-lista > li .v2-sit { margin-left: 0; }
+  .edu-manut > li { flex-wrap: wrap; }
+}

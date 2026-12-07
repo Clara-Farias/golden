@@ -1,5 +1,5 @@
 (function (GC) {
-  // Personalização da aparência: paleta, fonte dos títulos, nome e logo da plataforma.
+  // Personalização da aparência (identidade v2): modelo, cor da Prefeitura, letra dos títulos, cantos, palco, nome e logo.
   // Três níveis, do mais geral ao mais pessoal (vence o último que estiver definido):
   //   prefeitura: padrão de todos. Só o gestor geral muda. É o único nível com nome, logo e a trava
   //               "cada pessoa pode escolher a própria paleta".
@@ -9,25 +9,52 @@
   // sem piscar. Quando o painel monta, js/app/cabecalho.js chama GC.personalizacao.aplicar() com o usuário real.
   // A tela é js/tela-personalizar.js (#/personalizar).
 
-  // ---------- modelos prontos ----------
-  // cores: principal (menu e cabeçalho), acao (botões, seleção, foco), acento (um destaque por tela), fundo.
+  // ---------- identidade v2: modelo, cor da Prefeitura, letra dos títulos, cantos e palco ----------
+  // A aparência é { modelo, cor, fonte, cantos, palco } (identidade-visual/aplicacao-v2.md, seção 5). A prefeitura
+  // escolhe um modelo e uma cor, não cada token: clima e urgência têm cor fixa, porque dizem estado.
+  //   modelo: as placas pastel e o fundo da moldura ('noite' é o escuro, para a sala de crise).
+  //   cor:    a "cor da Prefeitura": trilho, botão principal e entrada (--primaria, --acao, --barra, --secundaria*).
+  //   fonte:  só a letra dos títulos (o texto e os números continuam na Plus Jakarta Sans).
+  //   cantos: escreve --r-s/m/l/xl e --raio-*.   palco: false = fundo fixo (data-palco="fixo" no <html>).
+  // Placas de cada modelo (os nomes de tokens.css). O texto em cima de placa é sempre tinta.
+  const PLACAS_ESCURO = { '--pessego': '#46332d', '--ceu': '#2d3852', '--lavanda': '#383152', '--menta': '#25423b', '--lima': '#373f29', '--nevoa': '#333844', '--moldura': '#252932' };
   GC.MODELOS_APARENCIA = [
-    { id: 'atlas', nome: 'Golden Atlas', descricao: 'A marca original: Titã, Egeu e Chama.', cores: { principal: '#0f4c5c', acao: '#008080', acento: '#f36f21', fundo: '#f3f6f6' }, fonte: 'sora' },
-    { id: 'institucional', nome: 'Azul institucional', descricao: 'Sóbrio, para prefeituras de brasão azul.', cores: { principal: '#1e3a8a', acao: '#2563eb', acento: '#f59e0b', fundo: '#f4f6fb' }, fonte: 'sora' },
-    { id: 'mata', nome: 'Verde mata', descricao: 'Verde escuro com dourado.', cores: { principal: '#14532d', acao: '#15803d', acento: '#ca8a04', fundo: '#f3f7f4' }, fonte: 'sora' },
-    { id: 'vinho', nome: 'Vinho', descricao: 'Bordô com ouro velho.', cores: { principal: '#5b1a33', acao: '#9d2964', acento: '#d4a017', fundo: '#f8f4f5' }, fonte: 'sora' },
-    { id: 'terracota', nome: 'Terracota', descricao: 'Tons de barro com azul petróleo.', cores: { principal: '#4a2c1a', acao: '#b45309', acento: '#0e7490', fundo: '#f8f5f1' }, fonte: 'inter' },
-    { id: 'grafite', nome: 'Grafite', descricao: 'Neutro, quase sem cor. Bom para projetor.', cores: { principal: '#1f2937', acao: '#475569', acento: '#f36f21', fundo: '#f4f5f7' }, fonte: 'inter' },
+    { id: 'atlas', nome: 'Atlas', descricao: 'pastel e leve', amostra: ['#fde8d6', '#dbe7ff', '#e6e2fb'], fundo: '#fbfbfd', placas: null },
+    { id: 'sobrio', nome: 'Sóbrio', descricao: 'cinzas e uma cor', amostra: ['#eceef3', '#eceef3', '#e7e9ef'], fundo: '#ffffff',
+      placas: { '--pessego': '#eceef3', '--ceu': '#eceef3', '--lavanda': '#e7e9ef', '--menta': '#e9ecf0', '--lima': '#ecede8', '--nevoa': '#eceef3', '--moldura': '#ffffff' } },
+    { id: 'vivo', nome: 'Vivo', descricao: 'mais cor', amostra: ['#ffd9bf', '#c9dbff', '#d9d0ff'], fundo: '#fbfbfd',
+      placas: { '--pessego': '#ffd9bf', '--ceu': '#c9dbff', '--lavanda': '#d9d0ff', '--menta': '#bdeedc', '--lima': '#dcf5a3' } },
+    { id: 'noite', nome: 'Noite', descricao: 'para a sala de crise', amostra: ['#46332d', '#2d3852', '#383152'], fundo: '#1f232b', placas: null, escuro: true },
   ];
+  // Cores da Prefeitura (bolinhas) e a livre. Todas escuras o bastante para o branco ler em cima.
+  GC.CORES_PREFEITURA = [
+    { cor: '#14161c', nome: 'Tinta' }, { cor: '#0f4c5c', nome: 'Titã' }, { cor: '#1d3b70', nome: 'Azul-marinho' },
+    { cor: '#5b2a86', nome: 'Ameixa' }, { cor: '#7a2e2e', nome: 'Vinho' }, { cor: '#2f5d3a', nome: 'Mata' },
+  ];
+  GC.CORES_ASSISTENTE = [
+    { cor: '#7050f5', nome: 'Violeta' }, { cor: '#0f766e', nome: 'Verde-água' }, { cor: '#c2410c', nome: 'Laranja' },
+    { cor: '#be185d', nome: 'Rosa' }, { cor: '#1d4ed8', nome: 'Azul' },
+  ];
+  // Letra dos títulos. Só a Plus Jakarta Sans e a JetBrains Mono vêm em toda página: as outras são carregadas
+  // quando alguém as escolhe (GC.carregarFonteTitulo).
+  const GF = 'https://fonts.googleapis.com/css2?family=';
   GC.FONTES_TITULO = [
-    { id: 'sora', nome: 'Sora (marca)', css: "'Sora', 'Segoe UI', Helvetica, Arial, sans-serif" },
-    { id: 'inter', nome: 'Inter (a mesma do texto)', css: "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" },
-    { id: 'sistema', nome: 'Fonte do sistema', css: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" },
+    { id: 'jakarta', nome: 'Jakarta', descricao: 'padrão', familia: 'Plus Jakarta Sans', css: "'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif", url: null },
+    { id: 'sora', nome: 'Sora', descricao: 'geométrica', familia: 'Sora', css: "'Sora', 'Plus Jakarta Sans', system-ui, sans-serif", url: `${GF}Sora:wght@500;600;700&display=swap` },
+    { id: 'inter', nome: 'Inter', descricao: 'neutra', familia: 'Inter', css: "'Inter', 'Plus Jakarta Sans', system-ui, sans-serif", url: `${GF}Inter:wght@500;600;700&display=swap` },
+    { id: 'dmserif', nome: 'DM Serif', descricao: 'com serifa', familia: 'DM Serif Display', css: "'DM Serif Display', Georgia, 'Times New Roman', serif", url: `${GF}DM+Serif+Display&display=swap` },
   ];
+  // Cantos: os quatro raios da v2 (--r-s, --r-m, --r-l, --r-xl). "Redondos" é o de tokens.css.
+  GC.CANTOS_APARENCIA = [
+    { id: 'discretos', nome: 'Discretos', raios: [6, 10, 14, 18], amostra: 3 },
+    { id: 'redondos', nome: 'Redondos', raios: [12, 20, 28, 36], amostra: 8 },
+    { id: 'bem', nome: 'Bem redondos', raios: [16, 28, 36, 44], amostra: 11 },
+  ];
+  GC.APARENCIA_PADRAO = { modelo: 'atlas', cor: '#14161c', fonte: 'jakarta', cantos: 'redondos', palco: true };
   GC.NIVEIS_PERSONALIZACAO = {
     pessoal: { nome: 'Só para mim', quem: 'Só você vê. Os outros continuam com o padrão.' },
-    pasta: { nome: 'Padrão da secretaria', quem: 'Todas as pessoas da secretaria, menos quem escolheu uma aparência própria.' },
-    prefeitura: { nome: 'Padrão de todos', quem: 'Todas as pessoas do painel, menos quem tem uma aparência da secretaria ou própria.' },
+    pasta: { nome: 'Padrão da secretaria', quem: 'Todas as pessoas da secretaria. Cada uma só pode mudar o fundo da própria tela.' },
+    prefeitura: { nome: 'Padrão de todos', quem: 'Todas as pessoas do painel, menos as secretarias com aparência própria. Cada pessoa só pode mudar o fundo da própria tela.' },
   };
   const MARCA_PADRAO = { nome: 'Golden Atlas', nomeCabecalho: '', nomeOficial: '', slogan: '', logo: null };
   // Nome que assina documentos (relatórios, Word, Excel): o oficial que o gestor geral escreveu, senão o padrão.
@@ -62,7 +89,7 @@
   GC.PERSONALIZACAO_EXEMPLO = {
     grande: {
       prefeitura: {
-        aparencia: { modelo: 'institucional', cores: { principal: '#0b3d6e', acao: '#0e7490', acento: '#f2b705', fundo: '#f2f6f9' }, fonte: 'sora' },
+        aparencia: { modelo: 'atlas', cor: '#0b3d6e', fonte: 'jakarta', cantos: 'redondos', palco: true },
         marca: {
           nome: 'Painel Aurora',
           nomeCabecalho: 'Prefeitura de Nova Aurora',
@@ -80,13 +107,13 @@
           assinatura: false,
         },
       },
-      pastas: { saude: { modelo: 'mata' } },
+      // A Secretaria de Saúde tem um padrão próprio: o mesmo azul da Prefeitura no modelo Sóbrio.
+      pastas: { saude: { modelo: 'sobrio', cor: '#0b3d6e', fonte: 'jakarta', cantos: 'redondos', palco: true } },
       pessoas: {},
     },
   };
   const LOGO_PADRAO = 'identidade-visual/logo/svg/reduzida-escuro.svg';
   GC.LOGO_MAX_BYTES = 200 * 1024;
-  const BASE = GC.MODELOS_APARENCIA[0];
 
   // ---------- cores (puro, testável) ----------
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -105,117 +132,125 @@
     for (let i = 0; i < 20 && GC.contraste(c, fundo) < minimo; i++) c = GC.misturarCor(c, rumo, 0.12);
     return c;
   }
-  const TEXTO_ESCURO = '#17262b';
+  const TEXTO_ESCURO = '#14161c';
   const sobre = (cor) => (GC.contraste(cor, '#ffffff') >= GC.contraste(cor, TEXTO_ESCURO) ? '#ffffff' : TEXTO_ESCURO);
+  const FUNDO_ESCURO = '#1f232b';
+  const CARTAO_ESCURO = '#2b2f38';
+  const TINTA = GC.APARENCIA_PADRAO.cor;
+  // Botão no escuro: a cor clareada até ler sobre o fundo escuro e o texto do botão (branco ou tinta) ler sobre ela.
+  function botaoEscuro(c, k) {
+    let b = ate(GC.misturarCor(c, '#ffffff', k), FUNDO_ESCURO, 3, '#ffffff');
+    for (let i = 0; i < 20 && GC.contraste(sobre(b), b) < 4.5; i++) b = GC.misturarCor(b, '#ffffff', 0.1);
+    return b;
+  }
+  // A cor que vale na tela: a escolhida, escurecida até o branco ler em cima (trilho e botão levam texto branco).
+  GC.corDaMarca = (cor) => ate(GC.corValida(cor) ? cor.toLowerCase() : TINTA, '#ffffff', 4.5, '#000000');
 
-  // Aparência completa a partir de um pedaço (modelo + ajustes). Cor inválida volta à do modelo.
+  // O que o v1 guardava ({ modelo, cores: { principal, acao, acento, fundo }, fonte }): de cada modelo, a fonte
+  // de fábrica. Serve para não trocar a letra de quem só escolheu um modelo (no v1 todo modelo trazia a Sora).
+  const FONTE_V1 = { atlas: 'sora', institucional: 'sora', mata: 'sora', vinho: 'sora', terracota: 'inter', grafite: 'inter' };
+  const PRINCIPAL_V1_ATLAS = '#0f4c5c';
+  // Aparência completa a partir de um pedaço. O que falta ou não vale volta ao padrão de fábrica.
+  // Compatível com o v1: modelo desconhecido vira Atlas (o Grafite, Sóbrio); cores.principal válida vira a cor
+  // (a do Atlas v1, a Titã, era a marca de fábrica: vira a tinta); a fonte de fábrica do v1 vira a Jakarta.
   GC.normalizarAparencia = function (a) {
-    const m = GC.MODELOS_APARENCIA.find((x) => x.id === (a && a.modelo)) || BASE;
-    const cores = {};
-    Object.keys(BASE.cores).forEach((k) => { const c = a && a.cores && a.cores[k]; cores[k] = GC.corValida(c) ? c.toLowerCase() : m.cores[k]; });
-    const fonte = GC.FONTES_TITULO.some((f) => f.id === (a && a.fonte)) ? a.fonte : m.fonte;
-    return { modelo: m.id, cores, fonte };
+    const P = GC.APARENCIA_PADRAO;
+    const o = a && typeof a === 'object' ? a : {};
+    const v1 = !('cor' in o) && !!o.cores && typeof o.cores === 'object';
+    const existe = (lista, id) => lista.some((x) => x.id === id);
+    const modelo = existe(GC.MODELOS_APARENCIA, o.modelo) ? o.modelo : v1 && o.modelo === 'grafite' ? 'sobrio' : P.modelo;
+    let cor = GC.corValida(o.cor) ? o.cor.toLowerCase() : null;
+    if (!cor && v1 && GC.corValida(o.cores.principal)) {
+      const p = o.cores.principal.toLowerCase();
+      cor = o.modelo === 'atlas' && p === PRINCIPAL_V1_ATLAS ? null : p;
+    }
+    let fonte = existe(GC.FONTES_TITULO, o.fonte) ? o.fonte : P.fonte;
+    if (v1 && FONTE_V1[o.modelo] === o.fonte) fonte = P.fonte;
+    return {
+      modelo,
+      cor: cor || P.cor,
+      fonte,
+      cantos: existe(GC.CANTOS_APARENCIA, o.cantos) ? o.cantos : P.cantos,
+      palco: o.palco !== false,
+    };
   };
-  const igualBase = (a) => JSON.stringify(GC.normalizarAparencia(a)) === JSON.stringify(GC.normalizarAparencia({ modelo: BASE.id }));
-  // Ajustado à mão: alguma cor ou a fonte diferente do modelo escolhido.
+  const igualBase = (a) => JSON.stringify(GC.normalizarAparencia(a)) === JSON.stringify(GC.normalizarAparencia(null));
+  // Ajustado: alguma escolha diferente do padrão de fábrica, além do modelo.
   GC.aparenciaAjustada = (a) => { const n = GC.normalizarAparencia(a); return JSON.stringify(n) !== JSON.stringify(GC.normalizarAparencia({ modelo: n.modelo })); };
-
-  // Variáveis CSS (tokens.css) de cada modo. Neutros, alertas e gráficos ficam como estão.
-  GC.variaveisAparencia = function (aparencia) {
-    const { cores: c, fonte } = GC.normalizarAparencia(aparencia);
-    const fonteCss = GC.FONTES_TITULO.find((f) => f.id === fonte).css;
-    const acaoEscuro = ate(GC.misturarCor(c.acao, '#ffffff', 0.25), '#11292f', 4.5, '#ffffff');
-    const acentoEscuro = ate(c.acento, '#11292f', 3, '#ffffff');
-    return {
-      claro: {
-        '--primaria': c.principal,
-        '--primaria-escura': GC.misturarCor(c.principal, '#000000', 0.25),
-        '--barra': c.principal,
-        '--titulo': ate(c.principal, '#ffffff', 4.5, '#000000'),
-        '--secundaria': c.acao,
-        '--acao': c.acao,
-        '--acao-hover': GC.misturarCor(c.acao, '#000000', 0.15),
-        '--secundaria-texto': ate(c.acao, '#ffffff', 4.5, '#000000'),
-        '--sobre-acao': sobre(c.acao),
-        '--acento': c.acento,
-        '--sobre-acento': sobre(c.acento),
-        '--fundo': c.fundo,
-        '--sup-2': GC.misturarCor(c.fundo, '#ffffff', 0.5),
-        '--fonte-titulo': fonteCss,
-      },
-      escuro: {
-        '--primaria': c.principal,
-        '--primaria-escura': GC.misturarCor(c.principal, '#000000', 0.5),
-        '--barra': GC.misturarCor(c.principal, '#000000', 0.5),
-        '--titulo': ate(GC.misturarCor(c.principal, '#ffffff', 0.55), '#11292f', 4.5, '#ffffff'),
-        '--secundaria': acaoEscuro,
-        '--acao': acaoEscuro,
-        '--acao-hover': GC.misturarCor(acaoEscuro, '#ffffff', 0.2),
-        '--secundaria-texto': ate(acaoEscuro, '#11292f', 4.5, '#ffffff'),
-        '--sobre-acao': sobre(acaoEscuro),
-        '--acento': acentoEscuro,
-        '--sobre-acento': sobre(acentoEscuro),
-        // O claro mexe no fundo; no noturno ele volta ao de tokens.css (a regra do claro também vale aqui).
-        '--fundo': '#0b1d22',
-        '--sup-2': '#143038',
-        '--fonte-titulo': fonteCss,
-      },
-    };
+  // Em palavras, para a auditoria e os avisos: "Sóbrio · Titã · letra Sora · cantos discretos · fundo fixo".
+  GC.descreverAparencia = function (a) {
+    const n = GC.normalizarAparencia(a);
+    const P = GC.APARENCIA_PADRAO;
+    const nomeCor = (GC.CORES_PREFEITURA.find((c) => c.cor === n.cor) || { nome: n.cor }).nome;
+    const partes = [GC.MODELOS_APARENCIA.find((m) => m.id === n.modelo).nome, nomeCor];
+    if (n.fonte !== P.fonte) partes.push(`letra ${GC.FONTES_TITULO.find((f) => f.id === n.fonte).nome}`);
+    if (n.cantos !== P.cantos) partes.push(`cantos ${GC.CANTOS_APARENCIA.find((c) => c.id === n.cantos).nome.toLowerCase()}`);
+    if (!n.palco) partes.push('fundo fixo');
+    return partes.join(' · ');
   };
 
-  // Portal do Cidadão (css/cidadao.css): as mesmas cores com os nomes de lá. Atenção: no portal, --primaria é
-  // a cor do botão (a "ação"), e --topo/--navy são a cor principal. O noturno do portal segue o aparelho.
+  // Variáveis CSS (os nomes de tokens.css). Clima, urgência, gráficos e neutros ficam como estão.
+  //   comum:  valem nos dois temas (letra dos títulos, cantos, as placas claras do modelo);
+  //   claro:  a cor da Prefeitura no claro;   escuro: a cor no escuro e as placas escuras de volta.
+  // Com a tinta de fábrica, nada de cor: tokens.css já tem a tinta (e o botão claro do escuro).
+  GC.variaveisAparencia = function (aparencia) {
+    const n = GC.normalizarAparencia(aparencia);
+    const m = GC.MODELOS_APARENCIA.find((x) => x.id === n.modelo);
+    const comum = {};
+    const claro = {};
+    const escuro = {};
+    if (n.fonte !== GC.APARENCIA_PADRAO.fonte) comum['--fonte-titulo'] = GC.FONTES_TITULO.find((f) => f.id === n.fonte).css;
+    if (n.cantos !== GC.APARENCIA_PADRAO.cantos) {
+      const [s, md, l, xl] = GC.CANTOS_APARENCIA.find((c) => c.id === n.cantos).raios;
+      Object.assign(comum, { '--r-s': `${s}px`, '--r-m': `${md}px`, '--r-l': `${l}px`, '--r-xl': `${xl}px`, '--raio-tile': `${s}px`, '--raio-cartao': `${md}px`, '--raio-painel': `${l}px` });
+    }
+    if (m.placas) { Object.assign(claro, m.placas); Object.keys(m.placas).forEach((k) => { escuro[k] = PLACAS_ESCURO[k]; }); }
+    if (n.cor !== TINTA) {
+      const c = GC.corDaMarca(n.cor);
+      const acaoE = botaoEscuro(c, 0.2);
+      Object.assign(claro, {
+        '--primaria': c, '--primaria-escura': GC.misturarCor(c, '#000000', 0.3), '--barra': c,
+        '--secundaria': c, '--secundaria-texto': c, '--acao': c, '--acao-hover': GC.misturarCor(c, '#ffffff', 0.12), '--sobre-acao': '#ffffff',
+      });
+      Object.assign(escuro, {
+        '--primaria': c, '--primaria-escura': GC.misturarCor(c, '#000000', 0.4), '--barra': c,
+        '--secundaria': acaoE, '--secundaria-texto': ate(GC.misturarCor(c, '#ffffff', 0.45), CARTAO_ESCURO, 4.5, '#ffffff'),
+        '--acao': acaoE, '--acao-hover': GC.misturarCor(acaoE, '#ffffff', 0.15), '--sobre-acao': sobre(acaoE),
+      });
+    }
+    return { comum, claro, escuro, modelo: n.modelo, escuroForcado: !!m.escuro, palco: n.palco };
+  };
+
+  // Portal do Cidadão (css/cidadao.css): só a cor da Prefeitura e a letra dos títulos, com os nomes de lá. Atenção:
+  // no portal, --primaria é o botão, --topo/--navy o topo e --ouro*/--link o destaque. Modelo, cantos e palco são do
+  // painel (o portal tem o desenho próprio). O noturno do portal segue o aparelho.
   GC.variaveisPortal = function (aparencia) {
-    const { cores: c, fonte } = GC.normalizarAparencia(aparencia);
-    const fonteCss = GC.FONTES_TITULO.find((f) => f.id === fonte).css;
-    const acaoEscuro = ate(GC.misturarCor(c.acao, '#ffffff', 0.25), '#11292f', 4.5, '#ffffff');
-    const textoAcao = ate(c.acao, '#ffffff', 4.5, '#000000');
-    return {
-      claro: {
-        '--navy': c.principal,
-        '--navy-escuro': GC.misturarCor(c.principal, '#000000', 0.25),
-        '--topo': c.principal,
-        '--pino': c.principal,
-        '--titulo': ate(c.principal, '#ffffff', 4.5, '#000000'),
-        '--primaria': c.acao,
-        '--primaria-hover': GC.misturarCor(c.acao, '#000000', 0.15),
-        '--sobre-primaria': sobre(c.acao),
-        '--ouro': c.acao,
-        '--ouro-claro': GC.misturarCor(c.acao, '#ffffff', 0.5),
-        '--ouro-fundo': GC.misturarCor(c.acao, '#ffffff', 0.88),
-        '--ouro-texto': textoAcao,
-        '--link': textoAcao,
-        '--acento': c.acento,
-        '--fundo': c.fundo,
-        '--sup-2': GC.misturarCor(c.fundo, '#ffffff', 0.5),
-        '--fonte-titulo': fonteCss,
-      },
-      escuro: {
-        '--navy': GC.misturarCor(c.principal, '#000000', 0.6),
-        '--navy-escuro': GC.misturarCor(c.principal, '#000000', 0.7),
-        '--topo': GC.misturarCor(c.principal, '#000000', 0.6),
-        '--primaria': acaoEscuro,
-        '--primaria-hover': GC.misturarCor(acaoEscuro, '#ffffff', 0.2),
-        '--sobre-primaria': sobre(acaoEscuro),
-        '--ouro': acaoEscuro,
-        '--ouro-claro': GC.misturarCor(acaoEscuro, '#ffffff', 0.3),
-        '--ouro-fundo': GC.misturarCor(acaoEscuro, '#0b1d22', 0.78),
-        '--ouro-texto': ate(acaoEscuro, '#11292f', 4.5, '#ffffff'),
-        '--link': ate(acaoEscuro, '#11292f', 4.5, '#ffffff'),
-        '--acento': ate(c.acento, '#11292f', 3, '#ffffff'),
-        // Fundo e títulos do noturno de css/cidadao.css (a regra do claro também vale aqui).
-        '--fundo': '#0b1d22',
-        '--sup-2': '#143038',
-        '--titulo': '#e7eff1',
-        '--fonte-titulo': fonteCss,
-      },
-    };
+    const n = GC.normalizarAparencia(aparencia);
+    const comum = {};
+    const claro = {};
+    const escuro = {};
+    if (n.fonte !== GC.APARENCIA_PADRAO.fonte) comum['--fonte-titulo'] = GC.FONTES_TITULO.find((f) => f.id === n.fonte).css;
+    if (n.cor !== TINTA) {
+      const c = GC.corDaMarca(n.cor);
+      const acaoE = botaoEscuro(c, 0.25);
+      const textoE = ate(acaoE, FUNDO_ESCURO, 4.5, '#ffffff');
+      Object.assign(claro, {
+        '--navy': c, '--navy-escuro': GC.misturarCor(c, '#000000', 0.3), '--topo': c, '--pino': c,
+        '--primaria': c, '--primaria-hover': GC.misturarCor(c, '#ffffff', 0.14), '--sobre-primaria': '#ffffff',
+        '--ouro': c, '--ouro-claro': GC.misturarCor(c, '#ffffff', 0.5), '--ouro-fundo': GC.misturarCor(c, '#ffffff', 0.9), '--ouro-texto': c, '--link': c,
+      });
+      Object.assign(escuro, {
+        '--navy': GC.misturarCor(c, '#000000', 0.55), '--navy-escuro': GC.misturarCor(c, '#000000', 0.65), '--topo': GC.misturarCor(c, '#000000', 0.55),
+        '--primaria': acaoE, '--primaria-hover': GC.misturarCor(acaoE, '#ffffff', 0.2), '--sobre-primaria': sobre(acaoE),
+        '--ouro': acaoE, '--ouro-claro': GC.misturarCor(acaoE, '#ffffff', 0.3), '--ouro-fundo': GC.misturarCor(acaoE, FUNDO_ESCURO, 0.78), '--ouro-texto': textoE, '--link': textoE,
+      });
+    }
+    return { comum, claro, escuro };
   };
 
   // Atendimento ao cidadão: telefone (obrigatório, padrão 156), WhatsApp e e-mail da ouvidoria (opcionais).
   // Devolve { campo: mensagem } (vazio = tudo certo).
-  // WhatsApp de demonstração (revisão de 19/11): o portal mostra o atendimento pelo WhatsApp sem precisar configurar.
-  GC.ATENDIMENTO_PADRAO = { telefone: '156', whatsapp: '00 90000-0156', email: '' };
+  GC.ATENDIMENTO_PADRAO = { telefone: '156', whatsapp: '', email: '' };
   GC.conferirAtendimento = function (a) {
     const erros = {};
     const tel = String((a && a.telefone) || '').trim();
@@ -229,29 +264,29 @@
   // Link do WhatsApp: só dígitos, com o 55 do Brasil quando faltar.
   GC.linkWhatsapp = (n) => { const d = String(n || '').replace(/\D/g, ''); return d ? `https://wa.me/${d.length <= 11 ? `55${d}` : d}` : ''; };
 
-  // Conferência de leitura (WCAG): o que fica difícil de ler com estas cores.
+  // Conferência de leitura (WCAG) com a cor que vai valer (a escolhida, escurecida se preciso).
   GC.conferirContraste = function (aparencia) {
-    const { cores: c } = GC.normalizarAparencia(aparencia);
-    const v = GC.variaveisAparencia(aparencia).claro;
+    const n = GC.normalizarAparencia(aparencia);
+    const c = GC.corDaMarca(n.cor);
     const linha = (texto, a, b, minimo) => { const r = GC.contraste(a, b); return { texto, razao: Math.round(r * 10) / 10, minimo, ok: r >= minimo }; };
     return [
-      linha('Texto e ícones claros sobre a cor principal (menu)', '#dde5e6', c.principal, 4.5),
-      linha('Texto do botão principal', v['--sobre-acao'], c.acao, 4.5),
-      linha('Cor de ação usada como texto ou link', v['--secundaria-texto'], '#ffffff', 4.5),
-      linha('Texto do botão de destaque', v['--sobre-acento'], c.acento, 4.5),
-      linha('Texto sobre o fundo', TEXTO_ESCURO, c.fundo, 4.5),
+      linha('Ícones e texto claros sobre o trilho', '#ffffff', c, 4.5),
+      linha('Texto do botão principal', '#ffffff', c, 4.5),
+      linha('Cor da Prefeitura usada como texto ou link', c, '#ffffff', 4.5),
     ];
   };
 
   // ---------- assistente (IA): nome e rosto (puro, testável) ----------
   // Só o gestor geral muda, no "Padrão de todos". O rosto é um disco na cor da assistente com uma forma vazada
   // (máscara de css/marca.css, .maia-rosto::after) ou uma foto redonda. No código ela continua sendo a Maia.
-  GC.ASSISTENTE_PADRAO = { nome: 'Maia', genero: 'f', forma: 'estrela', cor: '#6d28d9', foto: null };
+  GC.ASSISTENTE_PADRAO = { nome: 'Maia', genero: 'f', forma: 'pleiades', cor: '#7050f5', foto: null };
   const raiosSol = Array.from({ length: 8 }, (_, i) => {
     const a = (i * Math.PI) / 4; const p = (r, d) => `${(32 + r * Math.cos(a + d)).toFixed(1)} ${(32 + r * Math.sin(a + d)).toFixed(1)}`;
     return `M${p(13, -0.16)}L${p(21, 0)}L${p(13, 0.16)}Z`;
   }).join('');
+  // Identidade v2: as Plêiades (sete pontos; Maia é a mais velha das Plêiades, filhas de Atlas) são o rosto de fábrica.
   GC.FORMAS_ASSISTENTE = [
+    { id: 'pleiades', nome: 'Plêiades', d: 'M28.5 21.17a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0ZM38.67 27a2.67 2.67 0 1 0 5.33 0a2.67 2.67 0 1 0 -5.33 0ZM20.17 28a2.83 2.83 0 1 0 5.67 0a2.83 2.83 0 1 0 -5.67 0ZM30.83 32.67a2.17 2.17 0 1 0 4.33 0a2.17 2.17 0 1 0 -4.33 0ZM36.83 38a3.17 3.17 0 1 0 6.33 0a3.17 3.17 0 1 0 -6.33 0ZM23 39a2.33 2.33 0 1 0 4.67 0a2.33 2.33 0 1 0 -4.67 0ZM30.83 43.67a1.83 1.83 0 1 0 3.67 0a1.83 1.83 0 1 0 -3.67 0Z' },
     { id: 'estrela', nome: 'Estrela', d: 'M32 12C36 28 36 28 52 32C36 36 36 36 32 52C28 36 28 36 12 32C28 28 28 28 32 12Z' },
     { id: 'brilhos', nome: 'Brilhos', d: 'M28 18C31 31 31 31 44 34C31 37 31 37 28 50C25 37 25 37 12 34C25 31 25 31 28 18ZM46 10C47.5 16.5 47.5 16.5 54 18C47.5 19.5 47.5 19.5 46 26C44.5 19.5 44.5 19.5 38 18C44.5 16.5 44.5 16.5 46 10Z' },
     { id: 'balao', nome: 'Balão de conversa', d: 'M17 17h30a5 5 0 0 1 5 5v15a5 5 0 0 1-5 5H31l-9 7v-7h-5a5 5 0 0 1-5-5V22a5 5 0 0 1 5-5Z' },
@@ -291,10 +326,10 @@
   // Cores da assistente nos dois modos (tokens.css: --ia, --ia-fundo, --ia-borda). O noturno clareia até ler.
   GC.variaveisAssistente = function (a) {
     const { cor } = GC.normalizarAssistente(a);
-    const escuro = ate(GC.misturarCor(cor, '#ffffff', 0.35), '#11292f', 4.5, '#ffffff');
+    const escuro = ate(GC.misturarCor(cor, '#ffffff', 0.35), '#1b1e24', 4.5, '#ffffff');
     return {
       claro: { '--ia': ate(cor, '#ffffff', 4.5, '#000000'), '--ia-fundo': GC.misturarCor(cor, '#ffffff', 0.92), '--ia-borda': GC.misturarCor(cor, '#ffffff', 0.72) },
-      escuro: { '--ia': escuro, '--ia-fundo': GC.misturarCor(cor, '#0b1d22', 0.8), '--ia-borda': GC.misturarCor(cor, '#0b1d22', 0.55) },
+      escuro: { '--ia': escuro, '--ia-fundo': GC.misturarCor(cor, '#121418', 0.8), '--ia-borda': GC.misturarCor(cor, '#121418', 0.55) },
     };
   };
   // Troca "Maia" pelo nome escolhido, acertando o artigo quando a assistente é "ele": "a Maia" → "o Léo",
@@ -322,13 +357,13 @@
   };
 
   // ---------- entrada do painel: fundo e transição (puro, testável) ----------
-  // estilo: 'grafismo' (o campo de símbolos da marca), 'liso' (só a cor principal) ou 'imagem' (foto com um véu na
-  // cor principal, para o texto branco continuar legível). veu: 20 a 85 (%). transicao: do login ao painel.
+  // estilo: 'grafismo' (o campo de símbolos da marca), 'liso' (só a cor da Prefeitura) ou 'imagem' (foto com um véu na
+  // cor da Prefeitura, para o texto branco continuar legível). veu: 20 a 85 (%). transicao: do login ao painel.
   GC.ENTRADA_PADRAO = { estilo: 'grafismo', imagem: null, veu: 55, transicao: 'abrir' };
   GC.ESTILOS_FUNDO_ENTRADA = [
     { id: 'grafismo', nome: 'Grafismo da marca', descricao: 'O campo de símbolos, com um aceso.' },
-    { id: 'liso', nome: 'Cor lisa', descricao: 'Só a cor principal.' },
-    { id: 'imagem', nome: 'Imagem', descricao: 'Uma foto da cidade, com um véu na cor principal.' },
+    { id: 'liso', nome: 'Cor lisa', descricao: 'Só a cor da Prefeitura.' },
+    { id: 'imagem', nome: 'Imagem', descricao: 'Uma foto da cidade, com um véu na cor da Prefeitura.' },
   ];
   GC.TRANSICOES_ENTRADA = [
     { id: 'abrir', nome: 'Abrir', descricao: 'O lado da marca se abre e cobre a tela.' },
@@ -354,7 +389,7 @@
     const n = GC.normalizarEntrada(e);
     if (n.estilo === 'grafismo') return null;
     if (n.estilo === 'liso') return '';
-    const c = GC.corValida(principal) ? principal : BASE.cores.principal;
+    const c = GC.corDaMarca(principal);
     const [r, g, b] = rgb(c);
     // Mais claro em cima (a foto aparece) e mais fechado embaixo, onde fica o texto.
     const veu = (k) => `rgba(${r}, ${g}, ${b}, ${Math.min(0.95, (n.veu / 100) * k).toFixed(2)})`;
@@ -364,7 +399,8 @@
   // ---------- quem pode o quê (puro, testável) ----------
   // Níveis que a pessoa pode editar. Cidadão (sem usuário) não personaliza nada.
   // Permissões 'aparencia.<nível>' e 'aparencia.marca' (js/permissoes.js, carregado antes no <head>).
-  const quemPersonaliza = (u) => ({ perfil: { id: u.perfil, area: u.area }, usuario: u });
+  // O papel do cadastro vai junto (o "Só acompanha" é um prefeito com papel próprio e não muda a marca).
+  const quemPersonaliza = (u) => ({ perfil: Object.assign({ id: u.perfil, area: u.area }, u.papel ? { papel: u.papel } : {}), usuario: u });
   GC.niveisDoUsuario = function (u) {
     if (!u || u.ativo === false || !GC.pode) return [];
     return ['pessoal', 'pasta', 'prefeitura'].filter((n) => GC.pode(`aparencia.${n}`, n === 'pasta' ? { area: u.area } : null, quemPersonaliza(u)));
@@ -390,6 +426,9 @@
   // armazenamento: { ler(), gravar(o) } com { prefeitura: { aparencia, marca, permitirPessoal }, pastas: { area: aparencia },
   // pessoas: { idDoUsuario: aparencia } }. Uma por cidade da demonstração.
   // fabrica (objeto ou função): a configuração que vale enquanto nada foi salvo (o exemplo da demonstração).
+  // A aparência pessoal da v2 é só o fundo: { palco } (aba "Para mim", js/tela-jeito.js).
+  const soFundo = (a) => !!a && typeof a === 'object' && Object.keys(a).length === 1 && 'palco' in a;
+  GC.aparenciaSoFundo = soFundo;
   GC.criarPersonalizacao = function ({ armazenamento, fabrica } = {}) {
     let mem = null;
     const S = armazenamento || { ler: () => mem, gravar: (o) => { mem = o; } };
@@ -415,11 +454,16 @@
     function resolver(u) {
       const o = ler();
       const camadas = [['prefeitura', o.prefeitura.aparencia], ['pasta', u && u.area ? o.pastas[u.area] : null]];
-      if (o.prefeitura.permitirPessoal !== false) camadas.push(['pessoal', u ? o.pessoas[u.id] : null]);
+      const pessoal = o.prefeitura.permitirPessoal !== false && u ? o.pessoas[u.id] : null;
+      // A escolha pessoal da aba "Para mim" é só o fundo ({ palco }): fica por cima do padrão sem congelar o resto.
+      // Uma aparência pessoal inteira, de antes, ainda vale inteira (a aba oferece "Voltar ao padrão").
+      if (pessoal && !soFundo(pessoal)) camadas.push(['pessoal', pessoal]);
       let origem = 'original';
-      let aparencia = { modelo: BASE.id };
+      let aparencia = null;
       camadas.forEach(([nivel, a]) => { if (a) { origem = nivel; aparencia = a; } });
-      return { aparencia: GC.normalizarAparencia(aparencia), origem, marca: marca(), permitirPessoal: o.prefeitura.permitirPessoal !== false };
+      const final = GC.normalizarAparencia(aparencia);
+      if (pessoal && soFundo(pessoal)) final.palco = pessoal.palco !== false;
+      return { aparencia: final, origem, marca: marca(), permitirPessoal: o.prefeitura.permitirPessoal !== false };
     }
     function marca() {
       const p = ler().prefeitura;
@@ -442,13 +486,18 @@
       const o = ler();
       if (nivel === 'pessoal' && u && u.area && o.pastas[u.area]) return { aparencia: GC.normalizarAparencia(o.pastas[u.area]), origem: 'pasta' };
       if (nivel !== 'prefeitura' && o.prefeitura.aparencia) return { aparencia: GC.normalizarAparencia(o.prefeitura.aparencia), origem: 'prefeitura' };
-      return { aparencia: GC.normalizarAparencia({ modelo: BASE.id }), origem: 'original' };
+      return { aparencia: GC.normalizarAparencia(null), origem: 'original' };
     }
 
     // aparencia: null apaga o nível (volta a herdar). Devolve { ok, motivo }.
     function salvarAparencia(nivel, u, aparencia) {
       const o = ler();
       if (!GC.podePersonalizar(u, nivel, 'aparencia', o)) return { ok: false, motivo: 'permissao' };
+      if (nivel === 'pessoal' && soFundo(aparencia)) {
+        o.pessoas[u.id] = { palco: aparencia.palco !== false };
+        S.gravar(o);
+        return { ok: true };
+      }
       const a = aparencia ? GC.normalizarAparencia(aparencia) : null;
       // No nível de todos, escolher a marca original é o mesmo que não ter padrão.
       const valor = nivel === 'prefeitura' && a && igualBase(a) ? null : a;
@@ -495,7 +544,7 @@
       const propria = p.aparencia || null;
       const doPainel = o.prefeitura.aparencia || null;
       return {
-        aparencia: GC.normalizarAparencia(propria || doPainel || { modelo: BASE.id }),
+        aparencia: GC.normalizarAparencia(propria || doPainel || null),
         origem: propria ? 'portal' : doPainel ? 'prefeitura' : 'original',
         segue: !propria,
         marca: marca(),
@@ -518,7 +567,10 @@
       S.gravar(o);
       return { ok: true };
     }
-    return { ler, resolver, marca, doNivel, herdado, salvarAparencia, salvarMarca, restaurarMarca, portal, salvarPortal, temExemplo, noExemplo, personalizada, restaurarExemplo, MARCA_PADRAO };
+    // Para o "Desfazer": a configuração guardada como está (null = nada salvo, vale o exemplo de fábrica).
+    const retrato = () => { const o = S.ler(); return o ? JSON.parse(JSON.stringify(o)) : null; };
+    const restaurar = (o) => { S.gravar(o ? JSON.parse(JSON.stringify(o)) : null); return { ok: true }; };
+    return { ler, resolver, marca, doNivel, herdado, salvarAparencia, salvarMarca, restaurarMarca, portal, salvarPortal, temExemplo, noExemplo, personalizada, restaurarExemplo, retrato, restaurar, MARCA_PADRAO };
   };
 
   // ---------- aplicar na página (navegador) ----------
@@ -526,16 +578,40 @@
   const CHAVE_APLICADA = 'vd-aparencia-aplicada';
   const declarar = (vars) => Object.entries(vars).map(([k, v]) => `${k}:${v};`).join('');
 
+  // Letra dos títulos: só a Jakarta vem em toda página; as outras entram quando alguém as escolhe (ou a prévia
+  // da Personalização mostra os cartões "Aa"). Uma <link> por fonte, nunca duas.
+  GC.carregarFonteTitulo = function (id) {
+    const f = GC.FONTES_TITULO.find((x) => x.id === id);
+    if (!f || !f.url || !document.head || document.querySelector(`link[data-fonte-titulo="${f.id}"]`)) return;
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = f.url;
+    l.dataset.fonteTitulo = f.id;
+    document.head.appendChild(l);
+  };
+
+  // O tema que a pessoa escolheu neste aparelho (js/tema.js e o botão de tema do mapa guardam em vd-mapa-tema).
+  const temaDoAparelho = () => { try { return localStorage.getItem('vd-mapa-tema') === 'escuro' ? 'escuro' : 'claro'; } catch (e) { return 'claro'; } };
   // Uma <style> no fim do <head>: o original (tokens.css) fica intacto e "voltar" é só apagar a regra.
+  // No <html>: data-modelo (o modelo, menos o Atlas), data-palco="fixo" (fundo que não sente a cidade). O modelo
+  // Noite é o escuro: põe data-tema="escuro" (js/tema.js não deixa voltar ao claro enquanto ele vale).
   function aplicarCores(aparencia) {
+    const n = GC.normalizarAparencia(aparencia);
+    const raizEl = document.documentElement;
+    const antes = raizEl.dataset.modelo;
+    if (n.modelo === GC.APARENCIA_PADRAO.modelo) delete raizEl.dataset.modelo; else raizEl.dataset.modelo = n.modelo;
+    if (n.palco) delete raizEl.dataset.palco; else raizEl.dataset.palco = 'fixo';
+    if (GC.aplicarTemaInterface) {
+      if (n.modelo === 'noite') GC.aplicarTemaInterface('escuro');
+      else if (antes === 'noite') GC.aplicarTemaInterface(temaDoAparelho());
+    }
+    GC.carregarFonteTitulo(n.fonte);
     let el = document.getElementById('vd-aparencia');
-    if (!aparencia || igualBase(aparencia)) { if (el) el.remove(); return; }
-    const v = GC.variaveisAparencia(aparencia);
+    if (igualBase(n)) { if (el) el.remove(); return; }
+    const v = GC.variaveisAparencia(n);
     if (!el) { el = document.createElement('style'); el.id = 'vd-aparencia'; }
-    el.textContent = `html:root{${declarar(v.claro)}}html[data-tema="escuro"]{${declarar(v.escuro)}}`;
+    el.textContent = `html:root{${declarar(Object.assign({}, v.comum, v.claro))}}html[data-tema="escuro"]{${declarar(v.escuro)}}`;
     document.head.appendChild(el); // sempre por último, depois de qualquer folha de estilo
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta && document.documentElement.dataset.tema !== 'escuro') meta.content = v.claro['--primaria'];
   }
 
   // Nome, logo e o nome do cabeçalho (só o que o gestor geral definiu; o resto fica como veio).
@@ -658,13 +734,14 @@
   // O noturno do portal segue o aparelho (prefers-color-scheme), como em css/cidadao.css.
   function aplicarCoresPortal(aparencia) {
     let el = document.getElementById('vd-aparencia');
-    if (!aparencia || igualBase(aparencia)) { if (el) el.remove(); return; }
     const v = GC.variaveisPortal(aparencia);
+    if (!Object.keys(v.comum).length && !Object.keys(v.claro).length) { if (el) el.remove(); return; }
+    GC.carregarFonteTitulo(GC.normalizarAparencia(aparencia).fonte);
     if (!el) { el = document.createElement('style'); el.id = 'vd-aparencia'; }
-    el.textContent = `html:root{${declarar(v.claro)}}@media (prefers-color-scheme: dark){html:root{${declarar(v.escuro)}}}`;
+    el.textContent = `html:root{${declarar(Object.assign({}, v.comum, v.claro))}}@media (prefers-color-scheme: dark){html:root{${declarar(v.escuro)}}}`;
     document.head.appendChild(el);
     const meta = document.querySelector('meta[name="theme-color"][media*="light"]');
-    if (meta) meta.content = v.claro['--topo'];
+    if (meta) meta.content = '#f4f5f9'; // o topo do portal é claro na v2: a barra do navegador segue o fundo
   }
   // Logo e nome no topo; a assinatura "Feito com o Golden Atlas" no rodapé.
   function aplicarMarcaPortal(r) {
@@ -696,13 +773,14 @@
 
   // ---- antes de desenhar (este arquivo roda no <head>) ----
   // A cidade ainda não carregou (js/cidade.js vem depois): mesma regra de lá, ?cidade= ou a última escolhida.
-  const CIDADES_DEMO = ['pequena', 'media', 'grande'];
+  const CIDADES_DEMO = ['itapipoca', 'pequena', 'media', 'grande'];
   function cidadeNoHead() {
     try {
       const url = new URLSearchParams(window.location.search).get('cidade');
       if (CIDADES_DEMO.includes(url)) return url;
-      const salva = localStorage.getItem('vd-cidade');
+      const salva = localStorage.getItem('gc-cidade');
       if (CIDADES_DEMO.includes(salva)) return salva;
+      if (window.location) return 'itapipoca'; // cidade de fábrica no navegador (js/cidade.js)
     } catch (e) { /* sem armazenamento */ }
     return 'media';
   }
@@ -800,8 +878,8 @@
       marcaPronta();
       return r;
     },
-    // Fundo da entrada (login, capa de saída, abertura do painel): o do padrão de todos, na cor principal de todos.
-    entrada() { const c = this.config(); return { entrada: c.marca().entrada, principal: c.resolver(null).aparencia.cores.principal }; },
+    // Fundo da entrada (login, capa de saída, abertura do painel): o do padrão de todos, na cor da Prefeitura de todos.
+    entrada() { const c = this.config(); return { entrada: c.marca().entrada, principal: GC.corDaMarca(c.resolver(null).aparencia.cor) }; },
     aplicarFundo(el) { const x = this.entrada(); return aplicarFundo(el, x.entrada, x.principal); },
     LOGO_PADRAO,
   };

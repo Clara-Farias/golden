@@ -4,41 +4,53 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0f4c5c" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b1d22" media="(prefers-color-scheme: dark)">
-  <title>Vila Dourada · Prefeitura</title>
+  <meta name="theme-color" content="#f4f5f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)">
+  <title>Itapipoca · Prefeitura</title>
   <link rel="icon" type="image/svg+xml" href="identidade-visual/logo/svg/favicon.svg">
   <link rel="apple-touch-icon" href="identidade-visual/logo/svg/app-icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="identidade-visual/tokens.css">
+  <link rel="stylesheet" href="css/paginas-v2.css">
   <link rel="stylesheet" href="css/cidadao.css">
   <link rel="stylesheet" href="css/cidadao-pedidos.css">
   <link rel="stylesheet" href="css/cidadao-maia.css">
-  <link rel="stylesheet" href="css/cidadao-movimento.css">
-  <link rel="stylesheet" href="css/marca.css">
   <link rel="stylesheet" href="css/voz.css">
+  <link rel="stylesheet" href="css/cidadao-conta.css">
   <link rel="stylesheet" href="css/cidadao-servicos.css">
+  <link rel="stylesheet" href="css/cidadao-participacao.css">
+  <link rel="stylesheet" href="css/cidadao-movimento.css">
   <link rel="stylesheet" href="css/portal-acessivel.css">
+  <link rel="stylesheet" href="css/marca.css">
   <!-- Aparência definida pelo gestor geral em Personalização (data-portal: usa os nomes de css/cidadao.css). -->
   <script src="js/permissoes.js"></script>
   <script src="js/perfis-acesso.js"></script>
   <script src="js/personalizacao.js" data-portal></script>
+  <!-- Erro dos formulários na linha, ao sair do campo (js/formularios.js); a folha vem por último. -->
+  <link rel="stylesheet" href="css/formularios.css">
+  <!-- Transições da zona de trabalho (identidade-visual/proposta-v2.md): algarismo que troca e acordeão. -->
+  <link rel="stylesheet" href="css/transicoes.css">
+  <script src="js/transicoes.js"></script>
+  <script src="js/formularios.js"></script>
 </head>
 <!-- Portal do Cidadão: página própria, separada do painel do gestor (index.html). Só carrega dados públicos e
      o que o morador usa; nada de alertas, prazos, responsáveis, Copiloto ou camadas sensíveis. -->
-<body data-pagina="cidadao">
+<body data-pagina="cidadao" class="v2-palco">
   <a class="p-pular" href="#conteudo">Pular para o conteúdo</a>
+  <!-- Acessibilidade: letra, alto contraste e ouvir os avisos (js/portal-acessivel.js). -->
+  <div id="p-acess" class="p-acess" role="region" aria-label="Acessibilidade"></div>
   <header class="p-topo">
     <div class="p-topo-in">
       <a class="p-marca" href="#/inicio" aria-label="Início">
         <span class="p-marca-ic" aria-hidden="true"><i class="ti ti-building-community"></i></span>
-        <span><small>Prefeitura de</small> <b id="p-cidade">Vila Dourada</b></span>
+        <span><small>Prefeitura de</small> <b id="p-cidade">Itapipoca</b></span>
       </a>
       <div class="p-topo-acoes">
         <a href="#/pedir" class="p-chip p-chip-pedir"><i class="ti ti-tool" aria-hidden="true"></i> <span>Pedir um reparo</span></a>
+        <a href="#/entrar" id="p-conta" class="p-chip p-chip-conta"><i class="ti ti-login-2" aria-hidden="true"></i> <span>Entrar</span></a>
         <button type="button" id="p-meu-bairro" class="p-chip" aria-haspopup="dialog"><i class="ti ti-map-pin" aria-hidden="true"></i> <span id="p-meu-bairro-nome">Escolha seu bairro</span></button>
         <button type="button" id="p-demo" class="p-chip p-chip-demo" aria-haspopup="dialog" title="Modo demonstração: trocar de perfil ou de cidade"><i class="ti ti-presentation" aria-hidden="true"></i> <span class="p-rot">Demonstração</span></button>
       </div>
@@ -48,7 +60,7 @@
   <!-- Página única (sem abas): capa com a manchete do dia e o mapa, depois o bairro, os serviços, os avisos,
        os números e o atendimento. As rotas antigas (#/bairro, #/servicos, #/numeros) rolam até a seção;
        #/mapa abre o mapa em tela cheia e #/pedir, #/pedidos abrem a folha de pedidos (js/portal-cidadao.js). -->
-  <main id="conteudo" class="p-conteudo" tabindex="-1">
+  <main id="conteudo" class="p-conteudo v2-moldura" tabindex="-1">
     <section id="sec-inicio" class="p-capa" aria-labelledby="t-inicio">
       <div class="p-capa-in">
         <div class="p-capa-texto">
@@ -64,9 +76,18 @@
             <p id="p-res-info" class="p-so-leitor" aria-live="polite"></p>
             <ul id="p-resultados" class="p-resultados" aria-label="Resultados da busca" hidden></ul>
           </div>
-          <!-- Serviços mais procurados, logo na capa (js/portal-servicos.js). -->
-          <nav id="p-atalhos" class="p-atalhos" aria-label="Serviços mais procurados"></nav>
           <p id="p-emergencia" class="p-emergencia"></p>
+          <nav class="p-procurados" aria-labelledby="p-procurados-t">
+            <h2 id="p-procurados-t">Mais procurados</h2>
+            <ul>
+              <li><a href="#/pedir"><i class="ti ti-tool" aria-hidden="true"></i> Pedir um reparo</a></li>
+              <li><a href="#/servicos/remedio"><i class="ti ti-pill" aria-hidden="true"></i> Remédio no posto</a></li>
+              <li><a href="#/creche"><i class="ti ti-baby-carriage" aria-hidden="true"></i> Vaga na creche</a></li>
+              <li><a href="#/iptu"><i class="ti ti-receipt" aria-hidden="true"></i> IPTU</a></li>
+              <li><a href="#/agendar/cras_atendimento"><i class="ti ti-heart-handshake" aria-hidden="true"></i> Atendimento no CRAS</a></li>
+              <li><a href="#/pedidos"><i class="ti ti-search" aria-hidden="true"></i> Acompanhar pedido</a></li>
+            </ul>
+          </nav>
         </div>
         <!-- O mapa mora na capa. No celular é uma prévia que abre em tela cheia (#/mapa); no computador já se mexe. -->
         <section id="sec-mapa" class="p-mapa-sec" aria-labelledby="t-mapa">
@@ -99,20 +120,26 @@
       </div>
     </section>
 
+    <!-- Ordem: o que é urgente primeiro (avisos, o bairro, pedir), o que é para consultar depois
+         (onde ser atendido, dinheiro, agenda, participe, números, perguntas) e o atendimento no fim. -->
     <div class="p-pagina">
-      <!-- Serviços da Prefeitura num lugar só (workshop de 18/11), o primeiro bloco depois da capa: js/portal-servicos.js.
-           "Pedir um reparo" virou um cartão da grade; #sec-servicos fica escondida (rotas antigas levam a #sec-carta). -->
-      <div id="sec-meus-pedidos"></div>
-      <!-- Benefício e matrícula pedidos pelo portal, com protocolo (js/portal-servicos.js). -->
-      <div id="sec-solicitacoes"></div>
-      <section id="sec-carta" class="p-secao" aria-labelledby="t-carta"></section>
-      <section id="sec-servicos" class="p-secao" aria-labelledby="t-servicos" hidden></section>
-      <section id="sec-bairro" class="p-secao p-secao-bairro" aria-labelledby="t-bairro"></section>
-      <!-- Onde ser atendido: central da regional, posto de saúde e WhatsApp (js/portal-servicos.js). -->
-      <section id="sec-regiao" class="p-secao" aria-labelledby="t-regiao"></section>
+      <!-- Os avisos vêm logo depois da capa: é o que a pessoa veio ver quando há problema ("Mais N avisos" leva aqui). -->
       <section id="sec-avisos" class="p-secao" aria-labelledby="t-avisos"></section>
+      <section id="sec-bairro" class="p-secao p-secao-bairro" aria-labelledby="t-bairro"></section>
+      <div id="sec-meus-pedidos"></div>
+      <section id="sec-servicos" class="p-secao" aria-labelledby="t-servicos"></section>
       <section id="sec-epoca" class="p-secao" aria-labelledby="t-epoca"></section>
+      <!-- Onde ser atendido: a regional, a UBS e o CRAS mais perto do bairro (js/portal-regiao.js). -->
+      <section id="sec-regiao" class="p-secao" aria-labelledby="t-regiao"></section>
+      <!-- Dinheiro e obras do bairro (js/portal-transparencia.js), com os mesmos números do painel. -->
+      <section id="sec-transparencia" class="p-secao" aria-labelledby="t-transparencia"></section>
+      <!-- Eventos dos próximos 30 dias (js/portal-servicos.js, GC.eventosPublicos). -->
+      <section id="sec-agenda" class="p-secao" aria-labelledby="t-agenda"></section>
+      <!-- Votações e consultas (js/portal-participacao.js, GC.participacao). -->
+      <section id="sec-participar" class="p-secao" aria-labelledby="t-participar"></section>
       <section id="sec-numeros" class="p-secao" aria-labelledby="t-numeros"></section>
+      <!-- Perguntas frequentes: seção clara própria (saiu do cartão escuro do atendimento), 4 à vista e "Ver todas". -->
+      <section id="sec-faq" class="p-secao" aria-labelledby="t-faq"></section>
     </div>
     <section id="sec-atendimento" class="p-atendimento" aria-labelledby="t-atendimento"></section>
   </main>
@@ -122,6 +149,8 @@
     <div class="p-folha-caixa" role="dialog" aria-modal="true" aria-labelledby="t-pedidos">
       <div class="p-folha-topo"><a href="#/inicio" class="p-x" id="p-folha-fechar" aria-label="Fechar e voltar ao portal"><i class="ti ti-x" aria-hidden="true"></i></a></div>
       <section id="aba-pedidos" class="p-folha-corpo"></section>
+      <!-- Conta, ouvidoria e ficha da obra (#/entrar, #/conta, #/ouvidoria, #/transparencia/obra): js/portal-conta.js. -->
+      <section id="aba-conta" class="p-folha-corpo" hidden></section>
     </div>
   </div>
 
@@ -141,12 +170,12 @@
       <label class="p-so-leitor" for="p-maia-campo">Escreva para a Maia</label>
       <input id="p-maia-campo" type="text" maxlength="300" placeholder="Escreva aqui">
       <input id="p-maia-foto" type="file" accept="image/*" capture="environment" hidden>
-      <button type="submit" class="p-maia-enviar" aria-label="Enviar"><i class="ti ti-send" aria-hidden="true"></i></button>
+      <button type="submit" class="p-maia-enviar" aria-label="Enviar mensagem"><i class="ti ti-send" aria-hidden="true"></i></button>
     </form>
   </section>
 
   <footer class="p-rodape">
-    <p><b id="p-cidade-rodape">Vila Dourada</b> é uma cidade fictícia: os dados deste portal são de demonstração.</p>
+    <p><b id="p-cidade-rodape">Itapipoca</b> · demonstração: os avisos, pedidos e números deste portal são simulados.</p>
     <p class="p-assinatura"><span>Feito com o</span> <img src="identidade-visual/logo/svg/reduzida-mono.svg" alt="Golden Atlas" width="82" height="24"></p>
   </footer>
 
@@ -163,7 +192,7 @@
       <label class="p-campo">Bairro <select id="p-sel-bairro" required></select></label>
       <div class="p-dlg-acoes">
         <button type="submit" value="cancelar" class="p-btn p-btn-sec" formnovalidate>Agora não</button>
-        <button type="submit" value="ok" class="p-btn">Salvar</button>
+        <button type="submit" value="ok" class="p-btn">Salvar bairro</button>
       </div>
     </form>
   </dialog>
@@ -208,7 +237,14 @@
   <script src="js/data-frota.js"></script>
   <script src="js/data-coleta.js"></script>
   <script src="js/data-medicamentos.js"></script>
+  <script src="js/data-entregas.js"></script>
+  <script src="js/cidade-itapipoca.js"></script>
   <script src="js/cidade.js"></script>
+  <script src="js/educacao-rede.js"></script>
+  <script src="js/data-gestao.js"></script>
+  <script src="js/data-orcamento.js"></script>
+  <script src="js/data-predios.js"></script>
+  <script src="js/data-eventos.js"></script>
   <script src="js/data-secretarias.js"></script>
   <script src="js/data-sazonal.js"></script>
   <script src="js/sazonal-registro.js"></script>
@@ -218,7 +254,18 @@
   <script src="js/regras-alerta.js"></script>
   <script src="js/store.js"></script>
   <script src="js/pedidos.js"></script>
-  <script src="js/portal-semente.js"></script>
+  <script src="js/ouvidoria.js"></script>
+  <script src="js/data-cidadaos.js"></script>
+  <script src="js/conta-cidadao.js"></script>
+  <script src="js/transparencia-cidadao.js"></script>
+  <script src="js/data-servicos-cidadao.js"></script>
+  <script src="js/agendamentos.js"></script>
+  <script src="js/creche.js"></script>
+  <script src="js/matriculas.js"></script>
+  <script src="js/data-participacao.js"></script>
+  <script src="js/cidade-textos.js"></script>
+  <script src="js/participacao.js"></script>
+  <script src="js/avisos-celular.js"></script>
   <script src="js/satisfacao.js"></script>
   <script src="js/acoes-prefeito.js"></script>
   <script src="js/perfil.js"></script>
@@ -229,10 +276,14 @@
   <script src="js/mapa-cidadao.js"></script>
   <script src="js/portal-pedidos.js"></script>
   <script src="js/portal-maia.js"></script>
-  <script src="js/portal-movimento.js"></script>
-  <script src="js/portal-cidadao.js"></script>
-  <script src="js/portal-servicos.js"></script>
   <script src="js/voz.js"></script>
+  <script src="js/portal-transparencia.js"></script>
+  <script src="js/portal-conta.js"></script>
+  <script src="js/portal-servicos.js"></script>
+  <script src="js/portal-participacao.js"></script>
+  <script src="js/portal-movimento.js"></script>
+  <script src="js/portal-regiao.js"></script>
   <script src="js/portal-acessivel.js"></script>
+  <script src="js/portal-cidadao.js"></script>
 </body>
 </html>

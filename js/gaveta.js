@@ -1,9 +1,9 @@
 (function (GC) {
   // Gaveta sobre o mapa com tudo que justifica a decisão sobre um alerta:
   // regra, evidências, impacto, responsável, ação recomendada e linha do tempo.
-  const SEV = { critica: 'Crítica', alta: 'Alta', media: 'Média' };
+  const SEV = GC.NOME_URGENCIA;
   const STATUS = { encaminhada: '📡 Encaminhada', em_campo: '🚧 Equipe em campo', resolvida: '✅ Resolvida' };
-  const NOME_SEV = { critica: 'crítica', alta: 'alta', media: 'média' };
+  const NOME_SEV = { critica: 'urgência alta', alta: 'urgência média', media: 'urgência baixa' };
   const esc = (t) => GC.escaparHtml(t);
   const area = (id) => GC.data.areas.find((a) => a.id === id);
   const bairro = (id) => GC.data.bairros.find((b) => b.id === id);
@@ -65,7 +65,7 @@
       const tratada = GC.tratada(o);
       const cobranca = GC.cobrancas ? GC.cobrancas.daOcorrencia(o.id) : null;
       const pendente = GC.estourada(o) && !tratada
-        ? '<li class="pendente"><span>agora</span>⏰ Prazo estourado, sem equipe em campo</li>'
+        ? '<li class="pendente"><span>agora</span>⏰ Fora do prazo, sem equipe em campo</li>'
         : '';
       const itensTempo = o.linhaTempo.map((p) => `<li class="feito"><span>${relativo(p.t)}</span>${esc(p.texto)}</li>`);
       if (pendente) itensTempo.push(pendente);
@@ -128,7 +128,7 @@
           ${GC.htmlEstrelaAcompanhar ? `<span class="gaveta-acompanhar" data-ap-caixa="estrela-${esc(o.id)}">${GC.htmlEstrelaAcompanhar(o)}</span>` : ''}
         </div>
         <h2>${area(o.area).emoji} ${esc(o.titulo)}</h2>
-        <p class="gaveta-meta">${sec.emoji} ${esc(sec.nome)} · ${esc(bairro(o.bairroId).nome)} · aberta há ${tempo(Math.round(GC.idadeMin(o)))}</p>
+        <p class="gaveta-meta">${sec.emoji} ${esc(area(o.area).nome)} · ${esc(bairro(o.bairroId).nome)} · aberta há ${tempo(Math.round(GC.idadeMin(o)))}</p>
         <section class="gaveta-prazo${alarme ? ' estourada' : ''}" aria-label="Prazos">
           <div class="gp-fases">${atendimento}${solucao}</div>
           <div class="gp-pe"><span class="gp-resp">Responsável ${responsavel}</span>${comAcao || o.status === 'em_campo' ? `<span class="gp-situacao">${esc(GC.situacao(o))}</span>` : ''}</div>
@@ -146,6 +146,7 @@
           <p class="gaveta-nota">Cruza <b>${d.regra.fontes.map(esc).join(' e ')}</b> · aconteceu ${d.regra.disparos30d}× nos últimos 30 dias${falsos ? ` · <b>${falsos} ${falsos === 1 ? 'falso alarme' : 'falsos alarmes'}</b> marcados pelo prefeito` : ''}</p>
           <details class="gaveta-tecnica"><summary>Ver regra técnica</summary><code class="gaveta-regra">${esc(d.regra.expressao)}</code></details>
         </section>
+        ${GC.htmlImpactoEducacao ? GC.htmlImpactoEducacao(o) : ''}
         ${GC.htmlEvidencia ? GC.htmlEvidencia(o) : ''}
         ${GC.htmlBlocoPedidos ? GC.htmlBlocoPedidos(o) : ''}
         ${GC.htmlBlocoOperacao && store ? GC.htmlBlocoOperacao(o, store) : ''}

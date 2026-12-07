@@ -83,6 +83,7 @@
 
   // Centro do bairro + deslocamento; se o bairro desta cidade for menor e o ponto cair fora, aproxima do centro.
   function posicao(bairro, [dLat, dLng]) {
+    if (GC.cidade && GC.cidade.real && GC.pontoNoBairro) return GC.pontoNoBairro(bairro, [dLat, dLng]);
     for (const f of [1, 0.6, 0.3, 0]) {
       const p = [+(bairro.centro[0] + dLat * f).toFixed(5), +(bairro.centro[1] + dLng * f).toFixed(5)];
       if (f === 0 || dentro(p, bairro.poligono)) return p;

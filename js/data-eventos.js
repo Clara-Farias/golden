@@ -135,6 +135,7 @@
     const b = bs.find((x) => x.id === local.bairroId) || bs.find((x) => x.id === 'centro') || bs[0];
     if (!b) return { lat: 0, lng: 0, bairroId: local.bairroId };
     const [lat, lng] = b.centro;
+    if (GC.cidade && GC.cidade.real && GC.pontoNoBairro && b.id === local.bairroId) { const [la, lo] = GC.pontoNoBairro(b, local.desloc); return { lat: la, lng: lo, bairroId: b.id }; }
     const p = { lat: +(lat + local.desloc[0]).toFixed(5), lng: +(lng + local.desloc[1]).toFixed(5) };
     const ok = b.id === local.bairroId && (!b.poligono || dentro([p.lat, p.lng], b.poligono));
     return Object.assign(ok ? p : { lat, lng }, { bairroId: b.id });

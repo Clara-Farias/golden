@@ -13,11 +13,15 @@
   const SECOES = {
     inicio: { sec: 'sec-inicio', titulo: null },
     bairro: { sec: 'sec-bairro', titulo: 'Meu bairro' },
-    servicos: { sec: 'sec-carta', titulo: 'Serviços' },
+    servicos: { sec: 'sec-servicos', titulo: 'Serviços' },
+    onde: { sec: 'sec-regiao', titulo: 'Onde ser atendido' },
+    transparencia: { sec: 'sec-transparencia', titulo: 'Dinheiro e obras do bairro' },
+    agenda: { sec: 'sec-agenda', titulo: 'Agenda da cidade' },
+    participar: { sec: 'sec-participar', titulo: 'Participe' },
     avisos: { sec: 'sec-avisos', titulo: 'Avisos' },
     numeros: { sec: 'sec-numeros', titulo: 'A cidade em números' },
     contatos: { sec: 'sec-atendimento', titulo: 'Fale com a Prefeitura' },
-    faq: { sec: 'faq', titulo: 'Perguntas frequentes' },
+    faq: { sec: 'sec-faq', titulo: 'Perguntas frequentes' },
   };
   const CAMADAS = [
     { id: 'avisos', nome: 'Avisos', icone: 'alert-triangle' },
@@ -38,9 +42,9 @@
   const nomeBairro = (id) => (GC.data.bairros.find((b) => b.id === id) || { nome: id }).nome;
 
   document.addEventListener('DOMContentLoaded', () => {
-    // Grafismo do portal: curvas de nível brancas atrás da capa (fundo Titã).
+    // Grafismo do portal: curvas de nível finas no canto da capa, na cor suave do clima (as brancas ficam no palco).
     const hero = document.querySelector('.p-capa');
-    if (hero && GC.grafismo) hero.insertAdjacentHTML('afterbegin', GC.grafismo.relevoTopo({ semente: 11, cor: '#ffffff', op: 0.16, w: 960, h: 260 }));
+    if (hero && GC.grafismo) hero.insertAdjacentHTML('afterbegin', GC.grafismo.relevoTopo({ semente: 11, cor: 'currentColor', op: 0.9, w: 960, h: 260 }));
     const store = GC.criarStore(GC.data);
     let bairro = GC.data.bairros.some((b) => b.id === ler(CHAVE_BAIRRO)) ? ler(CHAVE_BAIRRO) : null;
     let busca = '';
@@ -60,6 +64,14 @@
       ? GC.criarPortalPedidos({ $, esc, ic, store, toast, irPara, bairroAtual: () => bairro, aoMudar: () => desenhar() }) : null;
     // Maia (botão flutuante): pedir um reparo e acompanhar pedidos pela conversa (js/portal-maia.js).
     if (GC.criarMaiaPortal && GC.pedidos) GC.criarMaiaPortal({ $, esc, ic, store, toast, bairroAtual: () => bairro, aoMudar: () => desenhar() });
+    // Conta, ouvidoria e ficha da obra (js/portal-conta.js), na mesma folha, seção #aba-conta.
+    const contaUI = GC.criarPortalConta && GC.contaCidadao && GC.ouvidoria
+      ? GC.criarPortalConta({ $, esc, ic, toast, bairroAtual: () => bairro, definirBairro: (id) => definirBairro(id), aoMudar: () => desenhar(), verObraNoMapa: (id) => verNoMapa({ camada: 'obras', id }) }) : null;
+    // Serviços da fase 2 (js/portal-servicos.js): carta, agendar, creche e IPTU, na mesma seção da folha.
+    const servicosUI = GC.criarPortalServicos && GC.agendamentos && GC.creche ? GC.criarPortalServicos({ $, toast, bairroAtual: () => bairro, aoMudar: () => desenhar() }) : null;
+    // Participação e avisos no celular (fase 3, js/portal-participacao.js), na mesma seção da folha.
+    const participacaoUI = GC.criarPortalParticipacao && GC.participacao && GC.avisosCelular
+      ? GC.criarPortalParticipacao({ $, toast, bairroAtual: () => bairro, avisosAtuais: () => (conteudo ? conteudo.avisos : []), aoMudar: () => desenhar() }) : null;
     const pontosDoMapa = () => [...GC.pontosMapaCidadao(conteudo), ...(pedidosUI ? pedidosUI.pontosMapa() : [])];
 
     // Comunicados dos gabinetes de crise (salvos pelo painel do gestor neste navegador). O portal só lê.
@@ -252,6 +264,7 @@
             <button type="button" class="p-link" data-trocar-bairro>Trocar</button></div>
           <ul class="p-hoje">${c.hoje.map(htmlHoje).join('')}</ul>
         </div>
+        ${GC.transparenciaCidadao ? `<a class="p-link p-bairro-dinheiro" href="#/transparencia">${ic('coin')} Dinheiro e obras do bairro ${ic('arrow-down')}</a>` : ''}
         <details class="p-bairro-mais" data-pergunta="bairro-mais">
           <summary>${ic('list-details')} Tudo sobre ${esc(meu.nome)}: coleta, saúde, escolas e obras ${ic('chevron-down', 'p-faq-seta')}</summary>
           ${htmlItensBairro(meu)}
@@ -263,7 +276,7 @@
     function htmlServicos() {
       const tipos = GC.TIPOS_PEDIDO || [];
       const meus = GC.pedidos ? GC.pedidos.meus().length : 0;
-      const extra = meus ? `<a class="p-link" href="#/pedidos">Meus pedidos (${meus}) ${ic('arrow-right')}</a>` : '';
+      const extra = meus ? `<a class="p-link" href="#/pedidos">Meus pedidos (${meus})</a>` : '';
       if (!pedidosUI || !tipos.length) {
         return `${cabSecao('t-servicos', 'Serviços', 'Pedir um reparo')}
           <p class="p-secao-sub">Ligue <a href="tel:${esc(telHref())}"><b>${esc(tel())}</b></a>. Diga o endereço e um ponto de referência; você recebe um número de protocolo para acompanhar o pedido.</p>`;
@@ -271,7 +284,19 @@
       return `${cabSecao('t-servicos', 'O que você precisa resolver?', 'Pedir um reparo', extra)}
         <p class="p-secao-sub">Marque o lugar no mapa, mande uma foto se puder e receba um protocolo para acompanhar.</p>
         <ul class="p-servicos">${tipos.map((t) => `<li><a class="p-servico" href="#/pedir/${esc(t.id)}"><span class="p-servico-ic">${ic(t.icone)}</span><span>${esc(t.nome)}</span>${ic('arrow-right', 'p-servico-seta')}</a></li>`).join('')}</ul>
-        <p class="p-servicos-pe">${meus ? '' : `<a class="p-link" href="#/pedidos">${ic('search')} Acompanhar pelo protocolo</a> <span aria-hidden="true">·</span> `}Prefere ligar? <a href="tel:${esc(telHref())}"><b>${esc(tel())}</b></a></p>`;
+        <p class="p-servicos-pe">${meus ? '' : `<a class="p-link" href="#/pedidos">${ic('search')} Acompanhar pelo protocolo</a> <span aria-hidden="true">·</span> `}Prefere ligar? <a href="tel:${esc(telHref())}"><b>${esc(tel())}</b></a></p>
+        ${htmlOutrosServicos()}`;
+    }
+    // Outros serviços (fase 1: a ouvidoria; agendar, creche e IPTU vêm na fase 2).
+    function htmlOutrosServicos() {
+      if (!contaUI) return '';
+      const item = (href, icone, nome, sub) => `<li><a class="p-servico" href="${href}"><span class="p-servico-ic">${ic(icone)}</span><span>${esc(nome)}<small>${esc(sub)}</small></span>${ic('arrow-right', 'p-servico-seta')}</a></li>`;
+      const fase2 = servicosUI ? [item('#/agendar/ubs_consulta', 'stethoscope', 'Consulta na UBS', 'Marque dia e horário'), item('#/agendar/cras_atendimento', 'heart-handshake', 'Atendimento no CRAS', 'Assistência social'),
+        item('#/creche', 'baby-carriage', 'Vaga na creche', 'Fila dos CMEIs'), ...(GC.matriculas ? [item('#/matricula', 'school', 'Matrícula na escola', 'Pedido de vaga e transferência')] : []), item('#/iptu', 'receipt', '2ª via do IPTU', 'Cotas do seu imóvel')].join('') : '';
+      return `<h3 class="p-outros-tit">Outros serviços</h3>
+        <ul class="p-servicos p-outros">${fase2}<li><a class="p-servico" href="#/ouvidoria"><span class="p-servico-ic">${ic('message-chatbot')}</span><span>Ouvidoria<small>Elogio, reclamação, sugestão</small></span>${ic('arrow-right', 'p-servico-seta')}</a></li>
+          <li><a class="p-servico" href="#/transparencia"><span class="p-servico-ic">${ic('coin')}</span><span>Dinheiro e obras do bairro<small>Para onde vai o orçamento</small></span>${ic('arrow-right', 'p-servico-seta')}</a></li></ul>
+        ${servicosUI ? `<p class="p-servicos-pe"><a class="p-link" href="#/servicos/todos">${ic('list-details')} Ver todos os serviços (carta de serviços)</a></p>` : ''}`;
     }
 
     // ---------- avisos ----------
@@ -298,11 +323,40 @@
           ${botaoMapa(temNoMapa(i.camada) ? i.camada : null, meu.id)}</div></li>`).join('')}</ul>`;
     }
 
+    // Sem busca, só as primeiras perguntas e "Ver todas" (a lista inteira deixava a página comprida demais).
+    const FAQ_INICIAIS = 4;
+    let faqTodas = false;
     function htmlFaq(c) {
-      return c.faq.length ? c.faq.map((f, k) => `<details class="p-faq" data-pergunta="${esc(f.pergunta)}"${k === 0 && busca ? ' open' : ''}>
+      if (!c.faq.length) return `<p class="p-vazio">Nenhuma pergunta com esse termo. Ligue <a href="tel:${esc(telHref())}">${esc(tel())}</a> que a Prefeitura responde.</p>`;
+      const todas = faqTodas || !!busca.trim() || c.faq.length <= FAQ_INICIAIS + 1;
+      const lista = todas ? c.faq : c.faq.slice(0, FAQ_INICIAIS);
+      return lista.map((f, k) => `<details class="p-faq" data-pergunta="${esc(f.pergunta)}"${k === 0 && busca ? ' open' : ''}>
           <summary><small>${esc(f.tema)}</small><span>${esc(f.pergunta)}</span>${ic('chevron-down', 'p-faq-seta')}</summary>
-          <p>${esc(f.resposta)}</p>${f.alvo === 'bairro' ? `<a class="p-link" href="#/bairro">Ver o meu bairro ${ic('arrow-right')}</a>` : botaoMapa(temNoMapa(f.camada) ? f.camada : null, null)}</details>`).join('')
-        : `<p class="p-vazio">Nenhuma pergunta com esse termo. Ligue <a href="tel:${esc(telHref())}">${esc(tel())}</a> que a Prefeitura responde.</p>`;
+          <p>${esc(f.resposta)}</p>${f.alvo === 'bairro' ? `<a class="p-link" href="#/bairro">Ver o meu bairro</a>` : botaoMapa(temNoMapa(f.camada) ? f.camada : null, null)}</details>`).join('')
+        + (todas ? '' : `<button type="button" class="p-btn p-btn-sec p-faq-todas" data-faq-todas>${ic('list')} Ver as ${c.faq.length} perguntas</button>`);
+    }
+    function mostrarFaq() {
+      $('p-faqs').innerHTML = htmlFaq(calcular());
+      ligar($('p-faqs'));
+      ligarFaqTodas();
+    }
+    // Mostrar todas redesenha a seção pelo trocarHtml (que guarda o último HTML): assim o redesenho seguinte da
+    // página não troca as perguntas de novo no meio da rolagem até a pergunta escolhida na busca.
+    function abrirTodasFaq() {
+      if (faqTodas) return;
+      faqTodas = true;
+      trocarHtml($('sec-faq'), htmlFaqSecao(calcular()));
+      ligarFaqTodas();
+      ligarBusca();
+    }
+    function ligarFaqTodas() {
+      const b = $('p-faqs') && $('p-faqs').querySelector('[data-faq-todas]');
+      if (!b) return;
+      b.onclick = () => {
+        abrirTodasFaq();
+        const proxima = $('p-faqs').querySelectorAll('.p-faq')[FAQ_INICIAIS];
+        if (proxima) proxima.querySelector('summary').focus();
+      };
     }
 
     // Outros canais do atendimento (WhatsApp e ouvidoria), quando a Prefeitura informou.
@@ -310,22 +364,24 @@
       const a = GC.atendimentoPortal ? GC.atendimentoPortal() : {};
       const canais = [];
       if (a.whatsapp) canais.push(`<a class="p-canal" href="${esc(GC.linkWhatsapp(a.whatsapp))}" target="_blank" rel="noopener">${ic('brand-whatsapp')} WhatsApp ${esc(a.whatsapp)}</a>`);
-      if (a.email) canais.push(`<a class="p-canal" href="mailto:${esc(a.email)}">${ic('mail')} Ouvidoria: ${esc(a.email)}</a>`);
-      return canais.length ? `<p class="p-canais">Também por ${canais.join('')}</p>` : '';
+      if (a.email) canais.push(`<a class="p-canal" href="mailto:${esc(a.email)}">${ic('mail')} Ouvidoria por e-mail: ${esc(a.email)}</a>`);
+      const ouv = contaUI ? `<p class="p-canais"><a class="p-btn" href="#/ouvidoria">${ic('message-chatbot')} Ouvidoria: elogio, reclamação, sugestão</a></p>` : '';
+      return `${ouv}${canais.length ? `<p class="p-canais">Também por ${canais.join('')}</p>` : ''}`;
     }
 
-    // ---------- atendimento: telefones e perguntas (faixa escura no fim da página) ----------
+    // ---------- atendimento: só os telefones e os canais (o cartão escuro no fim da página) ----------
     function htmlAtendimento(c) {
       return `<div class="p-atendimento-in">
         ${cabSecao('t-atendimento', 'Atendimento', 'Fale com a Prefeitura')}
         ${htmlCanais()}
         <ul class="p-contatos" id="contatos" aria-label="Telefones úteis">${c.contatos.map((t) => `<li><a class="p-contato" href="tel:${esc(String(t.numero).replace(/[^\d+]/g, ''))}" aria-label="Ligar ${t.numero}, ${esc(t.nome)}"><b>${t.numero}</b><span><strong>${ic(t.icone)} ${esc(t.nome)}</strong><small>${esc(t.texto)}</small></span></a></li>`).join('')}</ul>
-        <div class="p-faq-bloco" id="faq" aria-labelledby="t-faq">
-          <h3 id="t-faq">Perguntas frequentes</h3>
-          <label class="p-busca">${ic('search')}<span class="p-so-leitor">Buscar nas perguntas frequentes</span><input type="search" id="p-busca" placeholder="Busque: lixo, creche, ônibus, chuva…" value="${esc(busca)}" autocomplete="off"></label>
-          <div id="p-faqs" class="p-faqs">${htmlFaq(c)}</div>
-        </div>
       </div>`;
+    }
+    // ---------- perguntas frequentes: seção clara própria, logo antes do atendimento ----------
+    function htmlFaqSecao(c) {
+      return `${cabSecao('t-faq', 'Dúvidas', 'Perguntas frequentes')}
+        <label class="p-busca">${ic('search')}<span class="p-so-leitor">Buscar nas perguntas frequentes</span><input type="search" id="p-busca" placeholder="Busque: lixo, creche, ônibus, chuva…" value="${esc(busca)}" autocomplete="off"></label>
+        <div id="p-faqs" class="p-faqs">${htmlFaq(c)}</div>`;
     }
 
     const SIT = { ok: 'Na meta', atencao: 'Perto da meta', critico: 'Fora da meta', sem_dado: 'Sem dado' };
@@ -484,6 +540,15 @@
       trocarHtml($('sec-bairro'), htmlBairro(conteudo));
       trocarHtml($('sec-meus-pedidos'), pedidosUI ? pedidosUI.htmlInicio() : '');
       trocarHtml($('sec-servicos'), htmlServicos());
+      $('sec-regiao').hidden = !GC.htmlRegiaoPortal;
+      if (GC.htmlRegiaoPortal) trocarHtml($('sec-regiao'), GC.htmlRegiaoPortal(meu.escolhido ? meu.id : null));
+      $('sec-transparencia').hidden = !GC.htmlTransparenciaPortal;
+      if (GC.htmlTransparenciaPortal) trocarHtml($('sec-transparencia'), GC.htmlTransparenciaPortal(meu.escolhido ? meu.id : null));
+      if (contaUI) contaUI.atualizarTopo();
+      $('sec-agenda').hidden = !GC.htmlAgendaPortal;
+      if (GC.htmlAgendaPortal) trocarHtml($('sec-agenda'), GC.htmlAgendaPortal());
+      $('sec-participar').hidden = !participacaoUI;
+      if (participacaoUI) { const k = GC.contaCidadao && GC.contaCidadao.atual(); trocarHtml($('sec-participar'), GC.htmlParticiparPortal(meu.escolhido ? meu.id : null, k ? k.id : null)); }
       trocarHtml($('sec-avisos'), htmlAvisos(conteudo));
       if (mov) {
         mov.marcarMudancas($('sec-bairro'), numerosVistos);
@@ -494,7 +559,9 @@
       trocarHtml($('sec-epoca'), epoca);
       trocarHtml($('sec-numeros'), htmlNumeros());
       if (mov) mov.marcarMudancas($('sec-numeros'), numerosVistos);
-      if (!$('p-busca') || document.activeElement !== $('p-busca')) trocarHtml($('sec-atendimento'), htmlAtendimento(conteudo));
+      trocarHtml($('sec-atendimento'), htmlAtendimento(conteudo));
+      // A busca das perguntas não se redesenha enquanto a pessoa digita nela.
+      if (!$('p-busca') || document.activeElement !== $('p-busca')) { trocarHtml($('sec-faq'), htmlFaqSecao(conteudo)); ligarFaqTodas(); }
       ligarBusca();
       if (mapa) mapa.pontos(pontosDoMapa());
       if (bairroNoMapa) desenharBairroNoMapa();
@@ -506,8 +573,7 @@
       b.dataset.ligado = '1';
       b.oninput = () => {
         busca = b.value;
-        $('p-faqs').innerHTML = htmlFaq(calcular());
-        ligar($('p-faqs'));
+        mostrarFaq();
       };
     }
     // ---------- busca única (Início) ----------
@@ -521,6 +587,7 @@
       if (curto) { ul.innerHTML = ''; return; }
       ul.innerHTML = lista.length ? lista.map((r, k) => {
         const corpo = `${ic(r.icone)}<span><b>${esc(r.titulo)}</b><small>${esc(r.detalhe)}</small></span>${ic(r.tipo === 'servico' || r.tipo === 'contato' ? 'phone' : 'chevron-right')}`;
+        if (r.tipo === 'carta') return `<li><a class="p-resultado" href="#/servicos/${esc(r.alvo)}">${corpo}</a></li>`;
         return `<li>${r.tipo === 'servico' || r.tipo === 'contato'
           ? `<a class="p-resultado" href="tel:${esc(String(r.alvo).replace(/[^\d+]/g, ''))}">${corpo}</a>`
           : `<button type="button" class="p-resultado" data-resultado="${k}">${corpo}</button>`}</li>`;
@@ -540,9 +607,11 @@
         return;
       }
       if (r.tipo === 'pergunta') {
+        // A pergunta pode estar além das primeiras: mostra todas antes de abrir.
+        abrirTodasFaq();
         irPara('faq');
         setTimeout(() => {
-          const d = [...$('sec-atendimento').querySelectorAll('details')].find((x) => x.dataset.pergunta === r.alvo);
+          const d = [...$('sec-faq').querySelectorAll('details')].find((x) => x.dataset.pergunta === r.alvo);
           if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); d.querySelector('summary').focus({ preventScroll: true }); destacar(d); }
         }, 60);
       }
@@ -644,9 +713,23 @@
       const id = partes[0] || 'inicio';
       const suave = primeiraRota ? 'auto' : 'smooth';
       primeiraRota = false;
-      if ((id === 'pedir' || id === 'pedidos') && pedidosUI) {
+      const naServicos = !!(servicosUI && servicosUI.trata(partes));
+      const naParticipacao = !!(participacaoUI && participacaoUI.trata(partes));
+      const naConta = naServicos || naParticipacao || !!(contaUI && contaUI.trata(partes));
+      if (naConta || ((id === 'pedir' || id === 'pedidos') && pedidosUI)) {
         const jaAberta = modo === 'folha';
         abrirModo('folha');
+        $('aba-pedidos').hidden = naConta;
+        $('aba-conta').hidden = !naConta;
+        $('p-folha').querySelector('.p-folha-caixa').setAttribute('aria-labelledby', naConta ? 't-folha' : 't-pedidos');
+        if (naConta) {
+          const ui = naServicos ? servicosUI : naParticipacao ? participacaoUI : contaUI;
+          ui.mostrar(partes, { focar });
+          if (jaAberta && mov) mov.pulsoDeClasse($('aba-conta'), 'p-troca', 600);
+          $('p-folha').querySelector('.p-folha-caixa').scrollTop = 0;
+          tituloJanela(ui.titulo());
+          return;
+        }
         pedidosUI.mostrar(partes, { focar });
         if (jaAberta && mov) mov.pulsoDeClasse($('aba-pedidos'), 'p-troca', 600);
         $('p-folha').querySelector('.p-folha-caixa').scrollTop = 0;
@@ -688,6 +771,21 @@
     // Comunicado publicado no painel do gestor em outra aba do navegador: aparece aqui na hora.
     // Pedido mudou em outra aba (o painel encaminhou, a equipe chegou…): relê o registro e redesenha.
     window.addEventListener('storage', (e) => { if (GC.CHAVE_PEDIDOS && e.key === GC.CHAVE_PEDIDOS) { GC.pedidos.recarregar(); desenhar(); } });
+    // Manifestação respondida no painel em outra aba, ou a conta mudou em outra aba do portal.
+    window.addEventListener('storage', (e) => {
+      if (GC.CHAVE_OUVIDORIA && e.key === GC.CHAVE_OUVIDORIA) { GC.ouvidoria.recarregar(); desenhar(); }
+      if (contaUI && GC.CHAVE_CONTA_CIDADAO && e.key === GC.CHAVE_CONTA_CIDADAO) { contaUI.recarregar(); desenhar(); }
+      if ((GC.CHAVE_PARTICIPACAO && e.key === GC.CHAVE_PARTICIPACAO) || (GC.CHAVE_AVISOS_CELULAR && e.key === GC.CHAVE_AVISOS_CELULAR)) {
+        if (e.key === GC.CHAVE_PARTICIPACAO) GC.participacao.recarregar(); else GC.avisosCelular.recarregar();
+        if (participacaoUI) participacaoUI.recarregar();
+        desenhar();
+      }
+      if ((GC.CHAVE_AGENDAMENTOS && e.key === GC.CHAVE_AGENDAMENTOS) || (GC.CHAVE_CRECHE && e.key === GC.CHAVE_CRECHE)) {
+        if (e.key === GC.CHAVE_AGENDAMENTOS) GC.agendamentos.recarregar(); else GC.creche.recarregar();
+        if (servicosUI) servicosUI.recarregar();
+        desenhar();
+      }
+    });
     window.addEventListener('storage', (e) => { if (GC.CHAVE_ACOES_PREFEITO && e.key === GC.CHAVE_ACOES_PREFEITO) { GC.acoesPrefeito.recarregar(); desenhar(); } });
     window.addEventListener('storage', (e) => { if (e.key === CHAVE_GABINETES || e.key === CHAVE_BAIRRO) { if (e.key === CHAVE_BAIRRO) bairro = e.newValue; desenhar(); } });
     // A cidade anda (como no painel do gestor): ocorrências mudam de situação e avisos entram e saem.
@@ -701,7 +799,7 @@
     mostrarRota(lerRota());
     // Seções aparecem ao entrar na tela; o placar dos números conta de 0 na primeira vez.
     if (mov) {
-      mov.revelar([$('sec-meus-pedidos'), $('sec-carta'), $('sec-bairro'), $('sec-regiao'), $('sec-avisos'), $('sec-epoca'), $('sec-numeros'), $('sec-atendimento')], (el) => {
+      mov.revelar([$('sec-bairro'), $('sec-meus-pedidos'), $('sec-servicos'), $('sec-regiao'), $('sec-transparencia'), $('sec-agenda'), $('sec-participar'), $('sec-avisos'), $('sec-epoca'), $('sec-numeros'), $('sec-faq'), $('sec-atendimento')], (el) => {
         if (el.id === 'sec-numeros') el.querySelectorAll('.p-placar b[data-v]').forEach((b) => mov.contar(b, Number(b.dataset.v)));
       });
     }

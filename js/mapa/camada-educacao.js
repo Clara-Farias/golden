@@ -22,8 +22,13 @@
           <li><b>${pct(x.evasaoPct)}</b><small>evasão no ano</small></li>
           ${x.alfabetizacao3anoPct !== null ? `<li><b>${x.alfabetizacao3anoPct}%</b><small>alfabetizados no 3º ano</small></li>` : ''}
           ${x.fila ? `<li><b>${x.fila}</b><small>na fila de espera</small></li>` : ''}
+          ${x.tipo === 'cmei' && GC.creche && GC.creche.contagem(x.id) ? `<li><b>${GC.creche.contagem(x.id)}</b><small>inscrições pelo portal (fora da fila oficial)</small></li>` : ''}
         </ul>
-        ${motivos ? `<ul class="escola-motivos">${motivos}</ul>` : ''}`, 'popup popup-escola');
+        ${motivos ? `<ul class="escola-motivos">${motivos}</ul>` : ''}
+        ${x.inep ? `<div class="linha escola-fonte">INEP ${esc(x.inep)}${x.distrito ? ` · distrito ${esc(x.distrito)}` : ''}${x.endereco ? ` · ${esc(x.endereco)}` : ''}<br>
+          <small>${x.etapas ? `${[['creche', 'creche'], ['pre', 'pré-escola'], ['iniciais', 'anos iniciais'], ['finais', 'anos finais'], ['eja', 'EJA']]
+    .filter(([k]) => x.etapas[k]).map(([k, n]) => `${n} ${x.etapas[k]}`).join(' · ')}. ` : ''}Matrículas: Censo Escolar 2025 (INEP). Professores, frequência e evasão: simulados.</small></div>` : ''}
+        ${GC.redeEscolas ? `<a class="link-mais escola-ficha" href="#/secretaria/educacao/escolas/${esc(x.id)}">Abrir a ficha da escola</a>` : ''}`, 'popup popup-escola');
     }
     const escolas = new Map(GC.educacao.resumo().escolas.map((x) => {
       const el = elementoDe(`<div class="marcador-equip marcador-escola ${x.situacao}">🎓${x.faltando ? `<b>-${x.faltando}</b>` : ''}</div>`);

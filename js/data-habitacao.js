@@ -9,22 +9,17 @@
   const CRESCIMENTO_ATENCAO = 25; // % de famílias a mais em 12 meses que já pede atenção
   const RECENTE_MESES = 12; // ocupação com menos tempo que isso ainda está se formando
 
-  // Bairro que não existe na cidade aberta (a pequena tem outros nomes): um bairro dela, sempre o mesmo para o id.
-  const centroDe = (id) => {
-    const bs = GC.data.bairros;
-    const b = bs.find((x) => x.id === id);
-    if (b) return b.centro;
-    let h = 0;
-    for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return bs[h % bs.length].centro;
-  };
+  // Bairro que a cidade aberta não tem (a pequena tem menos bairros): o registro fica de fora, como em prédios e vigilância.
+  const existe = (id) => GC.data.bairros.some((b) => b.id === id);
+  const centroDe = (id) => GC.data.bairros.find((b) => b.id === id).centro;
   const ponto = (bairroId, [dLat, dLng]) => {
+    if (GC.cidade && GC.cidade.real && GC.pontoNoBairro) { const [la, lo] = GC.pontoNoBairro(GC.data.bairros.find((b) => b.id === bairroId), [dLat, dLng]); return { lat: la, lng: lo }; }
     const [lat, lng] = centroDe(bairroId);
     return { lat: +(lat + dLat).toFixed(5), lng: +(lng + dLng).toFixed(5) };
   };
 
   // o(id, nome, bairro, desloc, famílias hoje, domicílios, famílias há 12 meses, desde, terreno)
-  const o = (id, nome, bairroId, desloc, familias, domicilios, familiasAnoPassado, desde, terreno) =>
+  const o = (id, nome, bairroId, desloc, familias, domicilios, familiasAnoPassado, desde, terreno) => existe(bairroId) &&
     Object.assign({ id, nome, bairroId, familias, domicilios, familiasAnoPassado, desde: GC.relogio.data(desde), terreno }, ponto(bairroId, desloc));
 
   const ocupacoes = [
@@ -36,7 +31,7 @@
     o('ocup-porto-velho', 'Vila do Porto Velho', 'porto_dourado', [0.004, -0.003], 63, 58, 61, '2009-01-01', 'publico'),
     o('ocup-esperanca', 'Vila Esperança', 'bela_vista', [0.004, -0.004], 19, 17, 8, '2025-09-12', 'privado'),
     o('ocup-acacias', 'Terreno da Rua das Acácias', 'jardim_das_flores', [-0.004, 0.003], 12, 12, 0, '2026-06-03', 'privado'),
-  ];
+  ].filter(Boolean);
 
   // Fila de moradia por bairro (cadastro habitacional): famílias inscritas, espera média em meses e prioridades
   // legais. areaRisco = inscritas que moram nas ocupações em área de risco do bairro.
@@ -50,7 +45,7 @@
     f('centro', 380, 29, 0, 72, 25),
     f('vila_nova', 610, 49, 12, 80, 27),
     f('porto_dourado', 470, 44, 18, 55, 20),
-  ];
+  ].filter((x) => existe(x.bairroId));
 
   // REURB: regularização fundiária por núcleo. REURB-S (interesse social, a Prefeitura paga) ou REURB-E
   // (interesse específico, o morador paga). prazoEtapa = quando a etapa atual deveria terminar.
@@ -62,7 +57,7 @@
     { id: 'titulacao', nome: 'Entrega dos títulos' },
     { id: 'concluido', nome: 'Concluído' },
   ];
-  const n = (id, nome, bairroId, desloc, modalidade, lotes, etapa, abertoEm, prazoEtapa, extra = {}) =>
+  const n = (id, nome, bairroId, desloc, modalidade, lotes, etapa, abertoEm, prazoEtapa, extra = {}) => existe(bairroId) &&
     Object.assign({ id, nome, bairroId, modalidade, lotes, etapa, abertoEm: GC.relogio.data(abertoEm), prazoEtapa: prazoEtapa ? GC.relogio.data(prazoEtapa) : null }, ponto(bairroId, desloc), extra);
   const reurb = [
     n('reurb-trilhos', 'Núcleo dos Trilhos', 'parque_industrial', [0.0035, 0.0048], 'REURB-S', 41, 'projeto', '2024-03-18', '2026-09-30', { ocupacaoId: 'ocup-trilhos' }),
@@ -71,7 +66,7 @@
     n('reurb-sao-jorge', 'Vila São Jorge', 'vila_nova', [-0.004, -0.004], 'REURB-S', 72, 'aprovacao', '2023-05-05', '2026-11-28'),
     n('reurb-rua-velha', 'Cortiços da Rua Velha', 'centro', [0.002, 0.005], 'REURB-S', 26, 'requerimento', '2026-10-01', '2026-12-31'),
     n('reurb-bela-vista', 'Conjunto Bela Vista I', 'bela_vista', [-0.003, 0.004], 'REURB-S', 120, 'concluido', '2021-04-12', null, { concluidoEm: GC.relogio.data('2026-08-21') }),
-  ];
+  ].filter(Boolean);
 
   GC.data.habitacao = { area: AREA, ocupacoes, fila, reurb, etapas: ETAPAS, limite: { crescimentoAtencao: CRESCIMENTO_ATENCAO, recenteMeses: RECENTE_MESES } };
 

@@ -3,34 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f4c5c">
+  <meta name="theme-color" content="#f4f5f9">
   <meta name="robots" content="noindex">
   <title>Entrar · Golden Atlas</title>
   <link rel="icon" type="image/svg+xml" href="identidade-visual/logo/svg/favicon.svg">
   <link rel="apple-touch-icon" href="identidade-visual/logo/svg/app-icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="identidade-visual/tokens.css">
+  <link rel="stylesheet" href="css/paginas-v2.css">
   <link rel="stylesheet" href="css/entrar.css">
   <script src="js/tema.js"></script>
   <!-- Cores e marca da prefeitura (padrão de todos) já no <head>, sem piscar. -->
   <script src="js/personalizacao.js" data-entrada></script>
-  <script src="js/grafismo.js"></script>
 </head>
 <!-- Entrada do painel do gestor (login opcional da demonstração: index.html?login=1 manda para cá sem sessão).
      Três passos para recuperar a senha: e-mail, código e senha nova. Tudo simulado no navegador (js/sessao.js). -->
-<body class="en" data-pagina="entrar">
+<body class="en v2-palco" data-pagina="entrar">
   <main class="en-palco">
     <section class="en-marca" aria-labelledby="en-titulo-marca">
       <div class="en-marca-in">
-        <img class="en-logo" src="identidade-visual/logo/svg/horizontal-escuro.svg" alt="Golden Atlas" width="190" height="40">
+        <img class="en-logo" src="identidade-visual/logo/svg/horizontal-claro.svg" alt="Golden Atlas" width="190" height="40">
         <!-- Com logo próprio da prefeitura (Personalizar), ele vai para o topo e o Golden Atlas vira a assinatura. -->
         <span id="en-brasao" class="en-brasao" hidden><img alt=""></span>
         <div class="en-marca-texto">
-          <h1 id="en-titulo-marca"><small>Prefeitura de</small> <span id="en-cidade">Vila Dourada</span></h1>
+          <h1 id="en-titulo-marca"><small>Prefeitura de</small> <span id="en-cidade">Itapipoca</span></h1>
           <p>Painel de gestão da cidade: ocorrências, secretarias, gabinete de crise e indicadores num lugar só.</p>
-          <p id="en-assinatura" class="en-assinatura" hidden>Uma solução <img src="identidade-visual/logo/svg/horizontal-escuro.svg" alt="Golden Atlas" width="95" height="20"></p>
+          <p id="en-assinatura" class="en-assinatura" hidden>Uma solução <img src="identidade-visual/logo/svg/horizontal-claro.svg" alt="Golden Atlas" width="95" height="20"></p>
         </div>
       </div>
     </section>
@@ -46,6 +46,8 @@
         <div id="en-inicio" class="en-passo" data-passo="inicio">
           <h2>Entrar no painel</h2>
           <p class="en-sub">Escolha como você quer entrar.</p>
+          <!-- Quem entrou por último neste navegador: um clique leva à senha, com o e-mail já escolhido. -->
+          <button type="button" id="en-continuar" class="en-conta en-continuar" hidden></button>
           <button type="button" class="en-botao en-botao-govbr" data-ir="govbr"><i class="ti ti-shield-check" aria-hidden="true"></i> Entrar com <b>gov.br</b></button>
           <button type="button" class="en-botao-sec" data-ir="entrar"><i class="ti ti-mail" aria-hidden="true"></i> Entrar com e-mail</button>
           <p class="en-erro" role="alert" hidden></p>
@@ -74,7 +76,7 @@
             <p id="en-senha-caps" class="en-caps" hidden><i class="ti ti-arrow-big-up-line" aria-hidden="true"></i> Caps Lock ligado</p>
             <p id="en-senha-erro" class="en-erro-campo" hidden></p>
           </div>
-          <label class="en-marcar"><input id="en-manter" type="checkbox"> <span>Manter conectado</span></label>
+          <label class="en-marcar"><input id="en-manter" type="checkbox" data-manter> <span>Manter conectado</span></label>
           <p class="en-erro" role="alert" hidden></p>
           <button type="submit" class="en-botao">Entrar</button>
         </form>
@@ -89,6 +91,8 @@
           <h2>Entrar com gov.br</h2>
           <p class="en-sub">Na versão real, o gov.br abre na página dele para você confirmar quem é, e o painel recebe só o seu CPF e o nível da conta. Aqui, escolha uma conta fictícia.</p>
           <div id="en-govbr-lista" class="en-govbr-lista"></div>
+          <!-- A mesma escolha do passo do e-mail (as duas caixas andam juntas, js/tela-entrar.js). -->
+          <label class="en-marcar"><input id="en-manter-gov" type="checkbox" data-manter> <span>Manter conectado</span></label>
           <p class="en-erro" role="alert" hidden></p>
           <p class="en-govbr-nota"><i class="ti ti-info-circle" aria-hidden="true"></i> O painel aceita contas gov.br prata ou ouro.</p>
         </form>
@@ -163,7 +167,7 @@
         <!-- Primeiro acesso: entrou com a senha provisória (usuário cadastrado em Usuários e permissões). -->
         <form id="en-primeiro" class="en-passo" data-passo="primeiro" novalidate hidden>
           <div class="en-topo-passo">
-            <button type="button" class="en-voltar" data-ir="entrar"><i class="ti ti-x" aria-hidden="true"></i> Cancelar</button>
+            <button type="button" class="en-voltar" id="en-pri-cancelar"><i class="ti ti-x" aria-hidden="true"></i> Criar depois</button>
           </div>
           <h2>Crie a sua senha</h2>
           <p class="en-sub">Primeiro acesso de <b id="en-pri-nome"></b>. A senha provisória deixa de valer assim que você criar a sua.</p>
@@ -186,17 +190,10 @@
           <button type="submit" class="en-botao">Criar senha e entrar</button>
         </form>
 
-        <!-- Demonstração: entrar com um usuário fictício, sem digitar senha (o caminho rápido da apresentação). -->
-        <!-- Um cartão por papel (o caminho da apresentação) e, recolhida, a lista com todos os usuários. -->
-        <section class="en-demo" aria-labelledby="en-demo-titulo">
-          <p id="en-demo-titulo" class="en-demo-titulo"><i class="ti ti-user-bolt" aria-hidden="true"></i> Demonstração: entrar sem senha como</p>
-          <div id="en-demo-papeis" class="en-demo-papeis"></div>
-          <details class="en-demo-todos">
-            <summary>Ver todos os usuários <span id="en-demo-total"></span></summary>
-            <p class="en-demo-dica">Usuários fictícios. A senha de todos é <code id="en-senha-demo"></code>.</p>
-            <div id="en-demo-lista" class="en-demo-lista"></div>
-          </details>
-        </section>
+        <!-- Demonstração: um botão discreto no pé do cartão; os usuários fictícios abrem numa janela (#en-demo-janela). -->
+        <div class="en-demo">
+          <button type="button" id="en-demo-abrir" class="en-demo-abrir" aria-haspopup="dialog" aria-controls="en-demo-janela"><i class="ti ti-user-bolt" aria-hidden="true"></i> Demonstração: entrar sem senha</button>
+        </div>
       </div>
 
       <!-- Caixa de entrada simulada: mostra o e-mail com o código de recuperação. -->
@@ -210,6 +207,25 @@
     </section>
   </main>
 
+  <!-- Demonstração: entrar com um usuário fictício, sem digitar senha (o caminho rápido da apresentação).
+       Um cartão por papel e, recolhida, a lista com todos os usuários. Esc e o clique fora fecham. -->
+  <dialog id="en-demo-janela" class="en-demo-janela" aria-labelledby="en-demo-titulo">
+    <div class="en-demo-cabeca">
+      <div>
+        <h2 id="en-demo-titulo">Entrar sem senha</h2>
+        <p class="en-demo-sub">Demonstração com usuários fictícios. Escolha quem você quer ver.</p>
+      </div>
+      <button type="button" class="en-demo-fechar" aria-label="Fechar a demonstração"><i class="ti ti-x" aria-hidden="true"></i></button>
+    </div>
+    <div id="en-demo-papeis" class="en-demo-papeis"></div>
+    <label class="en-marcar en-demo-bv"><input id="en-boasvindas" type="checkbox"> <span>Mostrar o primeiro acesso ao entrar</span></label>
+    <details class="en-demo-todos">
+      <summary>Ver todos os usuários <span id="en-demo-total"></span></summary>
+      <p class="en-demo-dica">A senha de todos é <code id="en-senha-demo"></code>.</p>
+      <div id="en-demo-lista" class="en-demo-lista"></div>
+    </details>
+  </dialog>
+
   <script src="js/relogio.js"></script>
   <script src="js/data.js"></script>
   <script src="js/data-alertas.js"></script>
@@ -221,9 +237,11 @@
   <script src="js/data-frota.js"></script>
   <script src="js/data-coleta.js"></script>
   <script src="js/data-medicamentos.js"></script>
+  <script src="js/cidade-itapipoca.js"></script>
   <script src="js/cidade.js"></script>
   <script src="js/contrato.js"></script>
   <script src="js/data-usuarios.js"></script>
+  <script src="js/cidade-textos.js"></script>
   <script src="js/permissoes.js"></script>
   <script src="js/perfis-acesso.js"></script>
   <script src="js/usuarios.js"></script>

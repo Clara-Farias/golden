@@ -13,7 +13,7 @@
 
   // ---- HTML dos pinos e popups (o mesmo nos dois motores: paridade visual garantida) ----
 
-  const SEV_NOME = { critica: 'Crítica', alta: 'Alta', media: 'Média' };
+  const SEV_NOME = GC.NOME_URGENCIA;
   // Sem selo no pino (poluía o mapa): "em campo" é o contorno azul; o detalhe fica no popup.
   const BADGE = {};
   ML.ZOOM_NOMES_RUA = 14; // escala MapLibre: só aparecem com o mapa aproximado
@@ -42,7 +42,7 @@
   // Com a contagem por gravidade, ganha um anel com a proporção de cada uma e um nome acessível.
   ML.NIVEL = { critica: 3, alta: 2, media: 1 };
   ML.sevDoNivel = (n) => (n >= 3 ? 'critica' : n >= 2 ? 'alta' : 'media');
-  const COR_SEV = { critica: '#dc2626', alta: '#c2410c', media: '#eab308' };
+  const COR_SEV = { critica: '#e5484d', alta: '#f5923e', media: '#f2c94c' }; // gravidade da v2 (--g-alta, --g-media, --g-baixa)
   ML.anelGrupo = function (contagem) {
     const total = ML.SEVERIDADES.reduce((s, k) => s + (contagem[k] || 0), 0) || 1;
     let ate = 0;
@@ -69,7 +69,8 @@
 
   // Resumo ao passar o mouse (e ao realçar pelo cartão): o ponto se explica sem clicar.
   // Três níveis sem repetição: resumo (o quê e onde) → popup (situação, ações rápidas) → gaveta (o porquê).
-  ML.htmlResumo = (o) => `<span class="resumo-sev ${o.severidade}">${SEV_NOME[o.severidade]}</span><b>${area(o.area).emoji} ${esc(o.titulo)}</b>${esc(bairro(o.bairroId).nome)} · há ${idade(o)}<br><u>clique para ver</u>`;
+  // A secretaria responsável vai junto, pelo nome curto ("Saúde", não "Secretaria de Saúde"), com o ícone dela.
+  ML.htmlResumo = (o) => `<span class="resumo-sev ${o.severidade}">${SEV_NOME[o.severidade]}</span><b>${esc(o.titulo)}</b>${esc(bairro(o.bairroId).nome)} · há ${idade(o)}<span class="resumo-sec">${area(o.area).emoji} ${esc(area(o.area).nome)}</span><u>clique para ver</u>`;
 
   // Miolo do popup (o motor embrulha em div.popup e liga os botões data-acao).
   ML.htmlPopup = (o) => `
@@ -86,32 +87,40 @@
   ML.HTML_CONQUISTA = '<div class="marcador conquista surgir">⭐</div>';
   ML.HTML_RESOLVIDA = '<div class="marcador resolvida surgir">✅</div>';
 
-  ML.htmlPopupConquista = (c) => `<div class="popup"><span class="sev" style="background:#15803d">Conquista</span>
+  ML.htmlPopupConquista = (c) => `<div class="popup"><span class="sev" style="background:#167a5c">Conquista</span>
         <h3>${area(c.area).emoji} ${esc(c.titulo)}</h3>
         <div class="linha">📍 ${esc(bairro(c.bairroId).nome)} · ${esc(c.data.split('-').reverse().join('/'))}</div>
         <div class="linha">${esc(c.descricao)}</div></div>`;
 
   ML.htmlPopupResolvida = function (r) {
     const situacao = r.atrasoMin ? `⏰ ${ML.tempo(r.atrasoMin)} atrasada` : 'no prazo';
-    return `<div class="popup"><span class="sev" style="background:#15803d">Resolvida</span>
+    return `<div class="popup"><span class="sev" style="background:#167a5c">Resolvida</span>
         <h3>${area(r.area).emoji} ${esc(r.titulo)}</h3>
         <div class="linha">📍 ${esc(bairro(r.bairroId).nome)} · resolvida ${r.haMin < 1 ? 'agora' : `há ${ML.tempo(r.haMin)}`} · ${situacao}</div></div>`;
   };
 
   // Cores do mapa de calor (posição 0–1 → cor), as mesmas nos dois motores e na barra da legenda.
-  // Uma família só (âmbar → vinho): lê-se como "mais quente = pior" sem o arco-íris de radar de TV.
-  ML.GRADIENTE_CALOR = { 0.2: '#fcd34d', 0.45: '#f59e0b', 0.7: '#c2410c', 1: '#b91c1c' };
+  // A gravidade da v2 (--g-baixa → --g-media → --g-alta → --critica, identidade-visual/tokens.css): lê-se como
+  // "mais quente = pior" sem o arco-íris de radar de TV e sem a cor do clima tenso (essa é só do clima da cidade).
+  ML.GRADIENTE_CALOR = { 0.2: '#f2c94c', 0.45: '#f5923e', 0.7: '#e5484d', 1: '#d63a3f' };
   ML.CALOR_TRANSPARENTE = 'rgba(252, 211, 77, 0)';
   // Paradas [posição, cor] em ordem crescente. Não confiar na ordem das chaves: o JS põe '1' (cara de
   // inteiro) antes de '0.2', e o MapLibre exige paradas crescentes.
   ML.paradasCalor = () => Object.entries(ML.GRADIENTE_CALOR).map(([pos, cor]) => [Number(pos), cor]).sort((a, b) => a[0] - b[0]);
   // A barra das legendas sai das mesmas paradas do mapa: não há um segundo gradiente no CSS para divergir.
-  ML.gradienteCalorCss = () => `linear-gradient(90deg, ${ML.paradasCalor().map(([pos, cor]) => `${cor} ${Math.round(pos * 100)}%`).join(', ')})`;
-  ML.htmlBarraCalor = () => `<div class="barra-calor" style="background: ${ML.gradienteCalorCss()}" role="img" aria-label="Escala do calor: amarelo é menos, vinho é mais"></div><div class="barra-calor-escala" aria-hidden="true"><span>menos</span><span>mais</span></div>`;
+  ML.gradienteCalorCss = (paradas = ML.paradasCalor()) => `linear-gradient(90deg, ${paradas.map(([pos, cor]) => `${cor} ${Math.round(pos * 100)}%`).join(', ')})`;
+  ML.htmlBarraCalor = () => `<div class="barra-calor" style="background: ${ML.gradienteCalorCss()}" role="img" aria-label="Escala do calor: amarelo é menos, vermelho é mais"></div><div class="barra-calor-escala" aria-hidden="true"><span>menos</span><span>mais</span></div>`;
+  // Mancha do custo por morador (camada Custo e orçamento): a escala sequencial da v2 (--viz-seq-200 → 700, azul
+  // claro → índigo), para não se confundir com o calor dos B.O.s quando as duas estão ligadas. Dinheiro não é
+  // "pior": nada de vermelho.
+  ML.GRADIENTE_CUSTO = { 0.2: '#dbe4ff', 0.45: '#8aa2fb', 0.7: '#3a55c9', 1: '#1f2c6b' };
+  ML.CUSTO_TRANSPARENTE = 'rgba(219, 228, 255, 0)';
+  ML.paradasCusto = () => Object.entries(ML.GRADIENTE_CUSTO).map(([pos, cor]) => [Number(pos), cor]).sort((a, b) => a[0] - b[0]);
+  ML.htmlBarraCusto = () => `<div class="barra-calor" style="background: ${ML.gradienteCalorCss(ML.paradasCusto())}" role="img" aria-label="Escala do custo por morador: azul-claro é menos, índigo é mais"></div><div class="barra-calor-escala" aria-hidden="true"><span>menos por morador</span><span>mais</span></div>`;
 
   // Cores das camadas que a legenda fixa também explica (o motor pinta com as mesmas).
-  ML.COR_DESTAQUE = '#6d28d9'; // bairros destacados pela IA
-  ML.COR_RISCO = { alto: '#dc2626', medio: '#eab308', baixo: '#5b6b70' };
+  ML.COR_DESTAQUE = '#7050f5'; // bairros destacados pela IA
+  ML.COR_RISCO = { alto: '#e5484d', medio: '#f2c94c', baixo: '#6b7080' };
 
   // ---- "Só o que pede atenção" (painel Camadas) ----
   // Com duas ou mais camadas ligadas, os pinos em dia somem e ficam os que pedem atenção. Por tipo de pino:
@@ -195,12 +204,21 @@
   // Selo por bairro: cada pino { camada, lat, lng, nivel } vai para o bairro de centro mais próximo.
   // Devolve [{ bairroId, nome, lat, lng, total, pior, camadas: [{ camada, n }] }], do pior para o melhor.
   const PESO_NIVEL = { critica: 0, atencao: 1, neutro: 2, ok: 3 };
+  const noPoligonoML = ([y, x], pol) => {
+    let d = false;
+    for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) {
+      const [yi, xi] = pol[i]; const [yj, xj] = pol[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) d = !d;
+    }
+    return d;
+  };
   ML.agruparPorBairro = (pinos, bairros = GC.data.bairros) => {
     const grupos = new Map();
     pinos.forEach((p) => {
-      let melhor = null;
-      let dist = Infinity;
-      bairros.forEach((b) => {
+      // Cidade real: o bairro (ou distrito) cujo polígono contém o pino; senão, o de centro mais próximo.
+      let melhor = GC.cidade && GC.cidade.real ? bairros.find((b) => b.poligono && noPoligonoML([p.lat, p.lng], b.poligono)) || null : null;
+      let dist = melhor ? -1 : Infinity;
+      if (!melhor) bairros.forEach((b) => {
         const d = (b.centro[0] - p.lat) ** 2 + (b.centro[1] - p.lng) ** 2;
         if (d < dist) { dist = d; melhor = b; }
       });
@@ -226,16 +244,16 @@
 
   // Bairros pintados por grupo (cruzamento de dados, js/cruzamento.js): 4 cores fixas, as mesmas da tela
   // (css/cruzamento.css). A cor sempre vem com a palavra na legenda.
-  ML.GRUPOS = [
-    { id: 'ambos', ordem: 1, cor: '#dc2626', rotulo: 'Ruim nos dois' },
-    { id: 'soA', ordem: 2, cor: '#2b98b0', rotulo: 'Ruim só no 1º' },
-    { id: 'soB', ordem: 3, cor: '#b46a00', rotulo: 'Ruim só no 2º' },
-    { id: 'nenhum', ordem: 4, cor: '#a9c9b6', rotulo: 'Bem nos dois' },
-  ];
+  // O nome de cada grupo não mora aqui: vem de GC.cruzamento.GRUPOS (a fonte única, js/cruzamento.js), lido na hora.
+  const grupoMapa = (id, ordem, cor) => ({
+    id, ordem, cor,
+    get rotulo() { const g = GC.cruzamento && GC.cruzamento.GRUPOS && GC.cruzamento.GRUPOS[id]; return g ? g.rotulo : id; },
+  });
+  ML.GRUPOS = [grupoMapa('ambos', 1, '#e5484d'), grupoMapa('soA', 2, '#7050f5'), grupoMapa('soB', 3, '#4a68e8'), grupoMapa('nenhum', 4, '#2fbf94')];
   // { bairroId: grupo } → número do grupo por bairro (feature-state "grupo"); grupo desconhecido fica de fora.
   ML.ordemDosGrupos = (grupos) => Object.fromEntries(Object.entries(grupos || {})
     .map(([id, g]) => [id, (ML.GRUPOS.find((x) => x.id === g) || {}).ordem]).filter(([, n]) => n));
-  // Legenda: os grupos com bairro, cada um com a cor, o rótulo (o do 1º e 2º indicador, se vier) e quantos são.
+  // Legenda: os grupos com bairro, cada um com a cor, o rótulo (GC.cruzamento.rotulos, com os indicadores) e quantos são.
   ML.htmlGrupos = ({ grupos, rotulos = {} }) => {
     const conta = (g) => Object.values(grupos || {}).filter((x) => x === g).length;
     const itens = ML.GRUPOS.filter((g) => conta(g.id)).map((g) => `<li><i style="background:${g.cor}"></i>${esc(rotulos[g.id] || g.rotulo)} <small>${conta(g.id)}</small></li>`);
@@ -310,24 +328,22 @@
   ML.contagemPorBairro =(lista) => lista.reduce((n, o) => { n[o.bairroId] = (n[o.bairroId] || 0) + 1; return n; }, {});
 
   // Bairros que respiram em vermelho: têm ocorrência com prazo estourado e sem ação (a mesma regra do
-  // pino que pulsava, ML.pulsa). É o único pulso contínuo do mapa (movimento.md).
+  // pino que pulsava, ML.pulsa). É o único pulso contínuo do mapa (identidade-visual/proposta-v2.md).
   ML.bairrosEmAlerta = (lista) => [...new Set(lista.filter((o) => !o.historico && o.bairroId && ML.pulsa(o)).map((o) => o.bairroId))];
 
-  // Perspectiva só de perto: a cidade inteira é vista de cima (pitch 0). Inclina ao olhar de perto:
-  // um bairro escolhido, um voo até um ponto (pino de camada, conquista) e o detalhe de uma ocorrência.
-  ML.PITCH_BAIRRO = 40;
-  ML.PITCH_PERTO = 50;
+  // O mapa do painel é sempre visto de cima (pitch 0), de perto ou de longe: inclinado, os nomes dos
+  // bairros deitavam e ficavam difíceis de ler, e o mapa não voltava sozinho ao fechar o detalhe.
+  // Só o telão (câmera própria em js/map.js) inclina.
+  ML.PITCH_BAIRRO = 0;
+  ML.PITCH_PERTO = 0;
   // Com o mapa inclinado a cidade "deita" e encolhe na tela: um pouco mais de zoom compensa.
   ML.ZOOM_PERSPECTIVA = 0.35;
 
-  // Câmera ao abrir o detalhe de uma ocorrência: inclina mais que o repouso; a crítica inclina mais ainda
-  // e gira de -12° a +12°, sempre o mesmo giro para a mesma ocorrência. null = só desliza (menos movimento,
-  // telão, que tem câmera própria, ou histórico da linha do tempo).
+  // Câmera ao abrir o detalhe de uma ocorrência: desliza até ela, de cima e sem giro. null = vai direto
+  // (menos movimento, telão, que tem câmera própria, ou histórico da linha do tempo).
   ML.cameraCinematica = function (o, { poucoMovimento = false, telao = false } = {}) {
     if (!o || o.historico || poucoMovimento || telao) return null;
-    if (o.severidade !== 'critica') return { pitch: 52, bearing: 0, duracao: 900 };
-    const hash = [...String(o.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-    return { pitch: 58, bearing: (hash % 25) - 12, duracao: 1100 };
+    return { pitch: 0, bearing: 0, duracao: o.severidade === 'critica' ? 1100 : 900 };
   };
 
   // Luz do mapa pela hora do dia (0 a 23,99): um véu de cor por cima do mapa, abaixo dos pinos.
@@ -357,6 +373,8 @@
   // Encadeia essas arestas num anel [lng, lat] fechado. Se a grade não fechar um anel (dados à mão),
   // devolve null e quem chama usa os bairros um a um.
   ML.contornoCidade = function (bairros) {
+    // Cidade real: o limite oficial do município (IBGE), quando a lista é a cidade inteira.
+    if (GC.cidade && Array.isArray(GC.cidade.contorno) && GC.data && bairros === GC.data.bairros) return GC.cidade.contorno;
     const chave = (p) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
     const arestas = new Map(); // chave da aresta (sem direção) → [a, b]
     bairros.forEach((b) => b.poligono.forEach((p, i) => {
@@ -452,21 +470,23 @@
   // Nomes de rua ficam: ajudam a localizar e não denunciam a cidade. "poi" casa só como palavra
   // (senão pegaria "point" em water_name_point_label).
   // Recebe uma camada do estilo e devolve o ajuste ({ layout } e/ou { paint }) ou null.
-  const ESCONDER = /(^|[-_])poi([-_]|$)|place|shield|water_name|label_(city|town|village|state|country|other)/;
+  const ESCONDER_FICTICIA = /(^|[-_])poi([-_]|$)|place|shield|water_name|label_(city|town|village|state|country|other)/;
+  // Cidade real (Itapipoca): os nomes de lugares, rios e povoados ajudam (são de verdade); só POIs e placas somem.
+  const ESCONDER = { test: (id) => (GC.cidade && GC.cidade.real ? /(^|[-_])poi([-_]|$)|shield/ : ESCONDER_FICTICIA).test(id) };
   const RUA = /highway|road|street|transportation/;
 
   // Cores das camadas da própria Vila Dourada (bairros, nomes, véu do entorno, limite) em cada tema.
   ML.TEMAS = ['claro', 'escuro'];
   ML.CORES_TEMA = {
-    claro: { bairro: '#0f4c5c', selecionado: '#0f4c5c', rotulo: '#0f4c5c', halo: '#ffffff',
-      mascara: '#dae2e3', mascaraOpacidade: 0.72, limite: '#0f4c5c', alerta: '#dc2626',
-      luz: '#ffffff', luzOpacidade: 0.7, sombra: '#0b1d22', elevadoOpacidade: 0.5, ceu: '#e6eef0', neblina: '#eef3f4' },
-    escuro: { bairro: '#7ea3d1', selecionado: '#dde5e6', rotulo: '#dde5e6', halo: '#0b1d22',
-      mascara: '#0b1d22', mascaraOpacidade: 0.38, limite: '#c6d3d5', alerta: '#f87171',
-      luz: '#9fdadd', luzOpacidade: 0.12, sombra: '#000000', elevadoOpacidade: 0.1, ceu: '#12303a', neblina: '#173540' },
+    claro: { bairro: '#3b3f4a', selecionado: '#14161c', rotulo: '#14161c', halo: '#ffffff',
+      mascara: '#e7e8ee', mascaraOpacidade: 0.72, limite: '#14161c', alerta: '#e5484d',
+      luz: '#ffffff', luzOpacidade: 0.7, sombra: '#14161c', elevadoOpacidade: 0.5, ceu: '#eef0f6', neblina: '#f4f5f9' },
+    escuro: { bairro: '#8aa2fb', selecionado: '#eef0f4', rotulo: '#eef0f4', halo: '#121418',
+      mascara: '#121418', mascaraOpacidade: 0.38, limite: '#c9ccd6', alerta: '#ff6b6f',
+      luz: '#9db0ff', luzOpacidade: 0.12, sombra: '#000000', elevadoOpacidade: 0.1, ceu: '#16181d', neblina: '#1b1e24' },
   };
   // Tons das ruas do fundo "Ruas" (ML.camadasRuas), por tema.
-  ML.CORES_RUAS = { claro: '#8fa5a9', escuro: '#5b7790' };
+  ML.CORES_RUAS = { claro: '#a3a7b3', escuro: '#4a4f5c' };
 
   // A cidade sobre o fundo. Com ruas, o filete de luz dos bairros (decoração) some e a cor pela quantidade de
   // ocorrências fica mais clara (é dado, não some). Os estados de passagem (chegou, destaque, selecionado,
@@ -529,7 +549,7 @@
   ML.ajusteTema = function (camada, tema = 'claro') {
     if (tema === 'escuro') return ajusteEscuro(camada);
     const { id, type } = camada;
-    if (type === 'background') return { paint: { 'background-color': '#edf2f2' } };
+    if (type === 'background') return { paint: { 'background-color': '#f4f5f9' } };
     if (type === 'fill' && /water/.test(id)) return { paint: { 'fill-color': '#cddcec' } };
     if (type === 'fill' && /park|landcover|landuse|wood|grass/.test(id)) return { paint: { 'fill-opacity': 0.3 } };
     if (type === 'symbol' && ESCONDER.test(id)) return { layout: { visibility: 'none' } };

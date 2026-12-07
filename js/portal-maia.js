@@ -16,6 +16,23 @@
     vazamento: ['vazamento', 'vazando', 'vaza', 'cano', 'agua jorrando', 'agua escorrendo', 'adutora', 'hidrometro'],
     bueiro: ['bueiro', 'boca de lobo', 'boca-de-lobo', 'entupid', 'alagando', 'galeria', 'esgoto'],
   };
+  // Manifestação para a ouvidoria (js/ouvidoria.js), quando não há tipo de reparo no texto: a Maia leva ao formulário.
+  // Uma lista por tipo de manifestação; a ordem decide o empate (elogio e sugestão antes da reclamação).
+  GC.PALAVRAS_OUVIDORIA_MAIA = {
+    elogio: ['elogi', 'parabeniz', 'agradec', 'obrigad', 'bem atendid', 'otimo atendimento', 'excelente'],
+    sugestao: ['sugest', 'sugerir', 'ideia', 'proposta', 'poderia ter'],
+    informacao: ['informacao', 'como faco para', 'como funciona', 'qual o horario', 'onde fica'],
+    reclamacao: ['reclama', 'ouvidoria', 'mal atendid', 'atendimento', 'demora', 'esperei', 'espera', 'grosseir', 'descaso', 'falta de remedio', 'fila', 'absurdo'],
+  };
+  // Serviços (fase 3): a Maia responde com as mesmas funções das seções e leva ao formulário. Não marca nem vota sozinha.
+  GC.PALAVRAS_SERVICO_MAIA = {
+    creche: ['creche', 'cmei', 'bercario', 'maternal'],
+    matricula: ['matricula', 'rematricula', 'vaga na escola', 'vaga de escola', 'vaga em escola', 'transferencia de escola', 'mudar de escola', 'pre-escola', 'eja'],
+    agendar: ['agendar', 'marcar consulta', 'consulta', 'medico', 'clinico', 'cras', 'assistencia social', 'cadunico', 'cadastro unico'],
+    dinheiro: ['quanto a prefeitura gasta', 'gasta no', 'gasto', 'dinheiro', 'orcamento', 'verba'],
+    obra: ['obra', 'reforma da', 'construcao'],
+  };
+  const OUVIDORIA_EXPLICITA = ['reclama', 'elogi', 'grosseir', 'descaso', 'mal atendid', 'ouvidoria', 'sugest'];
   // Emergência não é pedido: a Maia manda ligar.
   const EMERGENCIA = ['incendio', 'fogo', 'pegando fogo', 'ferid', 'acidente', 'desab', 'afogad', 'socorro', 'choque', 'fio caido', 'fio partido', 'soterr', 'deslizamento'];
   const ACOMPANHAR = ['acompanhar', 'protocolo', 'meu pedido', 'meus pedidos', 'situacao do', 'andamento', 'ja pedi', 'status'];
@@ -26,7 +43,8 @@
   const palavraInteira = (t, p) => new RegExp(`(^|[^a-z0-9])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(t);
 
   // O que o morador escreveu: { intencao, tipo, bairroId, protocolo }. Só lógica (os testes chamam direto).
-  // intencao: 'emergencia' | 'cancelar' | 'acompanhar' | 'pedido' | 'saudacao' | null (não entendi).
+  // intencao: 'emergencia' | 'cancelar' | 'acompanhar' | 'pedido' | 'ouvidoria' | 'saudacao' | null (não entendi).
+  // tipoOuvidoria: com intencao 'ouvidoria', o tipo de manifestação (elogio, sugestao, informacao ou reclamacao).
   GC.entenderPedidoMaia = function (texto, { bairros } = {}) {
     const t = sem(texto).replace(/\s+/g, ' ').trim();
     const lista = bairros || (GC.data && GC.data.bairros) || [];
@@ -41,13 +59,21 @@
     });
     const m = t.match(PROTOCOLO);
     const protocolo = m ? `${m[1]}-${m[2].padStart(6, '0')}` : null;
+    const tipoOuv = Object.keys(GC.PALAVRAS_OUVIDORIA_MAIA).find((k) => temAlguma(t, GC.PALAVRAS_OUVIDORIA_MAIA[k])) || null;
+    const servico = Object.keys(GC.PALAVRAS_SERVICO_MAIA).find((k) => temAlguma(t, GC.PALAVRAS_SERVICO_MAIA[k])) || null;
     let intencao = null;
     if (temAlguma(t, EMERGENCIA)) intencao = 'emergencia';
     else if (temAlguma(t, CANCELAR)) intencao = 'cancelar';
     else if (protocolo || (!tipo && temAlguma(t, ACOMPANHAR))) intencao = 'acompanhar';
-    else if (tipo || /\b(reparo|conserto|consertar|arrumar|pedido|pedir|reclama)/.test(t)) intencao = 'pedido';
+    else if (tipo || /\b(reparo|conserto|consertar|arrumar)/.test(t)) intencao = 'pedido';
+    // Reclamar ou elogiar com todas as letras é ouvidoria, mesmo falando de consulta, creche ou obra.
+    else if (tipoOuv && temAlguma(t, OUVIDORIA_EXPLICITA)) intencao = 'ouvidoria';
+    else if (servico) intencao = 'servico';
+    else if (tipoOuv) intencao = 'ouvidoria';
+    else if (/\b(pedido|pedir)/.test(t)) intencao = 'pedido';
     else if (SAUDACAO.some((s) => palavraInteira(t, s))) intencao = 'saudacao';
-    return { intencao, tipo, bairroId: bairro ? bairro.id : null, protocolo };
+    return { intencao, tipo, bairroId: bairro ? bairro.id : null, protocolo, tipoOuvidoria: intencao === 'ouvidoria' ? tipoOuv : null,
+      servico: intencao === 'servico' ? servico : null };
   };
 
   // ---------- conversa (DOM) ----------
@@ -58,6 +84,11 @@
     const painel = $('p-maia');
     const abrirBtn = $('p-maia-abrir');
     if (!painel || !abrirBtn || !pd) return null;
+    // Rolou a página: no celular o botão vira só o círculo, para não cobrir o conteúdo (css/cidadao-maia.css).
+    // O nome continua no aria-label; no alto da página ele volta com o texto.
+    const encolher = () => abrirBtn.classList.toggle('p-fab-curto', window.scrollY > 240);
+    window.addEventListener('scroll', encolher, { passive: true });
+    encolher();
     const log = $('p-maia-log');
     const formTexto = $('p-maia-form');
     const campo = $('p-maia-campo');
@@ -198,7 +229,7 @@
       maia(`<p>${c.reforco ? 'Quer acrescentar algo?' : 'Conte um pouco mais.'} Um ponto de referência ou uma foto ajudam a equipe a chegar preparada. As duas coisas são opcionais.</p><p class="pm-dica">${ic('lock')} Não fotografe pessoas nem placas de carro.</p>`, {
         opcoes: [
           fotoOpcao(),
-          { rotulo: 'Pular', icone: 'arrow-right', sec: true, fazer: resumir },
+          { rotulo: 'Pular os detalhes', icone: 'arrow-right', sec: true, fazer: resumir },
         ],
       });
       campo.placeholder = 'Ex.: em frente ao número 120, perto da padaria';
@@ -213,7 +244,7 @@
       maia(`<p>${texto}</p>`, {
         opcoes: [
           ...(c.foto ? [] : [fotoOpcao()]),
-          { rotulo: c.foto || c.descricao ? 'Seguir' : 'Pular', icone: 'arrow-right', sec: true, fazer: resumir },
+          { rotulo: c.foto || c.descricao ? 'Revisar o pedido' : 'Pular os detalhes', icone: 'arrow-right', sec: true, fazer: resumir },
         ],
       });
     }
@@ -307,6 +338,44 @@
       });
     });
 
+    // ---------- serviços (fase 3): as mesmas funções das seções; a Maia leva ao formulário ----------
+    function responderServico(e, texto) {
+      const bid = e.bairroId || ctx.bairroAtual() || null;
+      const nomeB = bid ? bairroDe(bid).nome : '';
+      if (e.servico === 'creche') {
+        maia('<p>A vaga na creche (CMEI) é pela fila. Você escolhe a idade da criança e até 3 CMEIs, e acompanha a posição pelo portal. Não pedimos nome nem data de nascimento da criança.</p>',
+          { opcoes: [{ rotulo: 'Entrar na fila da creche', icone: 'baby-carriage', href: '#/creche' }] });
+        return;
+      }
+      if (e.servico === 'matricula') {
+        const cal = GC.matriculasRede ? GC.matriculasRede.calendario() : null;
+        const br = (iso) => iso.split('-').reverse().slice(0, 2).join('/');
+        maia(`<p>${cal ? `Quem já estuda na rede renova a matrícula na própria escola até ${esc(br(cal.renovacao.ate))}. ` : ''}Para vaga nova ou transferência, você pede pelo portal: escolhe a etapa e até 2 escolas, e a Secretaria de Educação responde aqui em até 2 dias úteis. Para a creche, a vaga é pela fila.</p>`,
+          { opcoes: GC.matriculas ? [{ rotulo: 'Pedir vaga na escola', icone: 'school', href: '#/matricula' }, { rotulo: 'Fila da creche', icone: 'baby-carriage', href: '#/creche' }] : [{ rotulo: 'Ver como é a matrícula', icone: 'school', href: '#/servicos/matricula' }] });
+        return;
+      }
+      if (e.servico === 'agendar') {
+        const cras = /cras|assistencia|cadunico|cadastro unico/.test(sem(texto));
+        maia(`<p>${cras ? 'O atendimento no CRAS (Centro de Referência de Assistência Social)' : 'A consulta na UBS (Unidade Básica de Saúde)'} se marca pelo portal: você escolhe a unidade, o dia e o horário. Eu levo você até lá.</p>`,
+          { opcoes: [{ rotulo: cras ? 'Agendar no CRAS' : 'Agendar consulta na UBS', icone: cras ? 'heart-handshake' : 'stethoscope', href: `#/agendar/${cras ? 'cras_atendimento' : 'ubs_consulta'}` }] });
+        return;
+      }
+      if (!bid) { maia('<p>De qual bairro você quer saber?</p>', { opcoes: [{ rotulo: 'Escolher meu bairro', icone: 'map-pin', href: '#/bairro' }] }); return; }
+      if (e.servico === 'dinheiro' && GC.transparenciaCidadao) {
+        const t = GC.transparenciaCidadao(bid);
+        maia(`<p>No bairro <b>${esc(nomeB)}</b>: ${esc(GC.fraseTransparencia(t))}</p>`, { opcoes: [{ rotulo: 'Ver dinheiro e obras do bairro', icone: 'coin', href: '#/transparencia' }] });
+        return;
+      }
+      if (e.servico === 'obra' && GC.obrasPublicas) {
+        const obras = GC.obrasPublicas(bid);
+        if (!obras.length) { maia(`<p>Não há obra da Prefeitura no bairro <b>${esc(nomeB)}</b> agora.</p>`); return; }
+        maia(`<p>Obras no bairro <b>${esc(nomeB)}</b>:</p><ul>${obras.slice(0, 4).map((o) => `<li><b>${esc(o.titulo)}</b>: ${esc(o.rotulo)}${o.avancoPct != null ? `, ${o.avancoPct}% feito` : ''}</li>`).join('')}</ul>`,
+          { opcoes: obras.slice(0, 3).map((o) => ({ rotulo: o.titulo.split(' · ')[0], icone: 'crane', href: `#/transparencia/obra/${o.id}` })) });
+        return;
+      }
+      maia(`<p>Veja os serviços da Prefeitura na carta de serviços.</p>`, { opcoes: [{ rotulo: 'Todos os serviços', icone: 'list-details', href: '#/servicos/todos' }] });
+    }
+
     // ---------- texto livre ----------
     function responder(texto) {
       const e = GC.entenderPedidoMaia(texto);
@@ -331,6 +400,15 @@
       if (e.tipo) {
         if (c && c.tipo === e.tipo && c.passo === 'onde') { maia('<p>Certo. Marque o lugar no mapa e toque em “É aqui”.</p>', { opcoes: opcoesOnde() }); return; }
         escolherTipo(e.tipo, e.bairroId);
+        return;
+      }
+      if (e.intencao === 'servico') { responderServico(e, texto); return; }
+      if (e.intencao === 'ouvidoria') {
+        const nomes = { elogio: 'elogio', sugestao: 'sugestão', informacao: 'pedido de informação', reclamacao: 'reclamação' };
+        const artigo = { elogio: 'um', sugestao: 'uma', informacao: 'um', reclamacao: 'uma' };
+        maia(`<p>Isso é para a <b>ouvidoria</b>: ${artigo[e.tipoOuvidoria]} ${esc(nomes[e.tipoOuvidoria])} vai direto à secretaria responsável, que responde em até ${GC.PRAZO_OUVIDORIA_DIAS || 30} dias. Você recebe um protocolo para acompanhar.</p><p>Se for um buraco, poste ou lixo na rua, é um pedido de reparo: eu abro aqui mesmo.</p>`, {
+          opcoes: [{ rotulo: `Ir para a ouvidoria`, icone: 'message-chatbot', href: `#/ouvidoria/${e.tipoOuvidoria}` }, { rotulo: 'É um reparo', icone: 'tool', sec: true, fazer: () => maia('<p>Qual é o problema?</p>', { opcoes: opcoesTipos() }) }],
+        });
         return;
       }
       if (e.intencao === 'pedido') { maia('<p>Qual é o problema?</p>', { opcoes: opcoesTipos() }); return; }

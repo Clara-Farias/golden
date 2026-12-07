@@ -23,7 +23,7 @@
       // A mais folgada (na Vila Dourada, a UBS Bela Vista, recém-inaugurada).
       const folgada = ubs.find((u) => u.bairroId === 'bela_vista') || ubs.reduce((a, b) => (b.pct < a.pct ? b : a));
       return {
-        texto: `${criticas.length} unidades estão acima de 85% de lotação: ${criticas.map((u) => `${u.nome} (${u.pct}%)`).join(' e ')}. ${folgada.nome === 'UBS Bela Vista' ? 'A nova ' : 'A '}${folgada.nome} está com folga (${folgada.pct}%) — dá para redirecionar parte da demanda.`,
+        texto: `${criticas.length} unidades estão acima de 85% de lotação: ${criticas.map((u) => `${u.nome} (${u.pct}%)`).join(' e ')}. ${folgada.bairroId === 'bela_vista' ? 'A nova ' : 'A '}${folgada.nome} está com folga (${folgada.pct}%) — dá para redirecionar parte da demanda.`,
         grafico: { tipo: 'barra', titulo: 'Lotação das UBS agora', rotulos: ubs.map((u) => u.nome), series: [{ nome: 'Lotação', valores: ubs.map((u) => u.pct) }], unidade: '%' },
         mapa: { tipo: 'destaque', bairros: criticas.map((u) => u.bairroId), legenda: 'Bairros com UBS acima de 85%' },
         acoes: focarPrimeira(ctx, (o) => o.area === 'saude'),

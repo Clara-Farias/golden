@@ -82,7 +82,8 @@
     try { ubs = GC.medicamentos ? GC.medicamentos.farmacias() : []; } catch (e) { ubs = []; }
     ubs.filter((x) => x.lat !== null).forEach((x) => out.push({ id: x.id, nome: x.nome, tipo: 'ubs', bairroId: x.bairroId, lat: x.lat, lng: x.lng, camada: 'farmacias', pastaUsuaria: 'saude', pastaNome: nomeArea('saude') }));
     d.administrativos.filter((x) => existe.has(x.bairroId)).forEach((x) => {
-      const centro = bairros.find((b) => b.id === x.bairroId).centro;
+      const bx = bairros.find((b) => b.id === x.bairroId);
+      const centro = GC.cidade && GC.cidade.real && GC.pontoNoBairro ? GC.pontoNoBairro(bx, x.desloc).map((v, i) => v - x.desloc[i]) : bx.centro;
       out.push({ id: x.id, nome: x.nome, tipo: x.tipo, bairroId: x.bairroId, lat: +(centro[0] + x.desloc[0]).toFixed(5), lng: +(centro[1] + x.desloc[1]).toFixed(5), camada: null, pastaUsuaria: x.pastaUsuaria, pastaNome: x.pastaNome });
     });
     return out.filter((p) => existe.has(p.bairroId) && typeof p.lat === 'number' && typeof p.lng === 'number');

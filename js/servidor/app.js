@@ -56,7 +56,7 @@
     defesa_civil: [
       ['Vistoriar as casas da encosta do Morro do Sol antes da chuva', 'Encosta do Morro do Sol, ruas A a D', 'Procurar rachaduras novas e muros inclinados. Previsão de 60 mm até sexta.'],
       ['Conferir os kits do abrigo do ginásio municipal', 'Ginásio municipal', 'Contar colchões, cobertores e kits de higiene. O mínimo é 80 de cada.'],
-      ['Atualizar o cadastro das famílias da margem do córrego', 'Margem do córrego, trecho da ponte velha', 'Confirmar telefone e quantas pessoas moram em cada casa.'],
+      ['Atualizar o cadastro das famílias da margem do córrego', 'Margem do córrego, trecho da ponte velha', 'Confirmar telefone e quantas pessoas moram em cada casa.', 'nenhum'],
     ],
     saude: [
       ['Visitar as gestantes da área 3 que faltaram ao pré-natal', 'Área 3 da UBS Central', 'São 4 gestantes. A lista com os endereços está com a enfermeira-chefe.'],
@@ -64,9 +64,9 @@
       ['Mutirão de busca de focos de dengue na Vila Nova', 'Vila Nova, quadras 1 a 12', 'Levar larvicida e o formulário de visita. Foco achado vai para a planilha da vigilância.'],
     ],
     educacao: [
-      ['Levantar os alunos com mais de 5 faltas no mês na EM Centro', 'EM Centro, secretaria da escola', 'Separar por turma e anotar se a família já foi avisada.'],
+      ['Levantar os alunos com mais de 5 faltas no mês na EM Centro', 'EM Centro, secretaria da escola', 'Separar por turma e anotar se a família já foi avisada.', 'nenhum'],
       ['Conferir a entrega da merenda da semana', 'Depósito da merenda escolar', 'Conferir a nota com o que chegou, item por item.'],
-      ['Organizar a reunião de pais do 5º ano', 'EM Centro, auditório', 'Reunião na quinta às 19h. Preparar a lista de presença e o projetor.'],
+      ['Organizar a reunião de pais do 5º ano', 'EM Centro, auditório', 'Reunião na quinta às 19h. Preparar a lista de presença e o projetor.', 'nenhum'],
     ],
     seguranca: [
       ['Reforçar a ronda na saída das escolas do Centro', 'Escolas do Centro', 'Das 11h30 às 12h30 e das 17h às 18h, por uma semana.'],
@@ -76,7 +76,7 @@
     mobilidade: [
       ['Sinalizar o desvio da obra na Avenida Central', 'Avenida Central com a Rua 7', 'Cones e placas de desvio antes das 7h. A obra começa às 8h.'],
       ['Conferir o semáforo apagado da Rua XV com a Rua 7', 'Rua XV com a Rua 7', 'Se for queda de energia, avisar a concessionária e pôr um agente no cruzamento.'],
-      ['Contar os passageiros da linha 12 no horário de pico', 'Linha 12, ponto final do Centro', 'Contar das 6h às 8h e das 17h às 19h, por viagem.'],
+      ['Contar os passageiros da linha 12 no horário de pico', 'Linha 12, ponto final do Centro', 'Contar das 6h às 8h e das 17h às 19h, por viagem.', 'nenhum'],
     ],
     limpeza: [
       ['Recolher o entulho deixado na esquina da Rua das Palmeiras', 'Rua das Palmeiras com a Rua 3', 'Cerca de 2 m³ de entulho de obra. Precisa do caminhão basculante.'],
@@ -84,10 +84,12 @@
       ['Fazer a varrição extra no entorno da feira de sábado', 'Entorno da feira de sábado', 'Começar logo depois que as barracas saírem, por volta das 14h.'],
     ],
   };
+  // Cidade real: os exemplos citam os lugares de Itapipoca (GC.trocarNomes, js/cidade.js).
+  if (GC.trocarNomesEm) GC.trocarNomesEm(EXEMPLOS);
   const PADRAO_EXEMPLOS = [
-    ['Conferir o atendimento da unidade', 'Unidade da secretaria', ''],
-    ['Levantar o que falta de material', 'Almoxarifado da secretaria', ''],
-    ['Organizar a escala da semana', 'Unidade da secretaria', ''],
+    ['Conferir o atendimento da unidade', 'Unidade da secretaria', '', 'nenhum'],
+    ['Levantar o que falta de material', 'Almoxarifado da secretaria', '', 'nenhum'],
+    ['Organizar a escala da semana', 'Unidade da secretaria', '', 'nenhum'],
   ];
   // O bairro do exemplo: o que aparece no texto, senão um da cidade (as três cidades têm bairros diferentes).
   const bairroDoExemplo = (texto, i) => {
@@ -105,22 +107,40 @@
     const quem = { id: sec ? sec.id : null, nome: sec ? sec.nome : 'Secretaria', area: u.area };
     const eu2 = { id: u.id, nome: u.nome, area: u.area };
     const textos = EXEMPLOS[u.area] || PADRAO_EXEMPLOS;
-    const passar = ([texto, onde, detalhe], prazoMin, i) => reg.passar({
+    // O quarto item do exemplo ('nenhum') marca trabalho de escritório; os outros pegam o roteiro de campo sugerido.
+    const passar = ([texto, onde, detalhe, roteiro], prazoMin, i) => reg.passar(Object.assign({
       texto, area: u.area, responsavelId: u.id, prazoEm: agora() + prazoMin * MIN, contexto: { tipo: 'avulsa' },
       local: { texto: onde, bairroId: bairroDoExemplo(`${texto} ${onde}`, i) }, detalhe,
-    }, quem);
+    }, roteiro ? { checklistId: roteiro } : {}), quem);
     const a = passar(textos[0], 3 * 60, 0);
     if (a.ok) reg.cobrar(a.tarefa.id, quem);
     const b = passar(textos[1], 3 * 1440, 1);
-    if (b.ok) { reg.iniciar(b.tarefa.id, eu2); reg.atualizar(b.tarefa.id, 'Material separado. A equipe começa amanhã cedo.', eu2); reg.pedirAtualizacao(b.tarefa.id, quem); }
+    if (b.ok) {
+      reg.iniciar(b.tarefa.id, eu2);
+      // A do meio já tem o campo começado: chegada (simulada) e a foto de antes, para a demonstração.
+      if (GC.checklistDaDemanda(b.tarefa)) {
+        reg.chegar(b.tarefa.id, { modo: 'gps', lat: 0, lng: 0 }, eu2);
+        const fotoId = GC.fotosCampo.guardar(fotoDeExemplo('antes', textos[1][0]), { tarefaId: b.tarefa.id });
+        if (fotoId) reg.anexarFoto(b.tarefa.id, { fotoId, momento: 'antes', legenda: 'Foto de exemplo' }, eu2);
+      }
+      reg.atualizar(b.tarefa.id, 'Material separado. A equipe começa amanhã cedo.', eu2);
+      reg.pedirAtualizacao(b.tarefa.id, quem);
+    }
     passar(textos[2], 7 * 1440, 2);
+  }
+  // Foto de exemplo (desenho, não foto de verdade): um retângulo cinza com o momento e o que é. SVG em data URL.
+  function fotoDeExemplo(momento, texto) {
+    const t = String(texto).replace(/[<>&"]/g, '').slice(0, 40);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480"><rect width="640" height="480" fill="#5b6b70"/><rect x="0" y="300" width="640" height="180" fill="#46555a"/><circle cx="320" cy="360" r="70" fill="#2c3e43" stroke="#9aa9ad" stroke-width="10"/><text x="32" y="64" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#ffffff">Foto de exemplo · ${momento}</text><text x="32" y="108" font-family="Arial, sans-serif" font-size="22" fill="#e8eeef">${t}</text></svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
   semearExemplos();
 
   // ---------- Ações ----------
   const AUDITORIA = { iniciar: 'tarefa_iniciar', concluir: 'tarefa_concluir', responder: 'tarefa_responder', atualizar: 'tarefa_atualizar', duvidar: 'tarefa_duvida' };
   const AVISO = { iniciar: 'Demanda começada.', concluir: 'Demanda concluída. Quem passou já vê.', responder: 'Resposta enviada.', atualizar: 'Notícia enviada.', duvidar: 'Dúvida enviada. A resposta aparece na sua fila.' };
-  function agir(acao, id, texto) {
+  // extra (concluir): { motivoPendencia }. Concluir aqui é concluir do campo: com roteiro, o que falta pede motivo.
+  function agir(acao, id, texto, extra = {}) {
     const t = reg.buscar(id);
     const u = eu();
     if (!t || !u) return { ok: false, motivo: 'nao_encontrada' };
@@ -128,13 +148,42 @@
     const quem = { id: u.id, nome: u.nome, area: u.area };
     const r = {
       iniciar: () => reg.iniciar(id, quem),
-      concluir: () => reg.concluir(id, texto, quem),
+      concluir: () => reg.concluir(id, texto, quem, { campo: true, motivoPendencia: extra.motivoPendencia }),
       responder: () => reg.responder(id, texto, quem),
       atualizar: () => reg.atualizar(id, texto, quem),
       duvidar: () => reg.duvidar(id, texto, quem),
     }[acao]();
-    if (r.ok && GC.auditar) GC.auditar(AUDITORIA[acao], { alvo: t.texto, areaAlvo: t.area, detalhe: texto || '', ref: { tipo: 'tarefa', id: t.id } });
-    if (r.ok) aviso(AVISO[acao]);
+    const pendencia = acao === 'concluir' && r.ok && r.tarefa.campo && r.tarefa.campo.pendencia;
+    const detalhe = [texto || '', pendencia ? `com pendência: ${pendencia.motivo}` : ''].filter(Boolean).join(' · ');
+    if (r.ok && GC.auditar) GC.auditar(AUDITORIA[acao], { alvo: t.texto, areaAlvo: t.area, detalhe, ref: { tipo: 'tarefa', id: t.id } });
+    if (r.ok) aviso(pendencia ? 'Demanda concluída com pendência. Quem passou vê o motivo.' : AVISO[acao]);
+    return r;
+  }
+
+  // Gestos de campo (js/tarefas.js): chegar, sair, foto (anexar), tirar_foto e item. Quem pode: tarefa.fazer
+  // (GC.podeNaTarefa 'campo'). Auditoria campo_checkin e campo_foto; marcar item do roteiro não vai à auditoria.
+  function agirCampo(acao, id, dados = {}) {
+    const t = reg.buscar(id);
+    const u = eu();
+    if (!t || !u) return { ok: false, motivo: 'nao_encontrada' };
+    if (!GC.podeNaTarefa('campo', t, perfil, u)) return { ok: false, motivo: 'permissao' };
+    const quem = { id: u.id, nome: u.nome, area: u.area };
+    const r = {
+      chegar: () => reg.chegar(id, dados, quem),
+      sair: () => reg.sair(id, quem),
+      foto: () => reg.anexarFoto(id, dados, quem),
+      tirar_foto: () => reg.tirarFoto(id, dados.fotoId, quem),
+      item: () => reg.marcarItem(id, dados.itemId, dados.feito, quem),
+    }[acao]();
+    if (!r || !r.ok) return r || { ok: false, motivo: 'estado' };
+    const ref = { tipo: 'tarefa', id: t.id };
+    if (acao === 'chegar' && GC.auditar) {
+      const c = r.tarefa.campo.checkins[r.tarefa.campo.checkins.length - 1];
+      GC.auditar('campo_checkin', { alvo: t.texto, areaAlvo: t.area, detalhe: c.modo === 'simulado' ? 'local simulado (GPS fora da cidade)' : c.modo === 'manual' ? 'sem localização' : c.distanciaM != null ? `a ${c.distanciaM} m do ponto` : 'com localização', ref });
+    }
+    if ((acao === 'foto' || acao === 'tirar_foto') && GC.auditar) {
+      GC.auditar('campo_foto', { alvo: t.texto, areaAlvo: t.area, detalhe: acao === 'foto' ? `anexou foto de ${GC.MOMENTOS_FOTO[dados.momento].toLowerCase()}` : 'tirou uma foto', ref });
+    }
     return r;
   }
 
@@ -204,24 +253,8 @@
     const sem = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
     return `${sem}, ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${h}`;
   }
-  // Onde é a demanda: o local escrito por quem passou ou, se está ligada a um alerta, o lugar da ocorrência.
-  // coords = [lat, lng] (o mapa da cidade fictícia usa coordenadas reais).
-  function ondeDe(t) {
-    const bairros = (GC.data && GC.data.bairros) || [];
-    const bairro = (id) => bairros.find((b) => b.id === id);
-    if (t.local) {
-      const b = bairro(t.local.bairroId);
-      return { texto: t.local.texto, bairro: b ? b.nome : '', coords: b ? b.centro : null };
-    }
-    if (t.contexto && t.contexto.tipo === 'alerta') {
-      const o = [...(GC.data.ocorrencias || []), ...(GC.data.ocorrenciasExtras || [])].find((x) => x.id === t.contexto.id);
-      if (o) {
-        const b = bairro(o.bairroId);
-        return { texto: o.titulo, bairro: b ? b.nome : '', coords: o.lat != null ? [o.lat, o.lng] : b ? b.centro : null };
-      }
-    }
-    return null;
-  }
+  // Onde é a demanda (js/tarefas.js): o local escrito por quem passou ou o lugar do alerta. coords = [lat, lng].
+  const ondeDe = (t) => GC.pontoDaDemanda(t);
 
   function cartao(t, tipo, extra = {}) {
     const [sit, rotulo] = situacao(t);
@@ -233,7 +266,7 @@
         </span>
         <b class="sv-cartao-texto">${esc(t.texto)}</b>
         <span class="sv-cartao-meta">${t.criadaPor && t.criadaPor.nome ? `Passada por ${esc(t.criadaPor.nome)}` : esc(nomeSecretaria(t.area))}${contexto(t) ? ` · ${esc(contexto(t))}` : ''}${t.duvida ? ` · ${ic('help-circle')} dúvida esperando resposta` : ''}</span>
-        ${def ? `<span class="sv-passo">${esc(def.passo)} ${ic('arrow-right')}</span>` : ''}
+        ${def ? `<span class="sv-passo">${esc(def.passo)}</span>` : ''}
       </a></li>`;
   }
 
@@ -254,10 +287,21 @@
         <span class="sv-cartao-topo"><span class="sv-tipo ${x.tipo}">${ic(def.icone)} ${esc(def.rotulo)}</span><span class="sv-sala-nome">${ic('urgent')} ${esc(g.titulo)}</span></span>
         <b class="sv-cartao-texto">${esc(texto2)}</b>
         <span class="sv-cartao-meta">${esc(meta)}</span>
-        <span class="sv-passo">${esc(def.passo)} ${ic('arrow-right')}</span>
+        <span class="sv-passo">${esc(def.passo)}</span>
       </a></li>`;
   }
-  const filaAgora = () => GC.filaDoServidor({ tarefas: reg.lista(), gabinetes: gabinetes.todos(), usuario: eu(), agora: agora() });
+  const filaAgora = () => GC.filaDoServidor({ tarefas: reg.lista(), gabinetes: gabinetes.todos(), comunicados: GC.comunicados ? GC.comunicados.lista() : [], usuario: eu(), agora: agora() });
+  // Comunicado que pede ciência (mural): leva ao comunicado.
+  function cartaoComunicado(x, extra = {}) {
+    const def = GC.TIPOS_FILA_SERVIDOR[x.tipo];
+    const c = x.comunicado;
+    return `<li><a class="sv-cartao ${x.tipo}${extra.urgente ? ' urgente' : ''}" href="#/mural/${esc(c.id)}">
+        <span class="sv-cartao-topo"><span class="sv-tipo ${x.tipo}">${ic(def.icone)} ${esc(def.rotulo)}</span>${c.validoAte ? `<span class="sv-prazo hoje">${ic('clock')} até ${esc(new Date(c.validoAte).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }))}</span>` : ''}</span>
+        <b class="sv-cartao-texto">${esc(c.titulo)}</b>
+        <span class="sv-cartao-meta">Mural · ${esc(c.autor.nome || 'Prefeitura')}</span>
+        <span class="sv-passo">${esc(def.passo)}</span>
+      </a></li>`;
+  }
 
   // ---------- Telas ----------
   function telaFila() {
@@ -281,12 +325,13 @@
       : f.itens.length ? 'Nada urgente agora.' : '';
     const bloco = (id, titulo, sub, itens) => (itens.length ? `<section class="sv-grupo sv-grupo-${id}" aria-labelledby="sv-g-${id}">
           <h2 class="sv-h2" id="sv-g-${id}">${esc(titulo)} <span class="sv-h2-num">${itens.length}</span></h2>${sub ? `<p class="sv-grupo-sub">${esc(sub)}</p>` : ''}
-          <ul class="sv-lista">${itens.map((x) => (x.gabinete ? cartaoSala(x, { urgente: id === 'agora' }) : cartao(x.tarefa, x.tipo, { urgente: id === 'agora' }))).join('')}</ul>
+          <ul class="sv-lista">${itens.map((x) => (x.comunicado ? cartaoComunicado(x, { urgente: id === 'agora' }) : x.gabinete ? cartaoSala(x, { urgente: id === 'agora' }) : cartao(x.tarefa, x.tipo, { urgente: id === 'agora' }))).join('')}</ul>
         </section>` : '');
     return `<section class="sv-sec sv-fila" aria-labelledby="sv-t-fila">
         <p class="sv-ola">${esc(ola)}, ${esc(primeiroNome(u ? u.nome : ''))}.${frase ? ` <b>${esc(frase)}</b>` : ''}</p>
         <h1 id="sv-t-fila">Minha fila</h1>
         <p class="sv-sub">${esc([u && u.unidade, equipe, nomeSecretaria(perfil.area)].filter(Boolean).join(' · '))}</p>
+        ${(() => { const l = telasEu && telasEu.retrato() ? GC.linhaDaEscala(telasEu.retrato()) : ''; return l ? `<a class="sv-escala-linha" href="#/eu/escala">${ic('calendar-week')} ${esc(l)}</a>` : ''; })()}
         ${resumo.length ? `<ul class="sv-numeros">${resumo.map(([n, um, varios, cls]) => `<li class="${cls}"><b>${n}</b> ${esc(n === 1 ? um : varios)}</li>`).join('')}</ul>` : ''}
         ${f.salas.length ? `<ul class="sv-salas">${f.salas.map((g) => `<li><a href="#/sala/${esc(g.id)}" class="sv-sala-faixa">${ic('urgent')}<span><b>Você está na sala de crise</b> ${esc(g.titulo)}</span>${ic('arrow-right')}</a></li>`).join('')}</ul>` : ''}
         ${f.itens.length
@@ -297,8 +342,9 @@
   // Grupo de um item da fila. "Agora": cobrança, atraso e o que vem da sala de crise (fora as demandas da sala com
   // folga). "Hoje": vence até o fim do dia, notícia pedida, resposta de dúvida e demanda da sala. "Depois": o resto.
   const AGORA_TIPOS = ['cobrada', 'atrasada', 'questao_gabinete', 'chamado_gabinete'];
-  const HOJE_TIPOS = ['noticia_pedida', 'duvida_respondida', 'sala_demanda'];
+  const HOJE_TIPOS = ['noticia_pedida', 'duvida_respondida', 'sala_demanda', 'comunicado_ciencia'];
   function grupoDoItem(x) {
+    if (x.tipo === 'comunicado_ciencia') return 'hoje'; // o comunicado não vence como demanda
     if (AGORA_TIPOS.includes(x.tipo)) return 'agora';
     const prazo = x.tarefa ? x.tarefa.prazoEm : x.prazoEm;
     if (prazo && prazo < agora()) return 'agora';
@@ -320,7 +366,112 @@
       </section>`;
   }
 
-  const ICONE_HIST = { atualizacao: 'message-2', duvida: 'help-circle', esclarecimento: 'message-check', pedido: 'bell-ringing' };
+  // ---------- Campo: chegada, roteiro e fotos (spec 2026-11-18, fase 1) ----------
+  // podeMexer: a demanda está aberta e é da pessoa. Fechada, o bloco mostra o que ficou registrado.
+  const TETO_FOTOS = () => GC.LIMITES_FOTOS_CAMPO.porMomento;
+  function textoChegada(c) {
+    const como = c.modo === 'simulado' ? 'local simulado: o GPS do aparelho estava fora da cidade'
+      : c.modo === 'manual' ? 'sem localização' : c.distanciaM != null ? `a ${c.distanciaM} m do ponto` : 'com localização';
+    return `${c.saidaEm ? `No local das ${hora(c.t)} às ${hora(c.saidaEm)}` : `No local desde ${hora(c.t)}`} · ${como}`;
+  }
+  const botaoFoto = (momento, rotulo, cls = 'sv-btn sec') => `<label class="${cls} sv-foto-tirar">${ic('camera')} ${esc(rotulo)}<input type="file" accept="image/*" capture="environment" data-sv-foto="${momento}" class="sv-so-leitor"></label>`;
+  function htmlCampo(t, campo, podeMexer) {
+    const c = t.campo || { checkins: [], fotos: [], itens: {} };
+    const ultimo = c.checkins[c.checkins.length - 1];
+    const fotosDe = (m) => c.fotos.filter((f) => f.momento === m);
+    const eu0 = eu();
+    const chegada = ultimo
+      ? `<p class="sv-chegada${ultimo.modo === 'simulado' ? ' simulado' : ''}">${ic(ultimo.saidaEm ? 'map-pin' : 'map-pin-check')}<span><b>${esc(textoChegada(ultimo))}</b>${c.checkins.length > 1 ? `<small>${c.checkins.length} chegadas registradas</small>` : ''}</span>
+          ${podeMexer ? (ultimo.saidaEm ? `<button type="button" class="sv-link" data-sv-campo="chegar">${ic('map-pin-check')} Cheguei de novo</button>` : `<button type="button" class="sv-link" data-sv-campo="sair">${ic('logout-2')} Saí do local</button>`) : ''}</p>`
+      : `<p class="sv-chegada nao">${ic('map-pin')}<span>${podeMexer ? 'Ao chegar, toque em <b>Cheguei ao local</b>. A localização é pedida só nessa hora.' : 'Sem registro de chegada ao local.'}</span></p>`;
+    const item = (i) => {
+      const momento = i.exige && i.exige.startsWith('foto_') ? i.exige.slice(5) : null;
+      const opcional = i.obrigatorio ? '' : ' <small class="sv-opcional">se precisar</small>';
+      if (i.exige) {
+        const acao = !i.feito && podeMexer && momento ? botaoFoto(momento, 'Tirar foto', 'sv-link') : !i.feito && i.exige === 'checkin' ? '<small class="sv-opcional">marca sozinho ao chegar</small>' : '';
+        return `<li class="sv-item auto${i.feito ? ' feito' : ''}"><span class="sv-item-caixa" aria-hidden="true">${ic(i.feito ? 'check' : momento ? 'camera' : 'map-pin')}</span><span class="sv-item-txt">${esc(i.texto)}${opcional}<span class="sv-so-leitor">${i.feito ? ' (feito)' : ' (falta)'}</span></span>${acao}</li>`;
+      }
+      return `<li class="sv-item${i.feito ? ' feito' : ''}"><label><input type="checkbox" data-sv-item="${esc(i.id)}"${i.feito ? ' checked' : ''}${podeMexer ? '' : ' disabled'}><span class="sv-item-caixa" aria-hidden="true">${ic('check')}</span><span class="sv-item-txt">${esc(i.texto)}${opcional}</span></label></li>`;
+    };
+    const faixa = (m, rotulo) => {
+      const fs = fotosDe(m);
+      const miniaturas = fs.map((f) => {
+        const src = GC.fotosCampo.ler(f.id);
+        const minha = podeMexer && (!f.quemId || f.quemId === (eu0 || {}).id);
+        return `<li class="sv-foto">${src ? `<button type="button" class="sv-foto-ver" data-sv-ver-foto="${esc(f.id)}" aria-label="Ver a foto de ${esc(rotulo.toLowerCase())} das ${hora(f.t)}"><img src="${esc(src)}" alt=""></button>` : `<span class="sv-foto-longe">${ic('photo-off')}<small>Em outro aparelho</small></span>`}
+            <small>${hora(f.t)}${f.legenda ? ` · ${esc(f.legenda)}` : ''}</small>
+            ${minha ? `<button type="button" class="sv-foto-x" data-sv-tirar-foto="${esc(f.id)}" aria-label="Tirar a foto das ${hora(f.t)}">${ic('x')}</button>` : ''}</li>`;
+      }).join('');
+      const pode = podeMexer && fs.length < TETO_FOTOS();
+      return `<div class="sv-faixa"><h3>${esc(rotulo)} <span class="sv-h2-num">${fs.length}</span></h3>
+          ${fs.length || pode ? `<ul class="sv-fotos">${miniaturas}${pode ? `<li class="sv-foto nova">${botaoFoto(m, 'Tirar foto', 'sv-foto-add')}</li>` : ''}</ul>` : '<p class="sv-nota">Nenhuma.</p>'}</div>`;
+    };
+    const durante = fotosDe('durante').length;
+    const p = c.pendencia;
+    return `<section class="sv-campo-bloco" aria-labelledby="sv-t-campo">
+        <h2 class="sv-h2" id="sv-t-campo">${ic('route')} Campo</h2>
+        ${chegada}
+        ${p ? `<p class="sv-aviso-linha noticia">${ic('alert-circle')}<span><b>Concluída com pendência:</b> ${esc(p.motivo)}</span></p>` : ''}
+        <h3 class="sv-h3">Roteiro · ${esc(campo.roteiro.nome)} <span class="sv-h2-num">${campo.feitos} de ${campo.total}</span></h3>
+        <ul class="sv-roteiro">${campo.itens.map(item).join('')}</ul>
+        <h3 class="sv-h3">Fotos</h3>
+        <div class="sv-faixas">${faixa('antes', 'Antes')}${faixa('depois', 'Depois')}</div>
+        ${durante || podeMexer ? `<details class="sv-durante"${durante ? ' open' : ''}><summary>Fotos durante o serviço <span class="sv-h2-num">${durante}</span></summary>${faixa('durante', 'Durante')}</details>` : ''}
+        ${podeMexer ? `<p class="sv-nota">${ic('eye-off')} Não fotografe rosto nem placa de carro. As fotos ficam neste aparelho.</p>` : ''}
+      </section>`;
+  }
+
+  // "Cheguei ao local": pede a localização só agora. Longe da cidade, o registro grava o ponto da demanda como
+  // simulado; sem permissão (ou sem GPS), fica sem localização.
+  function chegarAoLocal(id, botao) {
+    if (botao) botao.disabled = true;
+    const feito = (dados) => {
+      const r = agirCampo('chegar', id, dados);
+      if (!r.ok) aviso(GC.ERROS_TAREFA[r.motivo] || 'Não deu certo. Tente de novo.');
+      else {
+        const c = r.tarefa.campo.checkins[r.tarefa.campo.checkins.length - 1];
+        aviso(c.modo === 'simulado' ? 'Chegada registrada. O GPS do aparelho está fora da cidade: gravamos o ponto da demanda (simulado).'
+          : c.modo === 'manual' ? 'Chegada registrada, sem localização.' : `Chegada registrada${c.distanciaM != null ? `, a ${c.distanciaM} m do ponto` : ''}.`);
+      }
+      desenhar(false);
+    };
+    if (!navigator.geolocation) { feito({ modo: 'manual' }); return; }
+    aviso('Pegando a localização…');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => feito({ modo: 'gps', lat: pos.coords.latitude, lng: pos.coords.longitude, precisaoM: pos.coords.accuracy }),
+      () => feito({ modo: 'manual' }),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
+  }
+  // Foto: reduz no aparelho, guarda a imagem (js/fotos-campo.js) e põe a referência na demanda.
+  async function anexarFoto(id, momento, arquivo) {
+    if (!arquivo) return;
+    aviso('Guardando a foto…');
+    let url;
+    try { url = await GC.reduzirFoto(arquivo); } catch (e) { aviso('Esse arquivo não é uma imagem.'); return; }
+    const fotoId = GC.fotosCampo.guardar(url, { tarefaId: id });
+    if (!fotoId) { aviso(GC.ERRO_FOTO_CAMPO); return; }
+    const r = agirCampo('foto', id, { fotoId, momento });
+    if (!r.ok) { GC.fotosCampo.remover(fotoId); aviso(GC.ERROS_TAREFA[r.motivo] || 'Não deu certo. Tente de novo.'); return; }
+    aviso(`Foto de ${GC.MOMENTOS_FOTO[momento].toLowerCase()} guardada. Quem passou já vê.`);
+    desenhar(false);
+  }
+  let dlgFoto = null;
+  function verFoto(id) {
+    const src = GC.fotosCampo.ler(id);
+    if (!src) return;
+    if (!dlgFoto) {
+      dlgFoto = document.createElement('dialog');
+      dlgFoto.className = 'sv-dlg sv-dlg-foto';
+      dlgFoto.setAttribute('aria-label', 'Foto de campo');
+      dlgFoto.innerHTML = `<form method="dialog"><img alt="Foto de campo"><div class="sv-dlg-pe"><button type="submit" class="sv-btn" value="ok">Fechar</button></div></form>`;
+      document.body.appendChild(dlgFoto);
+    }
+    dlgFoto.querySelector('img').src = src;
+    dlgFoto.showModal();
+  }
+
+  const ICONE_HIST = { atualizacao: 'message-2', duvida: 'help-circle', esclarecimento: 'message-check', pedido: 'bell-ringing', campo: 'route' };
   function telaDetalhe(id) {
     const t = minhas().find((x) => x.id === id);
     if (!t) return `<section class="sv-sec"><a class="sv-voltar" href="#/demandas">${ic('arrow-left')} Demandas</a><div class="sv-vazio">${ic('clipboard-x')}<p><b>Essa demanda não está com você.</b></p><p>Ela pode ter sido passada a outra pessoa ou cancelada.</p></div></section>`;
@@ -336,14 +487,19 @@
     if (resposta && !t.duvida) avisos.push(['resposta', 'message-check', `<b>Resposta${resposta.quem ? ` de ${esc(resposta.quem)}` : ''}:</b> ${esc(resposta.texto.replace(/^Resposta à dúvida: /, ''))}`]);
     // Uma ação principal por estado (cobrada → responder; a fazer → começar; notícia pedida → dar notícia;
     // em andamento → concluir), uma secundária e o resto como links discretos.
+    const campo = GC.situacaoCampo(t);
+    const semChegada = !!campo && !((t.campo && t.campo.checkins) || []).length;
     const BOTOES = {
+      chegar: ['map-pin-check', 'Cheguei ao local'],
       responder: ['message-reply', 'Responder cobrança'],
-      iniciar: ['player-play', 'Começar'],
+      iniciar: ['player-play', 'Começar a demanda'],
       atualizar: ['message-2', 'Dar notícia'],
-      concluir: ['check', 'Concluir'],
+      concluir: ['check', 'Concluir a demanda'],
       duvidar: ['help-circle', 'Tenho uma dúvida'],
     };
+    // Com roteiro de campo e ninguém no local ainda, "Cheguei ao local" é o gesto principal (ele também começa).
     const disponiveis = !aberta ? [] : [
+      semChegada && pode('campo') ? 'chegar' : null,
       t.respostaPendente && pode('responder') ? 'responder' : null,
       t.status === 'a_fazer' && pode('iniciar') ? 'iniciar' : null,
       pode('atualizar') ? 'atualizar' : null,
@@ -351,13 +507,13 @@
       pode('duvidar') && !t.duvida ? 'duvidar' : null,
     ].filter(Boolean);
     const tem = (a) => disponiveis.includes(a);
-    const principal = (t.respostaPendente && tem('responder') && 'responder') || (tem('iniciar') && 'iniciar')
+    const principal = (t.respostaPendente && tem('responder') && 'responder') || (tem('chegar') && 'chegar') || (tem('iniciar') && 'iniciar')
       || (t.atualizacaoPedidaEm && tem('atualizar') && 'atualizar') || (t.status === 'fazendo' && tem('concluir') && 'concluir')
       || disponiveis.find((a) => a !== 'duvidar') || null;
-    const secundaria = ['iniciar', 'atualizar', 'concluir'].find((a) => a !== principal && tem(a)) || null;
+    const secundaria = ['chegar', 'iniciar', 'atualizar', 'concluir'].find((a) => a !== principal && tem(a) && !(a === 'iniciar' && tem('chegar'))) || null;
     const outras = disponiveis.filter((a) => a !== principal && a !== secundaria);
     const botoes = disponiveis.map((a) => [a, ...BOTOES[a], a === principal]);
-    const attrAcao = (a) => `${a === 'iniciar' ? 'data-sv-agir' : 'data-sv-abrir'}="${a}" aria-expanded="false"`;
+    const attrAcao = (a) => (a === 'chegar' ? 'data-sv-campo="chegar"' : `${a === 'iniciar' ? 'data-sv-agir' : 'data-sv-abrir'}="${a}" aria-expanded="false"`);
     const acoesHtml = !disponiveis.length ? '' : `<div class="sv-acoes">
           ${principal ? `<button type="button" class="sv-btn sv-btn-principal" ${attrAcao(principal)}>${ic(BOTOES[principal][0])} ${esc(BOTOES[principal][1])}</button>` : ''}
           ${secundaria ? `<button type="button" class="sv-btn sec" ${attrAcao(secundaria)}>${ic(BOTOES[secundaria][0])} ${esc(BOTOES[secundaria][1])}</button>` : ''}
@@ -368,14 +524,20 @@
       responder: ['Responder à cobrança', 'O que está sendo feito e quando fica pronto', 'Ex.: a equipe está na rua; termina na sexta', 'Enviar resposta'],
       atualizar: ['Dar notícia', 'Como está a demanda', 'Ex.: metade feita; o resto amanhã de manhã', 'Enviar notícia'],
       duvidar: ['Tenho uma dúvida', `Sua pergunta para ${t.criadaPor && t.criadaPor.nome ? t.criadaPor.nome : 'quem passou'}`, 'Ex.: posso usar o material do almoxarifado central?', 'Enviar dúvida'],
-      concluir: ['Concluir a demanda', 'O que foi feito', 'Ex.: 3 bueiros trocados; foto no grupo da equipe', 'Marcar como feita'],
+      concluir: ['Concluir a demanda', 'O que foi feito', 'Ex.: tampa trocada e via liberada', 'Marcar como feita'],
     };
+    // Concluir com roteiro: diz o que falta e, se falta algo, pede o motivo (nada trava o serviço).
+    const faltam = campo ? campo.faltam : [];
+    const extraConcluir = faltam.length ? `
+          <p class="sv-aviso-linha noticia sv-falta">${ic('list-check')}<span><b>Falta ${esc(GC.textoFaltamCampo(faltam))}.</b> Dá para concluir mesmo assim: diga o motivo.</span></p>
+          <label class="sv-campo">Por que concluir sem isso?<textarea name="motivo" rows="2" maxlength="${GC.LIMITES_TAREFA.resposta}" placeholder="Ex.: o morador não deixou fotografar" required></textarea></label>` : '';
     const forms = Object.entries(FORMS).filter(([a]) => botoes.some((b) => b[0] === a)).map(([a, [tit, rot, ph, ok]]) => `
         <form class="sv-form" data-sv-form="${a}" hidden>
           <h3>${esc(tit)}</h3>
           <label class="sv-campo">${esc(rot)}<textarea name="texto" rows="3" maxlength="${GC.LIMITES_TAREFA.resposta}" placeholder="${esc(ph)}" required></textarea></label>
+          ${a === 'concluir' ? extraConcluir : ''}
           <p class="sv-erro" role="alert"></p>
-          <div class="sv-form-pe"><button type="submit" class="sv-btn">${esc(ok)}</button><button type="button" class="sv-btn sec" data-sv-fechar>Voltar</button></div>
+          <div class="sv-form-pe"><button type="submit" class="sv-btn">${esc(a === 'concluir' && faltam.length ? 'Concluir mesmo assim' : ok)}</button><button type="button" class="sv-btn sec" data-sv-fechar>Voltar</button></div>
         </form>`).join('');
     const hist = (t.historico || []).slice().reverse();
     return `<section class="sv-sec sv-detalhe" aria-labelledby="sv-t-det" data-sv-id="${esc(t.id)}">
@@ -387,6 +549,7 @@
         ${t.status === 'feita' && t.evidencia ? `<p class="sv-aviso-linha feita">${ic('check')}<span><b>Feita:</b> ${esc(t.evidencia)}</span></p>` : ''}
         ${acoesHtml}
         ${forms}
+        ${campo ? htmlCampo(t, campo, aberta && pode('campo')) : ''}
         ${onde ? `<div class="sv-onde">
           <span class="sv-onde-ic">${ic('map-pin')}</span>
           <div><span class="sv-rotulo">Onde</span><b>${esc(onde.texto || onde.bairro)}</b>${onde.bairro && onde.texto ? `<small>${esc(onde.bairro)}</small>` : ''}</div>
@@ -435,7 +598,7 @@
         <b>${esc(q.texto)}</b> <small class="sv-para">${esc(q.para && q.para.usuarioId ? 'para você' : 'para a sua pasta')}</small>
         ${q.resposta ? `<p class="sv-resposta">${esc(q.resposta)}<small>${q.quem ? `${esc(q.quem)} · ` : ''}às ${hora(q.respondidaEm)}</small></p>` : ''}
         ${g.encerradoEm ? '' : q.resposta
-    ? `<details class="sv-mudar"><summary>Mudar a resposta</summary>${form('questao', q.id, 'Nova resposta', 'Ex.: 12 famílias na área; 3 com idosos', 'Salvar')}</details>`
+    ? `<details class="sv-mudar"><summary>Mudar a resposta</summary>${form('questao', q.id, 'Nova resposta', 'Ex.: 12 famílias na área; 3 com idosos', 'Salvar resposta')}</details>`
     : form('questao', q.id, 'Sua resposta', 'Ex.: 12 famílias na área; 3 com idosos', 'Responder')}
       </li>`;
     const registro = r.registro.filter((x) => !x.ocorrencia).slice(0, 12);
@@ -486,17 +649,24 @@
       </section>`;
   }
 
+  // Mural e "Eu" (js/servidor/eu.js): comunicados e a vida funcional, só leitura.
+  const telasEu = GC.criarTelasServidorEu ? GC.criarTelasServidorEu({ esc, ic, eu, agora, aviso, desenhar: (forcar) => desenhar(false, forcar) }) : null;
+
   // ---------- Rota e desenho ----------
   const lerRota = () => {
     const h = (window.location.hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
     if (h[0] === 'demandas') return { tela: h[1] ? 'detalhe' : 'demandas', id: h[1] ? decodeURIComponent(h[1]) : null };
     if (h[0] === 'conta') return { tela: 'conta' };
+    // O fiscal do contrato (js/servidor/fiscal.js): os contratos de que a pessoa é fiscal.
+    if (h[0] === 'contratos' && GC.fiscalServidor) return { tela: 'contratos', id: h[1] ? decodeURIComponent(h[1]) : null };
+    if (h[0] === 'mural') return { tela: 'mural', id: h[1] ? decodeURIComponent(h[1]) : null };
+    if (h[0] === 'eu') return { tela: 'eu', secao: h[1] || null, param: h[2] ? decodeURIComponent(h[2]) : null };
     if (h[0] === 'sala' && h[1]) return { tela: 'sala', id: decodeURIComponent(h[1]), ancora: h[2] || null };
     return { tela: 'fila' };
   };
   let pendente = false; // mudou algo com um formulário aberto (ou com texto digitado): redesenha quando ele fechar
   const formAberto = () => !!document.querySelector('.sv-form:not([hidden]):not(.sv-form-fixo)')
-    || [...document.querySelectorAll('#sv-conteudo textarea')].some((c) => c.value.trim() || c === document.activeElement);
+    || [...document.querySelectorAll('#sv-conteudo textarea')].some((c) => !c.closest('[hidden]') && (c.value.trim() || c === document.activeElement));
   let salaVista = null;
   function desenhar(rolarAoTopo, forcar) {
     if (!forcar && formAberto()) { pendente = true; return; }
@@ -511,17 +681,22 @@
       if (u && gabinetes.membroAtivo(r.id, u.id)) gabinetes.marcarVisto(r.id, u.id);
     }
     if (r.tela !== 'sala') salaVista = null;
+    // Abriu um comunicado: conta como lido.
+    if (r.tela === 'mural' && r.id && telasEu) telasEu.abriu(r.id);
     // No computador, Demandas mostra a lista e a ficha lado a lado.
     const duas = largo.matches && (r.tela === 'demandas' || r.tela === 'detalhe');
     main.classList.toggle('sv-largo', duas || (largo.matches && r.tela === 'fila'));
     main.innerHTML = duas
       ? `<div class="sv-duas"><div class="sv-col-lista">${telaLista(r.id)}</div><div class="sv-col-det">${r.id ? telaDetalhe(r.id) : `<div class="sv-escolha">${ic('hand-finger-left')}<p><b>Escolha uma demanda</b></p><p>A ficha dela abre aqui.</p></div>`}</div></div>`
-      : r.tela === 'detalhe' ? telaDetalhe(r.id) : r.tela === 'demandas' ? telaLista() : r.tela === 'conta' ? telaConta() : r.tela === 'sala' ? telaSala(r.id) : telaFila();
-    const aba = r.tela === 'detalhe' ? 'demandas' : r.tela === 'sala' ? 'fila' : r.tela;
+      : r.tela === 'contratos' ? GC.fiscalServidor.tela(r.id) : r.tela === 'detalhe' ? telaDetalhe(r.id) : r.tela === 'demandas' ? telaLista() : r.tela === 'conta' ? telaConta() : r.tela === 'sala' ? telaSala(r.id)
+        : r.tela === 'mural' && telasEu ? telasEu.telaMural(r.id) : r.tela === 'eu' && telasEu ? telasEu.telaEu(r.secao, r.param) : telaFila();
+    const aba = r.tela === 'detalhe' ? 'demandas' : r.tela === 'sala' ? 'fila' : r.tela === 'conta' ? 'eu' : r.tela;
     document.querySelectorAll('[data-sv-aba]').forEach((a) => { if (a.dataset.svAba === aba) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     const n = filaAgora().itens.length;
     $('sv-num-fila').textContent = n;
     $('sv-num-fila').hidden = !n;
+    const nm = telasEu ? telasEu.naoLidos() : 0;
+    document.querySelectorAll('[data-sv-num-mural]').forEach((b) => { b.textContent = nm; b.hidden = !nm; });
     // #/sala/<id>/q-<questão> ou /t-<demanda>: vai até ela.
     const alvo = r.tela === 'sala' && r.ancora && rolarAoTopo ? document.getElementById(r.ancora) : null;
     if (alvo) { alvo.scrollIntoView({ block: 'center' }); const c = alvo.querySelector('textarea, button'); if (c) c.focus({ preventScroll: true }); } else if (rolarAoTopo) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
@@ -550,16 +725,31 @@
   window.addEventListener('storage', (e) => {
     if (e.key === GC.CHAVE_TAREFAS) reg.recarregar();
     if (e.key === CHAVE_GABINETES) { gabinetes.recarregar(); desenhar(false); } // a sala mudou no painel
+    if (GC.comunicados && e.key === GC.CHAVE_COMUNICADOS) { GC.comunicados.recarregar(); desenhar(false); } // o painel publicou ou mudou
   });
   reg.assinar((ev) => { if (ev.tipo === 'recarga') desenhar(false); });
   setInterval(() => desenhar(false), MIN); // os prazos andam
 
   const main = $('sv-conteudo');
+  if (GC.fiscalServidor) GC.fiscalServidor.ligar(main, () => desenhar(false, true));
   // Saiu de um campo vazio com novidade esperando: redesenha.
   main.addEventListener('focusout', () => setTimeout(() => { if (pendente && !formAberto()) desenhar(false); }, 0));
   main.addEventListener('click', (e) => {
-    const alvo = e.target.closest('[data-sv-abrir], [data-sv-agir], [data-sv-fechar], [data-sv-tema], [data-sv-sair], [data-sv-demo], [data-sv-sala-agir]');
+    const alvo = e.target.closest(`[data-sv-abrir], [data-sv-agir], [data-sv-fechar], [data-sv-tema], [data-sv-sair], [data-sv-demo], [data-sv-sala-agir], [data-sv-campo], [data-sv-tirar-foto], [data-sv-ver-foto]${telasEu ? `, ${telasEu.seletor}` : ''}`);
     if (!alvo) return;
+    if (telasEu && alvo.matches(telasEu.seletor) && telasEu.clicar(alvo)) return;
+    // Campo: chegada, saída, ver e tirar foto.
+    if (alvo.matches('[data-sv-campo], [data-sv-tirar-foto], [data-sv-ver-foto]')) {
+      const id = alvo.closest('[data-sv-id]').dataset.svId;
+      if (alvo.matches('[data-sv-ver-foto]')) { verFoto(alvo.dataset.svVerFoto); return; }
+      if (alvo.dataset.svCampo === 'chegar') { chegarAoLocal(id, alvo); return; }
+      const r = alvo.dataset.svCampo === 'sair' ? agirCampo('sair', id) : agirCampo('tirar_foto', id, { fotoId: alvo.dataset.svTirarFoto });
+      if (!r.ok) aviso(GC.ERROS_TAREFA[r.motivo] || 'Não deu certo. Tente de novo.');
+      else if (alvo.dataset.svTirarFoto) { GC.fotosCampo.remover(alvo.dataset.svTirarFoto); aviso('Foto tirada.'); }
+      else aviso('Saída registrada.');
+      desenhar(false);
+      return;
+    }
     if (alvo.matches('[data-sv-sala-agir]')) {
       const r = agirSala(alvo.dataset.svSalaAgir, alvo.closest('[data-sv-gid]').dataset.svGid, alvo.dataset.svAlvo);
       if (!r.ok) aviso(GC.ERROS_TAREFA[r.motivo] || 'Não deu certo. Tente de novo.');
@@ -574,6 +764,14 @@
       return;
     }
     if (alvo.matches('[data-sv-abrir]')) {
+      // Mudou algo enquanto outro formulário estava aberto: redesenha antes (o "Concluir a demanda" mostra o que falta agora).
+      if (pendente && !formAberto()) {
+        const qual = alvo.dataset.svAbrir;
+        desenhar(false, true);
+        const b = $('sv-conteudo').querySelector(`[data-sv-abrir="${qual}"]`);
+        if (b) b.click();
+        return;
+      }
       const form = sec.querySelector(`[data-sv-form="${alvo.dataset.svAbrir}"]`);
       const abrir = form.hidden;
       sec.querySelectorAll('.sv-form').forEach((f) => { f.hidden = true; });
@@ -607,7 +805,7 @@
   });
   main.addEventListener('submit', (e) => {
     const form = e.target.closest('.sv-form');
-    if (!form) return;
+    if (!form || form.dataset.fsForm) return; // os do fiscal (js/servidor/fiscal.js) cuidam de si
     e.preventDefault();
     if (form.dataset.svSala) {
       const campo = form.querySelector('textarea');
@@ -619,10 +817,33 @@
       return;
     }
     const sec = form.closest('[data-sv-id]');
-    const r = agir(form.dataset.svForm, sec.dataset.svId, form.querySelector('textarea').value);
-    if (!r.ok) { form.querySelector('.sv-erro').textContent = GC.ERROS_TAREFA[r.motivo] || 'Não deu certo. Tente de novo.'; return; }
+    const motivo = form.querySelector('[name="motivo"]');
+    const r = agir(form.dataset.svForm, sec.dataset.svId, form.querySelector('[name="texto"]').value, { motivoPendencia: motivo ? motivo.value : '' });
+    if (!r.ok) {
+      // Faltou algo do roteiro depois que o formulário abriu: redesenha com o campo do motivo.
+      if (r.motivo === 'pendencia_campo' && !motivo) { const texto = form.querySelector('[name="texto"]').value; desenhar(false, true); const f = $('sv-conteudo').querySelector('[data-sv-form="concluir"]'); if (f) { f.hidden = false; f.querySelector('[name="texto"]').value = texto; f.querySelector('[name="motivo"]').focus(); } return; }
+      form.querySelector('.sv-erro').textContent = GC.ERROS_TAREFA[r.motivo] || 'Não deu certo. Tente de novo.';
+      return;
+    }
     form.hidden = true;
-    desenhar(false);
+    form.querySelectorAll('textarea').forEach((c) => { c.value = ''; });
+    desenhar(false, true);
+  });
+  // Campo: foto escolhida (câmera) e item do roteiro marcado.
+  main.addEventListener('change', (e) => {
+    const sec = e.target.closest('[data-sv-id]');
+    if (!sec) return;
+    if (e.target.matches('[data-sv-foto]')) {
+      const arquivo = e.target.files && e.target.files[0];
+      e.target.value = '';
+      void anexarFoto(sec.dataset.svId, e.target.dataset.svFoto, arquivo);
+      return;
+    }
+    if (e.target.matches('[data-sv-item]')) {
+      const r = agirCampo('item', sec.dataset.svId, { itemId: e.target.dataset.svItem, feito: e.target.checked });
+      if (!r.ok) { aviso(GC.ERROS_TAREFA[r.motivo] || 'Não deu certo. Tente de novo.'); e.target.checked = !e.target.checked; }
+      desenhar(false);
+    }
   });
 
   // ---------- Demonstração ----------

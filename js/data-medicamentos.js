@@ -69,7 +69,7 @@
       const criticos = itens.filter((x) => x.situacao === 'critico');
       return {
         id: `farmacia-${u.bairroId}`, nome: u.nome, bairroId: u.bairroId,
-        lat: b ? +(b.centro[0] + cfg.desloc[0]).toFixed(5) : null, lng: b ? +(b.centro[1] + cfg.desloc[1]).toFixed(5) : null,
+        ...(() => { const p = b && GC.pontoNoBairro ? GC.pontoNoBairro(b, cfg.desloc) : b ? [+(b.centro[0] + cfg.desloc[0]).toFixed(5), +(b.centro[1] + cfg.desloc[1]).toFixed(5)] : [null, null]; return { lat: p[0], lng: p[1] }; })(),
         itens, rupturas, criticos,
         situacao: rupturas.length ? 'critica' : criticos.length ? 'atencao' : 'ok',
       };

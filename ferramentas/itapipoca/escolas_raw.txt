@@ -1,0 +1,98 @@
+# inep|nome (escol.as)|lat|lng|distrito|fonte da posição (CNEFE 2022: nome/endereco/localidade)|matrículas 2025|creche|pré-escola|anos iniciais|anos finais|EJA fund.|educação especial|turno noite|endereço / bairro
+23176369|Joao Sabino do Nascimento Eeb|-3.35477|-39.73255|05|nome|106|29|30|47|0|0|13|0|Sede Rural / Sede Rural
+23175907|Geraldo Quirino Alves Eeb|-3.21844|-39.60617|40|nome|307|21|17|51|33|185|7|1|Boa Vista Bela Vista / Bela Vista
+23176350|Juvenal Cosmo do Monte Eeb|-3.15398|-39.53144|49|nome|150|26|19|48|0|57|10|1|Barra do Corrego Marinheiros, Marinheiros / Marinheiros
+23176059|Sebastiao Gabriel Martins Eeb|-3.41030|-39.69995|05|nome|187|0|0|66|94|27|23|1|Lagoa das Carnaubas Sede Rural, Sede Rural / Sede Rural
+23176172|Rita Pires dos Santos Eeb|-3.22079|-39.66405|35|nome|469|27|22|73|74|273|15|1|Cedro Bela Vista / Bela Vista
+23176083|Joao Pires Chaves Eeb|-3.39661|-39.69405|05|nome|138|48|44|46|0|0|11|0|Caldeiroes / Sede Rural
+23221780|Maria Magalhaes Viana Azevedo Centro Educacional|-3.49596|-39.59701|05|nome|1180|0|0|529|651|0|79|0|Rua Moesio Loyola, 212 / Cacimbas
+23210273|Joao Idalio Teixeira Eeb|-3.48454|-39.57926|05|nome|930|0|0|930|0|0|129|0|Rua Doutor Bezerra de Menezes / Das Flores
+23176407|Josefa Pereira de Sousa Eeb|-3.35660|-39.61226|36|localidade|203|38|40|74|0|51|20|1|Macaco Ii Calugi / Macaco Ii
+23220813|Manoel Irineu da Rocha Eeb|-3.15619|-39.60504|49|nome|229|63|49|117|0|0|11|0|Lagoa das Merces / Lagoa das Merces
+23209909|Pautilia de Sousa Braga Veras Eeb|-3.58567|-39.66379|25|nome|375|0|0|177|198|0|52|0|Rua - Joao Tabosa Braga / Centro Assuncao
+23209518|Abelardo Ferreira Lima Pe|-3.49995|-39.57847|05|nome|1927|0|0|0|0|1927|22|1|Rua Frei Cassiano, 1337 / Sao Sebastiao
+23201290|Sebastiao Malaquias dos Santos Eeb|-3.22785|-39.55921|30|nome|460|62|65|127|116|90|26|1|Tabocal Barrento / Barrento
+23238356|Joao Mesquita Teixeira Eeb|-3.30990|-39.51337|30|endereco|117|0|0|0|117|0|13|0|Rua Pedro Paulo de Sousa / Barrento
+23201339|Jose Goncalves da Silva Eeb|-3.57991|-39.55115|20|nome|113|15|11|36|25|26|11|0|Localidade Sao Daniel Arapari, Zona Rural / Arapari
+23201347|Filomena Lopes de Sousa Eeb|-3.53159|-39.76362|05|nome|53|11|14|15|0|13|5|1|Livramento Sede Rural, Livramento / Sede Rural
+23201320|Francisco Joaquim de Sousa Filho Eeb|-3.57880|-39.58389|20|nome|87|11|19|33|24|0|9|0|Itacoatiara / Arapari
+23238364|Jeronimo de Freitas Guimaraes Eeb|-3.55666|-39.58389|20|nome|226|42|42|142|0|0|22|0|Rua Professora Maria Apolonia Soares, Arapari / Centro
+23201398|Paulo Eduardo de Andrade Pontes Dom Eeb|-3.13694|-39.53260|27|nome|350|64|34|65|172|15|26|1|Corrego da Estrada Marinheiros / Corrego da Estrada
+23201401|Jose de Deus Pires Eeb|-3.21798|-39.62807|35|endereco|57|29|28|0|0|0|3|0|Celinapoles / Bela Vista
+23201410|Vera Lucia Teixeira Eeb|-3.10867|-39.52797|27|localidade|186|25|21|66|41|33|14|1|Apiques / Baleia
+23268000|Edwirgens Santa Eeb|-3.57875|-39.69068|25|localidade|22|3|4|15|0|0|1|0|Localidade, Monte Alegre / Assuncao
+23201444|Maria Madalena da Rocha Eeb|-3.16536|-39.57780|49|nome|134|30|26|64|0|14|5|1|Pau Darco Bela Vista, Distrito / Bela Vista
+23201428|Joaquim Juarez Teixeira Eeb|-3.44888|-39.64597|05|localidade|318|36|47|113|95|27|27|1|Sororo - Sede Rural / Sede Rural
+23564156|Maria Dalva Pacheco Teixeira|-3.49439|-39.58777|05|nome|232|89|143|0|0|0|31|0|Rua Coronel Bento Alves / Fazendinha
+23564164|Pericles Fernandes Teixeira Dr Eeb|-3.48153|-39.57141|05|nome|736|0|0|736|0|0|73|0|Rua Caio Prado, 3064 / Nova Aldeota
+23262311|Jose de Sousa Moura Eeb|-3.46972|-39.55737|05|nome|352|0|0|263|0|89|29|1|Rua Tenente Jose Vicente / Julho Ii
+23262710|Alzira Marques Teixeira Eeb|-3.28449|-39.65471|40|nome|139|36|37|66|0|0|15|0|Rua Raimundo de Castro Moura, 712 / Betania
+23262354|Julia Tabosa Mesquita|-3.58531|-39.66431|25|nome|152|80|72|0|0|0|18|0|Rua Joao Tabosa Braga / Centro Assuncao
+23262419|Ladeira Creche Modelo Da|-3.50908|-39.58278|05|nome|289|131|158|0|0|0|31|0|Rua Terezinha Rodrigues de Lavor / Ladeira
+23035854|Domingos Goncalves Muniz Eeb|-3.51399|-39.56096|05|nome|444|62|61|173|148|0|61|0|Rua Sebastiao Matias / Picos
+23035625|Coronel Adauto Bezerra Eeb|-3.49981|-39.59916|05|nome|271|0|0|271|0|0|42|0|Rua Joaquim Rodrigues Teixeira de Menezes / Mourao
+23035897|Francisca de Morais Pontes Eeb|-3.49478|-39.59811|05|nome|329|0|0|0|329|0|30|0|Rua Pontes Neto / Cacimbas
+23035900|Francisco Bezerra de Sousa Eeb|-3.43641|-39.60059|36|nome|516|33|90|175|166|52|31|1|Lagoa da Cruz / Sede Rural
+23035730|Antonio Augusto Alves Eeb|-3.53192|-39.64749|05|nome|272|46|42|93|64|27|20|1|Mocambo de Baixo, Zona Rural / Sede Rural
+23253746|Maria Nice Teixeira Barroso Eeb|-3.48923|-39.61116|05|nome|220|36|63|121|0|0|25|0|Rua Aldiro Fontoura / Urbano Teixeira
+23036044|Jose Lins de Albuquerque Eeb|-3.48592|-39.57217|05|nome|718|0|0|0|718|0|75|0|Rua Cristo Redentor, 2606 / Violete
+23035943|Nossa Senhora das Gracas Creche|-3.50077|-39.58587|05|nome|370|208|162|0|0|0|38|0|Rua Urbano Teixeira de Menezes / Mourao
+23035927|Geraldo Gomes Azevedo Dr Eeb|-3.50392|-39.58024|05|nome|857|0|0|205|627|25|130|0|Rua Joaquim Americo Teixeira, 216 / Boa Vista
+23035919|Francisco Nelson de Lavor Eeb|-3.44022|-39.72368|05|localidade|164|19|25|50|70|0|12|0|Taboca Sede Rural, Proximo Ao Psf / Sede Rural
+23036052|Jose Manoel dos Santos Eeb|-3.53143|-39.71117|05|nome|115|4|12|54|45|0|18|0|Area Rural, Sede Rural / Saquinho
+23035978|Joao Araujo Teixeira Eeb|-3.49117|-39.60086|05|nome|613|90|201|322|0|0|67|0|Rua 105 / Urbano Teixeira
+23036397|Sebastiao Correia Lima Eeb|-3.43895|-39.56030|05|nome|165|19|22|90|0|34|16|1|Croata / Sede Rural
+23036478|Jose Edilson de Sousa Eeb|-3.55843|-39.58582|20|endereco|121|0|0|0|106|15|14|1|Rua Inacio Jaques da Cunha / Arapari
+23036192|Maria Dalva Barbosa Azevedo Eeb|-3.50564|-39.58216|05|nome|541|0|0|541|0|0|76|0|Rua Eubia Barroso / Boa Vista
+23036311|Pedro Teixeira Barroso Eeb Prof|-3.48663|-39.57933|05|endereco|503|0|0|0|503|0|47|0|Rua Pedro Teixeira Barroso / Cruzeiro
+23036176|Luzia Rola Teixeira Eeb|-3.36379|-39.59697|36|localidade|82|0|0|0|63|19|2|1|Macaco I Calugi, Macaco I / Calugi
+23036281|Odete Teixeira Barroso Eeb|-3.50523|-39.55879|05|nome|96|15|28|53|0|0|15|0|Estrada Serrinha / Picos
+23036761|Gerardo Mesquita Eeb|-3.61680|-39.68085|25|nome|215|30|27|41|51|66|14|1|Araras / Assuncao
+23036664|Maria Mesquita Rodrigues Eeb|-3.57773|-39.63082|20|nome|254|44|39|94|77|0|20|0|Quandu, Arapari / Arapari
+23036680|Jose Francisco Soares Eeb|-3.54976|-39.60237|20|nome|215|26|24|62|59|44|15|1|Escalvado Arapari / Arapari
+23036486|Menino Deus Eeb|-3.56558|-39.62465|20|localidade|154|25|22|50|57|0|18|0|Mocambo de Cima / Centro
+23036699|Anastacio Eulampio Braga Eeb|-3.56665|-39.69555|25|nome|115|21|15|27|39|13|2|1|Pv Barra Nova / Barra Nova - Assuncao
+23036575|Joao Goncalves Viana Eeb|-3.53173|-39.60266|20|nome|106|9|12|40|45|0|15|0|Santa Rita Arapari / Santa Rita - Serra
+23036796|Isaias Teixeira Pinto Eeb|-3.60425|-39.62356|25|nome|150|20|20|59|29|22|19|1|Santarem - Assuncao, 00, Zona Rural / Assuncao
+23037024|Francisco Bento Eeb|-3.27759|-39.57825|30|nome|209|29|22|61|47|50|19|1|Tanques Barrento / Tanques Barrento
+23036907|Tiago Goncalves Barbosa Eeb|-3.61131|-39.63077|25|nome|164|24|23|39|13|65|20|1|Olho Dagua, Olho Dagua / Assuncao
+23036818|Jose Secundo de Maria Eeb|-3.60602|-39.71476|25|nome|31|5|5|21|0|0|3|0|Braga Assuncao / Sitio Braga Assuncao Ceara
+23036826|Raimundo Goncalves da Silva Eeb|-3.61845|-39.64677|25|nome|205|24|21|67|58|35|21|1|Paracatu - Assuncao, St Paracatu / Paracatu
+23036850|Otavio Verissimo Araujo Eeb|-3.60435|-39.75388|25|nome|63|7|8|19|13|16|1|1|Sao Felipe Sede Rural / Sede Rural
+23037369|Eeb Joao Irineu da Silva|-3.16076|-39.59638|49|nome|111|0|0|0|111|0|3|0|Lagoa das Merces Sede / Zona Rural
+23037148|Pedro Pereira Eeb|-3.37640|-39.51647|30|nome|310|79|0|98|87|46|22|1|Sao Tome Barrento / Rural
+23037270|Antonio Pires Chaves Eeb|-3.18844|-39.62732|35|nome|198|8|8|0|0|182|0|1|Ramada / Bela Vista
+23037130|Pedro Paulo de Sousa Eeb|-3.30904|-39.51322|30|nome|233|34|49|150|0|0|30|0|Distrito Sede de Barrento / Barrento
+23037083|Joaquim Manoel Marques Eeb|-3.33849|-39.58345|30|localidade|150|25|23|60|42|0|24|0|Sitio do Meio Barrento / Barrento
+23037334|Joao Batista Pires Eeb|-3.22976|-39.63214|35|nome|160|0|0|82|78|0|15|0|Bela Vista, Localidade / Sede Rural
+23037806|Teofilo Pires Chaves Eeb|-3.31212|-39.61679|40|nome|188|19|18|63|42|46|12|1|Bastioes Cruxati, Cruxati / Bastioes Cruxati
+23037679|Julia Braga de Castro Eeb|-3.29454|-39.65090|36|nome|124|20|20|54|0|30|8|1|Carapebas, Cruxati / Betania
+23037822|Vicente Antenor Ferreira Gomes Filho Eeb|-3.36113|-39.63050|36|nome|289|32|41|90|126|0|21|0|Calugi - Sede, 0000, Calugi - Sede / Calugi
+23037563|Iracilda Pinto Nascimento Vidal Eeb|-3.27369|-39.61778|40|nome|266|26|20|60|46|114|17|1|Sao Joao Cruxati / Cruxati
+23037733|Pedro Francisco de Assis Eeb|-3.31045|-39.66011|36|nome|118|15|18|57|0|28|5|1|Cura 1, Calugi / Zona Rural
+23037474|Alonso Pinto de Castro Eeb|-3.28311|-39.65564|40|nome|172|0|0|33|139|0|15|0|Rua Francisco de Castro Filho, 260 / Betania
+23038047|Joao Teixeira Pinto Eeb|-3.44616|-39.46937|47|nome|230|21|45|80|84|0|11|0|Novo Assis Deserto, Deserto / Deserto
+23037970|Francisco Teixeira Pires Eeb|-3.42673|-39.54072|47|nome|206|37|24|49|96|0|33|0|Salgado dos Pires, Sede Rural / Zona Rural
+23038080|Maria das Merces Gomes Professora Eeb|-3.47436|-39.43767|47|nome|142|17|19|56|50|0|24|0|Lagoa das Pedras dos Rodrigues Deserto / Deserto
+23037911|Antonio Tabosa Braga Eeb|-3.51277|-39.48847|47|nome|349|56|42|251|0|0|51|0|Santa Barbara - Deserto / Deserto
+23038110|Mulatao de Eeb|-3.47492|-39.50592|47|nome|289|36|38|104|84|27|29|1|Mulatao / Deserto
+23038101|Manoel Rodrigues Sobrinho Eeb|-3.51571|-39.49329|47|nome|278|20|54|0|204|0|47|0|Rua Manoel Rodrigues Sobrinho / Centro
+23038322|Jose Maria da Silveira Eeb|-3.15228|-39.44192|27|nome|343|51|48|117|127|0|25|0|Avenida Felix Francisco Nascimento, 324 / Baleia
+23038152|Pedro Alves Teixeira Eeb|-3.47931|-39.53629|05|localidade|357|32|32|130|152|11|22|1|Guarany / Area Rural de Itapipoca
+23038330|Antonio Pinheiro de Freitas Eeb|-3.12061|-39.53623|27|nome|175|45|37|75|0|18|19|1|Bom Jesus Baleia Itapipoca-ce / Baleia
+23038381|Maceio de Eeb|-3.13165|-39.49188|27|localidade|309|35|39|101|102|32|17|1|Maceio - Baleia / Maceio - Baleia
+23038160|Raquel de Queiroz Eeb|-3.53386|-39.51062|22|nome|220|38|39|83|60|0|29|0|Ipu Sede, Ipu Mazagao / Ipu
+23038292|Raimunda Rocha do Nascimento Eeb|-3.15125|-39.49736|27|localidade|129|23|12|30|0|64|4|1|Humaita Marinheiros / Marinheiros
+23259914|Francisca de Sousa Braga|-3.49574|-39.56663|05|nome|197|75|122|0|0|0|48|0|Rua Ana Luiza Braga / Madalenas
+23248807|Antonio Tabosa Braga Monsenhor Eeb|-3.48588|-39.57652|05|nome|307|0|0|0|307|0|24|0|Rua Osvaldo Primo Caxile, 1220 / Cruzeiro
+23258853|Emanuel Neco Teixeira|-3.48081|-39.58232|05|nome|600|276|324|0|0|0|47|0|Rua Manoel Primo Filho / Flores
+23275197|Claudio Jose Ribeiro da Costa|-3.47097|-39.56401|05|nome|398|165|188|0|0|45|38|1|Rua 06, 100 / Brisa do Norte
+23038446|Vicente Praciano Sampaio Eeb|-3.17436|-39.47837|50|nome|371|57|52|138|124|0|29|0|Vila dos Pracianos Marinheiros / Marinheiros
+23259906|Eeb Indígena Curumim e Cunhata|-3.18253|-39.43624|50|nome|70|15|15|0|0|40|2|1|Aldeia Munguba Marinheiros / Eeb Indígena Curumim e Cunhata
+23281308|Escola de Educação Basica Pio Xii|-3.49748|-39.58017|05|endereco|330|0|0|0|330|0|29|0|Rua Dom Aureliano Matos, 613 / Centro
+23282576|Ana Ione Braga Gomes|-3.45883|-39.55738|05|localidade|118|81|21|0|0|16|10|1|Vila Jardim / Sede Rural
+23281294|Maria da Guia Paixao da Silva Dona Juranda|-3.48250|-39.56820|05|localidade|367|111|256|0|0|0|44|0|Rua Coronel Migueira, 2560 / Nova Aldeota
+23282177|Centro de Educação Infantil Francisco Jair Barroso Braga|-3.50186|-39.59797|05|endereco|215|124|91|0|0|0|15|0|Rua Cosma Tome de Menezes, 2188 / Mourao
+23282169|Centro de Educação Infantil Maria Esmeralda Montenegro Alves|-3.49480|-39.58960|05|localidade|203|123|80|0|0|0|19|0|Rua Adolfo Belo / Fazendinha
+23273550|Meu Doce Lar Escola de Educação Basica|-3.49755|-39.57233|05|nome|378|16|56|306|0|0|58|0|Rua Jose de Alencar, 497 / Area Nobre
+23283890|Joao Coelho de Araujo|-3.37130|-39.67133|36|localidade|226|158|68|0|0|0|19|0|Sem endereço / Joao Coelho de Araujo

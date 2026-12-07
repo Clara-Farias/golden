@@ -7,10 +7,13 @@
   // recebe o número calculado sem mudar nada.
 
   const INICIO_MANDATO = '2025-01';
+  GC.INICIO_MANDATO_GOVERNO = INICIO_MANDATO; // os sinais da Maia (js/ia/sinais.js) fazem a mesma conta do ritmo
   // Pontos atrás do esperado pelo tempo corrido. Com o mandato começando em jan/2025 e quase tudo vencendo em dez/2026,
   // o esperado em novembro já passa de 90%: limites menores poriam dois terços das metas em crítica.
   const LIMITE_CRITICO_PP = 40;
   const LIMITE_ATENCAO_PP = 15;
+  // Os mesmos limites pintam o eixo do plano (js/eixos-governo.js, GC.resumoEixo).
+  GC.LIMITES_META_GOVERNO = { criticoPp: LIMITE_CRITICO_PP, atencaoPp: LIMITE_ATENCAO_PP };
   const CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
   const texto = (t) => String(t == null ? '' : t).trim();
@@ -49,7 +52,8 @@
     const lista = [];
     Object.keys(secs).forEach((area) => (secs[area].metas || []).forEach((m, k) => lista.push({
       id: m.id || `mg-${area}-${k + 1}`, area, titulo: m.titulo, prazoMes: deTexto(m.prazo), inicio: INICIO_MANDATO,
-      vinculo: VINCULOS_PADRAO[m.titulo] || { tipo: 'informada' }, progressoInicial: m.progressoPct, origem: 'fabrica',
+      // Cidade real: o título já passou pela troca de nomes ("UBS Bela Vista" virou "UBS Coqueiro"); a chave também passa.
+      vinculo: VINCULOS_PADRAO[m.titulo] || Object.entries(VINCULOS_PADRAO).find(([t]) => GC.trocarNomes && GC.trocarNomes(t) === m.titulo)?.[1] || { tipo: 'informada' }, progressoInicial: m.progressoPct, origem: 'fabrica',
     })));
     GC._metasGovernoFabrica = lista;
     return lista;

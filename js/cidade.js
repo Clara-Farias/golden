@@ -89,7 +89,49 @@
     ['oc-59', 'novo_horizonte', 'mobilidade', 'semáforo', 'Semáforo piscando na entrada do Novo Horizonte', 'media', 40, 1200, 'Central de tráfego (integração)', [0.004, -0.004]],
     ['oc-60', 'conjunto_palmeiras', 'limpeza', 'coleta de lixo', 'Coleta não passou no Conjunto Palmeiras', 'alta', 1700, 900, '11 chamados 156', [-0.004, 0.003]],
   ];
-  GC.CIDADES = [PERFIS.pequena, PERFIS.media, PERFIS.grande];
+  // Itapipoca (CE): cidade real. Geografia, bairros, distritos e as 97 escolas municipais vêm de fontes públicas
+  // (js/cidade-itapipoca.js, carregado antes deste arquivo); o que acontece nela (ocorrências, indicadores, filas)
+  // continua simulado. Os 8 bairros escritos à mão (data*.js) viram 8 bairros reais de mesmo perfil: o id fica e o
+  // nome muda (GC.ITAPIPOCA.regioes[].molde/real), então tudo o que já acontece neles continua coerente.
+  PERFIS.itapipoca = {
+    id: 'itapipoca', nome: 'Itapipoca', uf: 'CE', porte: 'Itapipoca · CE', populacao: 131123, real: true, porteMetas: 'media',
+    geo: true, escala: 1,
+    // Nada é copiado do molde: as ocorrências dos bairros e distritos novos são escritas abaixo, as escolas são as reais.
+    copias: { ocorrencias: 0, leitos: 0, risco: 0, obras: 0, samu: 0, escolas: 0 },
+    // Áreas de risco copiadas só onde existem de verdade: Sanharão (encosta, junto da Ladeira) e Arapari (serra).
+    copiasPara: { risco: ['sanharao', 'arapari'] },
+    coletaPor: 3, toneladasRota: 90,
+    fatorLeitos: 0.55, fatorObras: 0.45, fatorFamilias: 0.6, fatorAfetados: 0.45, fatorEscolas: 1,
+    ocorrenciasProprias: null,
+  };
+  // Ocorrências dos bairros e distritos de Itapipoca que não herdam um bairro escrito à mão (simuladas, com lugares reais).
+  PERFIS.itapipoca.ocorrenciasProprias = [
+    ['it-01', 'cacimbas', 'saude', 'lotação', 'Hospital Regional: pronto atendimento com 4 h de espera', 'alta', 130, 160, 'Central de regulação do Estado (integração)', [0.0005, 0.0004],
+      { areas: ['saude'], detalhe: [['Espera média de 4 h na classificação amarela', '12 pacientes aguardando leito de enfermaria'], '~160 pacientes de Itapipoca e região', 'Pedir à Sesa a abertura dos leitos extras e reforçar a UPA à noite'] }],
+    ['it-02', 'fazendinha', 'saude', 'lotação', 'UPA 24h com 88% de ocupação na observação', 'alta', 75, 120, 'Sistema da UPA (integração)', [0.0008, -0.0004]],
+    ['it-03', 'sanharao', 'defesa_civil', 'deslizamento', 'Pedras soltas na encosta do Sanharão', 'alta', 85, 90, 'Vistoria da Defesa Civil', [0.0003, 0.0002],
+      { areas: ['defesa_civil', 'infraestrutura'], detalhe: [['Rachadura de 6 m no barranco', 'Chuva de pré-estação de 38 mm em 24 h'], '~90 moradores em 22 casas', 'Isolar as casas mais próximas e deixar a escola de abrigo de prontidão'] }],
+    ['it-04', 'arapari', 'educacao', 'transporte escolar', 'Ônibus escolar atolado na estrada do Mocambo de Cima', 'alta', 45, 54, 'GPS da frota escolar', [0.012, -0.01],
+      { areas: ['educacao', 'infraestrutura'], detalhe: [['Ônibus parado há 45 min', 'Trecho de barro sem cascalho'], '~54 alunos da EEB Menino Deus', 'Mandar o ônibus reserva e a patrol para o trecho'] }],
+    ['it-06', 'calugi', 'infraestrutura', 'buraco', 'Estrada Calugi–Macaco com trecho interrompido', 'alta', 300, 640, 'Agentes de Calugi + 8 chamados 156', [0.004, 0.012],
+      { areas: ['infraestrutura', 'educacao'], detalhe: [['Bueiro rompido na passagem molhada', 'Ônibus escolar desviando 14 km'], '~640 moradores e 3 escolas', 'Refazer a passagem molhada e liberar um desvio sinalizado'] }],
+    ['it-07', 'deserto', 'infraestrutura', 'vazamento de água', 'Comunidade de Mulatão sem água há 2 dias', 'alta', 2900, 380, 'Associação de moradores + 6 chamados 156', [0.02, -0.004],
+      { areas: ['infraestrutura', 'educacao'], detalhe: [['Bomba do poço queimada', 'Carro-pipa ainda não passou'], '~380 moradores e a EEB de Mulatão', 'Mandar carro-pipa hoje e trocar a bomba do poço'] }],
+    ['it-08', 'barrento', 'saude', 'falta de médico', 'Posto de saúde do Barrento sem médico nesta semana', 'media', 1800, 210, 'Escala da Secretaria de Saúde', [0.01, 0.006]],
+    ['it-10', 'distrito_bela_vista', 'infraestrutura', 'iluminação pública', 'Iluminação apagada na estrada de Celinápolis', 'media', 900, 260, 'App Cidadão', [0.003, 0.006]],
+    ['it-11', 'lagoa_das_merces', 'limpeza', 'coleta de lixo', 'Coleta não passou em Lagoa das Mercês', 'media', 2600, 520, '7 chamados 156', [0.004, -0.004]],
+    ['it-12', 'marinheiros', 'saude', 'surto', 'Casos suspeitos de dengue em Marinheiros', 'alta', 360, 900, 'Vigilância epidemiológica', [0.004, 0.006],
+      { areas: ['saude', 'limpeza'], detalhe: [['11 casos suspeitos em 2 semanas', '4 focos achados na vistoria'], '~900 moradores no raio de 300 m', 'Mutirão de limpeza e visita casa a casa dos agentes de endemias'] }],
+    ['it-13', 'ipu_mazagao', 'educacao', 'falta de água', 'EEB Raquel de Queiroz com caixa d\'água vazando', 'media', 520, 220, 'Diretoria da escola', [0.002, 0.003], { emCampo: true }],
+    ['it-14', 'violete', 'infraestrutura', 'buraco', 'Buracos na Rua Cristo Redentor', 'media', 1500, 700, 'App Cidadão (18 fotos)', [0.0003, 0.0003]],
+    ['it-15', 'sao_sebastiao', 'mobilidade', 'congestionamento', 'Trânsito parado na Av. Anastácio Braga na saída das escolas', 'media', 35, 1800, 'Agentes da AMTI', [0.0002, 0.0004], { emCampo: true }],
+    ['it-16', 'area_nobre', 'seguranca', 'roubo', 'Furtos de celular na Rua José de Alencar', 'media', 260, 0, 'Guarda Municipal + 4 boletins', [0.0003, -0.0004]],
+    ['it-17', 'picos', 'defesa_civil', 'queda de árvore', 'Árvore caída na estrada da Serrinha', 'media', 55, 120, '3 chamados 156', [0.002, 0.003]],
+    ['it-18', 'vila_jardim', 'limpeza', 'entulho', 'Descarte de entulho às margens da rodovia, na saída norte', 'media', 1900, 300, 'App Cidadão', [0.002, -0.002]],
+    ['it-19', 'sede_rural_norte', 'educacao', 'transporte escolar', 'Rota escolar de Sororó com 35 min de atraso', 'media', 35, 86, 'GPS da frota escolar', [0.02, -0.02], { emCampo: true }],
+    ['it-20', 'sede_rural_sul', 'infraestrutura', 'buraco', 'Passagem molhada do Livramento com erosão', 'media', 700, 150, 'Vistoria da Infraestrutura', [-0.006, -0.03]],
+  ];
+  GC.CIDADES = [PERFIS.itapipoca, PERFIS.pequena, PERFIS.media, PERFIS.grande];
 
   // Nomes dos bairros gerados da cidade grande (na ordem: do Centro para a periferia).
   const NOMES = [
@@ -121,25 +163,86 @@
     'Chácara das Flores', 'Serra Azul', 'Vila Rica', 'Campo Belo', 'Pôr do Sol', 'Bonfim',
   ];
 
+  // Escolha guardada no navegador. A chave mudou na versão de Itapipoca (era 'vd-cidade'): quem já tinha escolhido a
+  // Vila Dourada antes abre direto em Itapipoca, a cidade da demonstração.
+  const CHAVE_CIDADE = 'gc-cidade';
+  const temItapipoca = () => !!(GC.ITAPIPOCA && GC.ITAPIPOCA.regioes);
   function escolher() {
-    if (GC.cidadeForcada) return GC.cidadeForcada;
+    if (GC.cidadeForcada) return GC.cidadeForcada === 'itapipoca' && !temItapipoca() ? 'media' : GC.cidadeForcada;
+    let navegador = false;
     try {
+      navegador = !!window.location;
       const url = new URLSearchParams(window.location.search).get('cidade');
-      if (url && PERFIS[url]) return url;
-      const salva = window.localStorage.getItem('vd-cidade');
-      if (salva && PERFIS[salva]) return salva;
-    } catch (e) { /* sem location/localStorage (testes, modo privado): média */ }
-    return 'media';
+      if (url && PERFIS[url] && (url !== 'itapipoca' || temItapipoca())) return url;
+      const salva = window.localStorage.getItem(CHAVE_CIDADE);
+      if (salva && PERFIS[salva] && (salva !== 'itapipoca' || temItapipoca())) return salva;
+    } catch (e) { /* sem location/localStorage (testes, modo privado) */ }
+    // No navegador, a cidade de fábrica é Itapipoca; nos testes (sem window.location), a Vila Dourada escrita à mão.
+    return navegador && temItapipoca() ? 'itapipoca' : 'media';
   }
   GC.escolherCidade = function (id) {
-    try { window.localStorage.setItem('vd-cidade', id); } catch (e) { /* segue pela URL */ }
+    try { window.localStorage.setItem(CHAVE_CIDADE, id); } catch (e) { /* segue pela URL */ }
     const u = new URL(window.location.href);
     u.searchParams.set('cidade', id);
     window.location.href = u.toString();
   };
 
   const perfil = PERFIS[escolher()];
-  GC.cidade = { id: perfil.id, nome: perfil.nome, porte: perfil.porte, populacao: perfil.populacao, ajustarSecretarias() {} };
+  GC.cidade = { id: perfil.id, nome: perfil.nome, porte: perfil.porte, populacao: perfil.populacao, real: !!perfil.real, uf: perfil.uf || null,
+    porteMetas: perfil.porteMetas || null, ajustarSecretarias() {} };
+  const G = perfil.geo ? GC.ITAPIPOCA : null;
+  if (G) {
+    GC.cidade.fatos = G.fatos;
+    GC.cidade.fontes = G.fontes;
+    // Limite oficial do município (IBGE) para o contorno e a máscara do mapa: [lng, lat], anel fechado.
+    GC.cidade.contorno = [...G.limite, G.limite[0]].map(([lat, lng]) => [lng, lat]);
+  }
+
+  // ---- Nomes: a Vila Dourada escrita à mão → lugares reais de Itapipoca ----
+  // Trocas de texto (mais específicas primeiro). Valem só na cidade real; nas fictícias, GC.trocarNomes não muda nada.
+  const TROCAS = perfil.id === 'itapipoca' ? [
+    ['Hospital Regional Lagoa Azul', 'Hospital Regional de Itapipoca'], ['Hospital Municipal', 'Hospital São Vicente de Paulo'],
+    ['UPA Centro', 'UPA 24h'], ['UBS Porto', 'Posto de Saúde da Baleia'], ['Base SAMU Centro', 'Base do SAMU'],
+    ['Rua XV de Novembro', 'Rua Dom Aureliano Matos'], ['Baixada da Rua XV', 'Baixada da Rua Dom Aureliano Matos'], ['Rua XV', 'Rua Dom Aureliano Matos'],
+    ['Av. Brasil', 'Av. Duque de Caxias'], ['Av. Dourada', 'Rua João Cordeiro'], ['Av. Central', 'Av. Anastácio Braga'],
+    ['Rua Aurora', 'Rua Vicente Siebra'], ['Rua das Palmeiras', 'Rua Raimundo de Castro'], ['Bela Vista Shopping', 'comércio do Coqueiro'],
+    ['Ponte do Porto', 'estrada da Praia da Baleia'], ['Escola Lagoa Azul', 'CEI Francisca de Sousa Braga'], ['Escola Lagoa', 'CEI Francisca de Sousa Braga'],
+    ['Alagamento próximo à lagoa', 'Riacho das Almas transborda nas Madalenas'], ['Sensor de nível da lagoa', 'Régua de nível do Riacho das Almas'],
+    ['Margem da Lagoa Azul', 'Margem do Riacho das Almas'], ['Córrego do Porto', 'Córrego da Baleia'], ['Morro da Vila Nova', 'Morro do Cruzeiro'],
+    ['Várzea do Parque Industrial', 'Várzea do Julho'], ['Encosta do Alto da Serra', 'Encosta da Ladeira'],
+    ['UTI adulto com 19 de 20 leitos ocupados', 'UTI adulto com 10 de 11 leitos ocupados'],
+    ['zona rural do Alto da Serra', 'serra de Assunção e Arapari'], ['EM Centro', 'EEB Pio XII'], ['EM Jardim', 'EEB João Idálio Teixeira'],
+    ['Rua das Flores', 'Rua Manoel Primo Filho'], ['Avenida Central', 'Av. Anastácio Braga'], ['Morro do Sol', 'Ladeira'], ['Praça da Matriz', 'praça da Matriz'], ['Chuvas de verão', 'Quadra chuvosa'],
+    ['Viação Dourada', 'Viação Itapipoca'], ['Rádio Dourada', 'Rádio local'], ['Vila Dourada', 'Itapipoca'],
+    ['Jardim das Flores', 'Bairro das Flores'], ['Alto da Serra', 'Ladeira'], ['Lagoa Azul', 'Madalenas'], ['Porto Dourado', 'Baleia'],
+    ['Parque Industrial', 'Julho'], ['Vila Nova', 'Cruzeiro'], ['Dourada', 'Itapipoca'],
+    // "Bela Vista" só nas frases do bairro escrito à mão: o distrito de Bela Vista existe em Itapipoca.
+    ['UBS Bela Vista', 'UBS Coqueiro'], ['Maternidade Bela Vista', 'Maternidade do Coqueiro'], ['Escola Bela Vista', 'Escola do Coqueiro'],
+    ['do Bela Vista', 'do Coqueiro'], ['no Bela Vista', 'no Coqueiro'], ['Rota Bela Vista e Alto da Serra', 'Rota Coqueiro e Ladeira'],
+    ['Linha 101 · Centro – Bela Vista', 'Linha 101 · Centro – Coqueiro'], ['Mercado Bela Vista', 'Mercado do Coqueiro'], ['Conjunto Bela Vista I', 'Conjunto Coqueiro I'],
+    // "Porto" e "Jardim" sozinhos (nomes curtos das linhas e rotas) e o artigo de Ladeira (feminino).
+    ['Ginásio do Porto', 'Ginásio da Baleia'], ['– Porto', '– Baleia'], ['Rota Porto', 'Rota Baleia'], ['UBS Porto', 'Posto de Saúde da Baleia'], ['– Jardim', '– Flores'],
+    ['do Ladeira', 'da Ladeira'], ['no Ladeira', 'na Ladeira'], ['o Ladeira', 'a Ladeira'],
+  ].sort((a, z) => z[0].length - a[0].length) : []; // a frase mais longa primeiro ("Escola Lagoa Azul" antes de "Lagoa Azul")
+  GC.trocarNomes = (texto) => (typeof texto !== 'string' || !TROCAS.length ? texto : TROCAS.reduce((s, [de, para]) => s.split(de).join(para), texto));
+  // Passa por um objeto (os dados) trocando os textos. Pula o que já é de Itapipoca (marcado com _itp): o distrito
+  // de Bela Vista existe de verdade e não pode virar "Coqueiro". Ids e chaves não mudam.
+  GC.trocarNomesEm = function (raiz) {
+    if (!TROCAS.length || !raiz) return raiz;
+    const vistos = new WeakSet();
+    const passar = (o) => {
+      if (!o || typeof o !== 'object' || vistos.has(o) || o._itp) return;
+      vistos.add(o);
+      const chaves = Array.isArray(o) ? o.keys() : Object.keys(o);
+      for (const k of chaves) {
+        if (k === 'id' || k === 'bairroId' || k === 'area' || k === 'tipo' || (typeof k === 'string' && k.endsWith('Id'))) continue;
+        const v = o[k];
+        if (typeof v === 'string') { const n = GC.trocarNomes(v); if (n !== v) o[k] = n; } else if (v && typeof v === 'object') passar(v);
+      }
+    };
+    passar(raiz);
+    return raiz;
+  };
   // Preservar (média): o que já existe nos bairros escritos à mão não muda de tamanho; só os bairros novos são criados.
   const preservar = !!perfil.preservar;
   const fator = (nome) => (preservar ? 1 : perfil[nome]);
@@ -163,7 +266,15 @@
   let moldeDe = {}; // id do bairro → bairro da Vila Dourada que serve de molde
   let nomeDe = {};
 
-  if (perfil.mapa) {
+  if (G) {
+    // Cidade real: os bairros e distritos já vêm prontos (polígono, centro, população, molde). r/c são só a ordem
+    // de norte a sul e de oeste a leste (a coleta agrupa os vizinhos por ela).
+    const porLat = [...G.regioes].sort((a, z) => z.centro[0] - a.centro[0]).map((g) => g.id);
+    const porLng = [...G.regioes].sort((a, z) => a.centro[1] - z.centro[1]).map((g) => g.id);
+    blocos = G.regioes.map((g) => ({ id: g.id, r: porLat.indexOf(g.id), c: porLng.indexOf(g.id), h: 1, w: 1 }));
+    G.regioes.forEach((g) => { moldeDe[g.id] = original[g.molde] ? g.molde : 'centro'; nomeDe[g.id] = g.nome; });
+    celulas = [[true]];
+  } else if (perfil.mapa) {
     celulas = perfil.mapa.map((linha) => linha.map((id) => id !== '.'));
     blocos = [];
     perfil.mapa.forEach((linha, r) => linha.forEach((id, c) => { if (id !== '.') blocos.push({ id, r, c, h: 1, w: 1 }); }));
@@ -291,28 +402,38 @@
   const bruta = Object.fromEntries(blocos.map((b) => [b.id, original[molde(b.id)].populacao * (b.h * b.w) ** 0.7 * (0.85 + 0.3 * hash(b.r, b.c, 5))]));
   const calcula = (id) => !preservar || ehNovo(id);
   const fatorPop = (perfil.populacao - (preservar ? popOriginal : 0)) / ids.filter(calcula).reduce((s, id) => s + bruta[id], 0);
-  const populacaoDe = (id) => (calcula(id) ? Math.max(100, Math.round((bruta[id] * fatorPop) / 100) * 100) : original[id].populacao);
+  const regiaoDe = G ? Object.fromEntries(G.regioes.map((g) => [g.id, g])) : {};
+  const populacaoDe = (id) => (G ? regiaoDe[id].populacao : calcula(id) ? Math.max(100, Math.round((bruta[id] * fatorPop) / 100) * 100) : original[id].populacao);
   // Quanto cada contagem por bairro cresce/encolhe: população média por bairro, nova ÷ original.
   const fc = preservar ? 1 : (perfil.populacao / ids.length) / (popOriginal / D.bairros.length);
   GC.cidade.fatorContagem = fc;
 
-  const novosBairros = blocos.map((b) => {
-    const poligono = contorno(b);
-    const cantos = [vert(b.r, b.c), vert(b.r, b.c + b.w), vert(b.r + b.h, b.c + b.w), vert(b.r + b.h, b.c)];
-    const centro = [+(cantos.reduce((s, p) => s + p[0], 0) / 4).toFixed(5), +(cantos.reduce((s, p) => s + p[1], 0) / 4).toFixed(5)];
-    return { id: b.id, nome: nomeDe[b.id], centro, poligono, populacao: populacaoDe(b.id) };
-  });
-  if (GC.bordasOrganicas) GC.bordasOrganicas(novosBairros, { silhueta: false });
+  const novosBairros = G
+    // Cidade real: polígonos aproximados a partir do CNEFE 2022 (IBGE), sem bordas inventadas.
+    ? G.regioes.map((g) => ({ id: g.id, nome: g.nome, centro: g.centro.slice(), poligono: g.poligono.map((p) => p.slice()), populacao: g.populacao,
+      tipo: g.tipo, distrito: g.distritoNome, _itp: 1 }))
+    : blocos.map((b) => {
+      const poligono = contorno(b);
+      const cantos = [vert(b.r, b.c), vert(b.r, b.c + b.w), vert(b.r + b.h, b.c + b.w), vert(b.r + b.h, b.c)];
+      const centro = [+(cantos.reduce((s, p) => s + p[0], 0) / 4).toFixed(5), +(cantos.reduce((s, p) => s + p[1], 0) / 4).toFixed(5)];
+      return { id: b.id, nome: nomeDe[b.id], centro, poligono, populacao: populacaoDe(b.id) };
+    });
+  if (GC.bordasOrganicas && !G) GC.bordasOrganicas(novosBairros, { silhueta: false });
   const centroNovo = Object.fromEntries(novosBairros.map((b) => [b.id, b.centro]));
   const bairroNovo = Object.fromEntries(novosBairros.map((b) => [b.id, b]));
   const nomeNovo = (id) => nomeDe[id];
 
   // Leva um ponto do bairro de origem (geografia antiga) para o bairro de destino (geografia nova),
   // mantendo o deslocamento em relação ao centro (na escala do quarteirão novo).
+  // Cidade real: cada bairro tem o seu tamanho (de 0,2 km² no miolo a 180 km² num distrito); o deslocamento
+  // escala pela raiz da área nova sobre a do bairro escrito à mão (~0,025° x 0,02°).
+  const areaGraus = (pol) => Math.abs(pol.reduce((s, [y1, x1], i) => { const [y2, x2] = pol[(i + 1) % pol.length]; return s + x1 * y2 - x2 * y1; }, 0) / 2);
+  const escalaDe = (id) => (G ? Math.min(3, Math.max(0.12, Math.sqrt(areaGraus(bairroNovo[id].poligono) / (0.025 * 0.02)))) : perfil.escala);
   const mover = (lat, lng, de, para) => {
     const [la, lo] = original[de].centro;
     const [na, no] = centroNovo[para];
-    return [+(na + (lat - la) * perfil.escala).toFixed(5), +(no + (lng - lo) * perfil.escala).toFixed(5)];
+    const k = escalaDe(para);
+    return [+(na + (lat - la) * k).toFixed(5), +(no + (lng - lo) * k).toFixed(5)];
   };
   function moverItem(item, para = item.bairroId) {
     const [lat, lng] = mover(item.lat, item.lng, item.bairroId, para);
@@ -325,7 +446,10 @@
   const existe = (id) => !!centroNovo[id];
   const destino = (id) => (existe(id) ? id : (perfil.destino || {})[id]);
   // Bairros novos que recebem cópias de um tipo: 1 a cada N (0 = nenhum), cada tipo começando num ponto diferente.
-  const recebe = (tipo, desloc = 0) => { const n = perfil.copias[tipo]; return n ? novosIds.filter((_, i) => (i + desloc) % n === 0) : []; };
+  const recebe = (tipo, desloc = 0) => {
+    if (perfil.copiasPara && perfil.copiasPara[tipo]) return perfil.copiasPara[tipo].filter((id) => novosIds.includes(id));
+    const n = perfil.copias[tipo]; return n ? novosIds.filter((_, i) => (i + desloc) % n === 0) : [];
+  };
 
   // Mapas "bairro → valor": tira bairros que sumiram e cria os novos a partir do molde.
   function porBairro(mapa, valor = (v) => v) {
@@ -456,6 +580,17 @@
       }));
     });
   });
+  if (G) {
+    // Itapipoca: a rede de verdade é o Hospital e Maternidade São Vicente de Paulo, o Hospital Regional (HRI, do
+    // Estado desde nov/2025, 71 leitos de enfermaria) e a UPA 24h, nos lugares do CNEFE. A ocupação é simulada.
+    filtrarNoLugar(L, (u) => G.saude[u.id]);
+    L.forEach((u) => { const s = G.saude[u.id]; Object.assign(u, { nome: s.nome, bairroId: s.bairroId, lat: s.lat, lng: s.lng }); });
+    // A ocorrência da UTI cheia (oc-13) é no hospital, onde ele fica.
+    D.ocorrencias.filter((o) => o.id === 'oc-13').forEach((o) => Object.assign(o, { bairroId: G.saude.hm.bairroId, lat: +(G.saude.hm.lat + 0.0003).toFixed(5), lng: +(G.saude.hm.lng + 0.0003).toFixed(5) }));
+    const hri = L.find((u) => u.id === 'hrl');
+    const enf = hri && hri.grupos.find((g) => /Enfermaria/.test(g.rotulo));
+    if (enf) Object.assign(enf, { total: 71, ocupados: 62 });
+  }
 
   // ---- áreas de risco ----
   const A = D.risco.areas;
@@ -484,6 +619,8 @@
   const mi = (v) => (preservar ? v : Math.round(v * perfil.fatorObras * 10) / 10);
   filtrarNoLugar(O, (ob) => existe(ob.bairroId));
   O.forEach((ob) => { moverItem(ob); ob.contratoMi = mi(ob.contratoMi); ob.gastoMi = Math.min(ob.contratoMi, mi(ob.gastoMi)); });
+  // Itapipoca: a nova ala de UTI é do hospital de verdade (no lugar dele).
+  if (G) O.filter((ob) => ob.id === 'hm-uti').forEach((ob) => { const s = G.saude.hm; Object.assign(ob, { bairroId: s.bairroId, lat: s.lat, lng: s.lng }); });
   recebe('obras', 0).forEach((id) => {
     O.filter((ob) => ob.bairroId === molde(id) && !ob.id.includes('·')).forEach((ob) => {
       O.push(Object.assign({}, ob, transpor(ob, id), { id: `${ob.id}·${id}`, nome: `${BASE_OBRA[ob.id] || ob.nome} ${nomeNovo(id)}`, bairroId: id }));
@@ -503,9 +640,16 @@
         necessarios: professores + (falta ? Math.max(1, r1(falta * fe)) : 0), fila: r1(x.fila * fe),
       });
     };
-    filtrarNoLugar(E, (x) => existe(x.bairroId));
-    E.forEach((x) => escalaEscola(moverItem(x)));
-    (perfil.copias.escolas ? recebe('escolas') : novosIds).forEach((id) => {
+    if (G) {
+      // Itapipoca: as 97 escolas municipais do Censo Escolar 2025 (INEP), nas posições do CNEFE 2022 (IBGE), com as
+      // matrículas reais. Professores, frequência, evasão, alfabetização e fila são simulados (GC.ITAPIPOCA.fontes).
+      E.length = 0;
+      G.escolas.forEach((x) => E.push(Object.assign({}, x, { etapas: Object.assign({}, x.etapas), _itp: 1 })));
+    } else {
+      filtrarNoLugar(E, (x) => existe(x.bairroId));
+      E.forEach((x) => escalaEscola(moverItem(x)));
+    }
+    (G ? [] : perfil.copias.escolas ? recebe('escolas') : novosIds).forEach((id) => {
       const m = E.find((x) => x.bairroId === molde(id) && x.tipo === 'emef' && !x.id.includes('·'));
       if (!m) return;
       E.push(Object.assign({}, m, transpor(m, id), { id: `${m.id}·${id}`, nome: `Escola ${nomeNovo(id)}`, bairroId: id, motivos: undefined },
@@ -516,8 +660,19 @@
         } : {}));
     });
     const P = D.educacao.populacao;
-    porBairro(P.alfabetizados15, (v, id) => Math.min(99.5, +(v + ((id.length % 5) - 2) * 0.4).toFixed(1)));
-    porBairro(P.ensinoMedio25, (v, id) => Math.max(20, variar(v, id)));
+    if (G) {
+      // Escolaridade estimada (simulada) pelo tipo de lugar: a sede urbana acima, a zona rural e os distritos abaixo.
+      P.alfabetizados15 = {}; P.ensinoMedio25 = {};
+      G.regioes.forEach((g, i) => {
+        const urbano = g.tipo === 'bairro';
+        const s2 = hash(i, 7);
+        P.alfabetizados15[g.id] = +((urbano ? 88.5 : 78.5) + s2 * (urbano ? 5 : 7)).toFixed(1);
+        P.ensinoMedio25[g.id] = Math.round((urbano ? 40 : 17) + hash(i, 9) * (urbano ? 20 : 13));
+      });
+    } else {
+      porBairro(P.alfabetizados15, (v, id) => Math.min(99.5, +(v + ((id.length % 5) - 2) * 0.4).toFixed(1)));
+      porBairro(P.ensinoMedio25, (v, id) => Math.max(20, variar(v, id)));
+    }
   }
 
   // ---- frota: ônibus escalam com a população; bases do SAMU ficam nos bairros que existem (+ algumas novas na grande) ----
@@ -538,6 +693,10 @@
       // Cidade pequena: uma base do SAMU só, com metade das ambulâncias.
       filtrarNoLugar(F.bases, (b) => b.id === 'samu-centro');
       F.bases.forEach((b) => { moverItem(b); escalar(b, 0.5); b.chamadosHoje = r1(b.chamadosHoje * 0.3); });
+    } else if (G) {
+      // Itapipoca: uma base do SAMU, no lugar do CNEFE (bairro Julho).
+      filtrarNoLugar(F.bases, (b) => b.id === 'samu-centro');
+      F.bases.forEach((b) => { const s = G.saude.samu; Object.assign(b, { nome: s.nome, bairroId: s.bairroId, lat: s.lat, lng: s.lng }); escalar(b, 0.75); b.chamadosHoje = r1(b.chamadosHoje * 0.6); });
     } else {
       filtrarNoLugar(F.bases, (b) => existe(b.bairroId));
       F.bases.forEach((b) => { moverItem(b); if (!preservar) { escalar(b, 2); b.chamadosHoje *= 2; } });
@@ -603,12 +762,21 @@
     // Bairros novos: uma rota domiciliar a cada `coletaPor` bairros vizinhos (dias alternados).
     const porPosicao = [...novosIds].sort((a, z) => { const [p, q] = [blocos.find((b) => b.id === a), blocos.find((b) => b.id === z)]; return p.r - q.r || p.c - q.c; });
     const toneladas = perfil.toneladasRota || (perfil.id === 'grande' ? 900 : 60);
-    for (let i = 0; i < porPosicao.length; i += perfil.coletaPor) {
-      const grupo = porPosicao.slice(i, i + perfil.coletaPor);
-      const n = i / perfil.coletaPor;
+    // Cidade real: a sede urbana e a zona rural/distritos não dividem rota (caminhão da cidade × caminhão do interior).
+    const urbano = (id) => !G || (regiaoDe[id] && regiaoDe[id].tipo === 'bairro');
+    const grupos = [];
+    // A Baleia (bairro escrito à mão que virou o distrito do litoral) sai da rota da cidade e vai com o interior.
+    const baleiaSai = G ? C.filter((x) => x.tipo === 'domiciliar' && x.bairros.length > 1 && x.bairros.includes('porto_dourado')) : [];
+    baleiaSai.forEach((x) => { x.bairros = x.bairros.filter((b) => b !== 'porto_dourado'); x.nome = `Rota ${x.bairros.map(nomeNovo).join(' e ')}`; });
+    [porPosicao.filter(urbano), [...(baleiaSai.length ? ['porto_dourado'] : []), ...porPosicao.filter((id) => !urbano(id))]].forEach((lista) => {
+      for (let i = 0; i < lista.length; i += perfil.coletaPor) grupos.push(lista.slice(i, i + perfil.coletaPor));
+    });
+    for (let n = 0; n < grupos.length; n++) {
+      const grupo = grupos[n];
       C.push({
         id: `rota-nova-${n + 1}`, nome: `Rota ${grupo.map(nomeNovo).join(' e ')}`, tipo: 'domiciliar', caminhao: `Caminhão C-${20 + n}`,
-        bairros: grupo, dias: n % 2 ? ['seg', 'qua', 'sex'] : ['ter', 'qui', 'sab'], horario: n % 3 === 2 ? '13h–19h' : '07h–13h',
+        bairros: grupo, dias: !urbano(grupo[0]) ? [['seg'], ['ter'], ['qua'], ['qui'], ['sex']][n % 5] : n % 2 ? ['seg', 'qua', 'sex'] : ['ter', 'qui', 'sab'],
+        horario: n % 3 === 2 ? '13h–19h' : '07h–13h',
         noPrazoPct: [92, 88, 95, 90, 94, 86][n % 6], atrasoMedioDias: n % 7 === 5 ? 1 : 0, toneladasMes: toneladas + (n % 8) * 70,
         hoje: n % 2 ? null : { status: n % 4 === 0 ? 'concluida' : 'em_andamento', progressoPct: n % 4 === 0 ? 100 : 30 + (n % 5) * 10 }, ocorrenciaId: null,
       });
@@ -655,10 +823,28 @@
     }
   });
 
+  // Ponto a partir do centro do bairro (os arquivos de dados carregados depois deste usam): na cidade real o
+  // deslocamento escrito para os bairros da Vila Dourada escala pelo tamanho do bairro e, se ainda cair fora do
+  // polígono, vem para dentro. Nas fictícias o ponto que já cai dentro fica igual.
+  // Tamanho relativo do bairro (1 = um bairro escrito à mão da Vila Dourada). Só muda na cidade real.
+  GC.escalaBairro = (b) => (G && b && b.poligono ? Math.min(3, Math.max(0.12, Math.sqrt(areaGraus(b.poligono) / (0.025 * 0.02)))) : 1);
+  GC.pontoNoBairro = function (b, desloc = [0, 0]) {
+    if (!b) return null;
+    const k = G ? Math.min(3, Math.max(0.12, Math.sqrt(areaGraus(b.poligono) / (0.025 * 0.02)))) : 1;
+    const [cl, cg] = b.centro;
+    let lat = cl + desloc[0] * k;
+    let lng = cg + desloc[1] * k;
+    for (let i = 0; i < 10 && b.poligono && !dentroDoPoligono([lat, lng], b.poligono); i++) { lat = cl + (lat - cl) * 0.7; lng = cg + (lng - cg) * 0.7; }
+    return [+lat.toFixed(5), +lng.toFixed(5)];
+  };
+
   // ---- por fim, a nova geografia (no mesmo array: quem guardou a referência enxerga a troca) ----
   D.bairros.length = 0;
   D.bairros.push(...novosBairros);
   GC.cidade.bairros = novosBairros.length;
+  // Cidade real: os textos escritos para a Vila Dourada passam a citar os lugares de Itapipoca. Os arquivos de dados
+  // carregados depois deste passam pela mesma troca em js/cidade-textos.js (depois do último data-*.js de cada página).
+  if (G) GC.trocarNomesEm(D);
 
   // Unidades escritas à mão nas secretarias: as de bairros que sumiram vão para o vizinho.
   GC.cidade.ajustarSecretarias = function () {

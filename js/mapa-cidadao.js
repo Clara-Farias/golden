@@ -6,16 +6,23 @@
   const ESTILO = 'https://tiles.openfreemap.org/styles/positron';
   // Cidade fictícia: por padrão, fundo liso (sem ruas e nomes reais embaixo dos bairros inventados).
   // ?mapa=real liga o mapa de ruas (útil só para conferir escala).
-  const BASE_REAL = (() => { try { return new URLSearchParams(window.location.search).get('mapa') === 'real'; } catch (e) { return false; } })();
+  const BASE_REAL = (() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get('mapa');
+      return q === 'real' || (q !== 'liso' && !!(GC.cidade && GC.cidade.real));
+    } catch (e) { return false; }
+  })();
   const ESTILO_RESERVA = {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: {},
-    layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#edf2f2' } }],
+    layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#f4f5f9' } }],
   };
   const ESPERA_ESTILO = 8000;
   const esc = (t) => GC.escaparHtml(t);
-  const AZUL = '#0f4c5c';
+  const AZUL = '#14161c';
+  // Risco nas cores da v2, as mesmas do mapa do painel (ML.COR_RISCO: --g-alta, --g-baixa, --suave).
+  const RISCO = (ML && ML.COR_RISCO) || { alto: '#e5484d', medio: '#f2c94c', baixo: '#6b7080' };
 
   // Áreas de risco como polígonos (o cidadão vê onde fica, não quantas famílias).
   const geoRisco = (areas) => ({ type: 'FeatureCollection', features: areas.map((a) => ({
@@ -35,10 +42,31 @@
       container: elemento, style: BASE_REAL ? ESTILO : ESTILO_RESERVA, bounds: limites, fitBoundsOptions: { padding: 24 },
       maxZoom: 17, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false,
     });
-    mapa.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: `${GC.cidade ? GC.cidade.nome : 'Vila Dourada'} (cidade fictícia)` }), 'bottom-left');
+    mapa.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: GC.cidade && GC.cidade.real ? `${GC.cidade.nome}: limites e escolas do IBGE e do INEP (bairros aproximados); ocorrências e números simulados` : `${GC.cidade ? GC.cidade.nome : 'Vila Dourada'} (cidade fictícia)` }), 'bottom-left');
     mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     mapa.touchZoomRotate.disableRotation();
     mapa.keyboard.disableRotation();
+
+    // A caixa do mapa muda de tamanho (girar o celular, mudar a janela, a capa que se arruma depois das letras):
+    // se ninguém mexeu no mapa, a cidade volta a caber inteira; se a pessoa já mexeu, só redesenha.
+    let naVisaoGeral = true;
+    let enquadrando = false;
+    mapa.on('movestart', () => { if (!enquadrando) naVisaoGeral = false; });
+    const enquadrar = (duration) => {
+      enquadrando = true; naVisaoGeral = true;
+      try { mapa.fitBounds(limites, { padding: 24, duration }); } finally { enquadrando = false; }
+    };
+    if (typeof ResizeObserver === 'function') {
+      let espera = null;
+      let tamanho = '';
+      new ResizeObserver(() => {
+        const novo = `${elemento.clientWidth}x${elemento.clientHeight}`;
+        if (novo === tamanho || !elemento.clientWidth) return;
+        tamanho = novo;
+        clearTimeout(espera);
+        espera = setTimeout(() => { mapa.resize(); if (naVisaoGeral) enquadrar(0); }, 120);
+      }).observe(elemento);
+    }
 
     // Formulário de pedido (js/portal-pedidos.js): o toque no mapa leva o alfinete até ali.
     if (opcoes.aoClicar) mapa.on('click', (e) => opcoes.aoClicar({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
@@ -62,7 +90,7 @@
     function montar() {
       if (mapa.getSource('bairros')) return;
       mapa.addSource('mascara', { type: 'geojson', data: ML.geoMascara(GC.data.bairros) });
-      mapa.addLayer({ id: 'mascara', type: 'fill', source: 'mascara', paint: { 'fill-color': '#dae2e3', 'fill-opacity': 0.72 } });
+      mapa.addLayer({ id: 'mascara', type: 'fill', source: 'mascara', paint: { 'fill-color': '#e7e8ee', 'fill-opacity': 0.72 } });
       mapa.addSource('bairros', { type: 'geojson', data: ML.geoBairros(GC.data.bairros), promoteId: 'id' });
       mapa.addLayer({ id: 'bairros', type: 'fill', source: 'bairros', paint: {
         'fill-color': AZUL,
@@ -72,17 +100,17 @@
       mapa.addLayer({ id: 'bairros-sel', type: 'line', source: 'bairros', filter: ['==', ['get', 'id'], ''], paint: { 'line-color': AZUL, 'line-width': 3 } });
       mapa.addSource('risco', { type: 'geojson', data: geoRisco(opcoes.areasRisco || []) });
       mapa.addLayer({ id: 'risco', type: 'fill', source: 'risco', paint: {
-        'fill-color': ['match', ['get', 'nivel'], 'alto', '#dc2626', 'medio', '#c2410c', '#eab308'], 'fill-opacity': 0.22 } });
-      // Hachura a 16° por cima da cor: a área de risco se lê sem depender da cor (manual, Acessibilidade).
+        'fill-color': ['match', ['get', 'nivel'], 'alto', RISCO.alto, 'medio', RISCO.medio, RISCO.baixo], 'fill-opacity': 0.22 } });
+      // Hachura a 16° por cima da cor: a área de risco se lê sem depender da cor (identidade-visual/proposta-v2.md, acessibilidade).
       if (GC.grafismo) {
-        [['alto', '#dc2626'], ['medio', '#c2410c'], ['baixo', '#17262b']].forEach(([k, c]) => {
+        [['alto', RISCO.alto], ['medio', RISCO.medio], ['baixo', RISCO.baixo]].forEach(([k, c]) => {
           const img = GC.grafismo.hachuraImagem(c);
           if (img && !mapa.hasImage(`ga-hachura-${k}`)) mapa.addImage(`ga-hachura-${k}`, { width: img.width, height: img.height, data: img.data }, { pixelRatio: img.pixelRatio });
         });
         mapa.addLayer({ id: 'risco-hachura', type: 'fill', source: 'risco', paint: { 'fill-pattern': ['match', ['get', 'nivel'], 'alto', 'ga-hachura-alto', 'medio', 'ga-hachura-medio', 'ga-hachura-baixo'] } });
       }
       mapa.addLayer({ id: 'risco-contorno', type: 'line', source: 'risco', paint: {
-        'line-color': ['match', ['get', 'nivel'], 'alto', '#dc2626', 'medio', '#c2410c', '#eab308'], 'line-width': 1.5, 'line-dasharray': [2, 1] } });
+        'line-color': ['match', ['get', 'nivel'], 'alto', RISCO.alto, 'medio', RISCO.medio, RISCO.baixo], 'line-width': 1.5, 'line-dasharray': [2, 1] } });
       mapa.addSource('rotulos', { type: 'geojson', data: ML.geoRotulos(GC.data.bairros) });
       mapa.addLayer({ id: 'rotulos', type: 'symbol', source: 'rotulos', layout: {
         'text-field': ['get', 'nome'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 10, 14, 13],
@@ -257,7 +285,7 @@
       centrar(lat, lng, zoom = 15) { mapa.easeTo({ center: [lng, lat], zoom, duration: 500 }); },
       remover() { mapa.remove(); },
       focarPonto(lat, lng) { mapa.easeTo({ center: [lng, lat], zoom: Math.max(mapa.getZoom(), ZOOM_SOLTO), duration: 600 }); },
-      visaoGeral() { mapa.fitBounds(limites, { padding: 24, duration: 600 }); },
+      visaoGeral() { enquadrar(600); },
       redimensionar() { mapa.resize(); },
       // Na capa do portal, a roda do mouse rola a página; no mapa em tela cheia, ela dá zoom.
       rolagem(ligada) { if (ligada) mapa.scrollZoom.enable(); else mapa.scrollZoom.disable(); },

@@ -13,13 +13,45 @@
     { id: 'crise', nome: 'Gabinete de crise' },
     { id: 'metas', nome: 'Metas, plano de ação e plano de governo' },
     { id: 'tarefas', nome: 'Demandas' },
+    { id: 'comunicacao', nome: 'Comunicação' },
+    { id: 'pessoas', nome: 'Pessoas' },
+    { id: 'ouvidoria', nome: 'Ouvidoria e participação' },
+    { id: 'financas', nome: 'Contratos e orçamento' },
     { id: 'configuracao', nome: 'Configuração' },
     { id: 'exportacao', nome: 'Exportação' },
+    { id: 'maia', nome: 'Maia' },
   ];
 
   // icone: nome do Tabler (ti-*). atencao: aparece destacado na tabela e conta no número "Acessos recusados".
   GC.ACOES_AUDITORIA = {
     entrar: { nome: 'Entrou no painel', grupo: 'acesso', icone: 'login-2' },
+    // O que a Maia fez com efeito (tela #/governanca). maia_resposta é rotina: tema, fontes, confiança e idade do
+    // dado, nunca o texto da pergunta; fica escondida como as entradas e se junta por pessoa e dia.
+    maia_arquivo: { nome: 'A Maia montou um arquivo', grupo: 'maia', icone: 'file-download' },
+    maia_acao: { nome: 'A Maia fez uma ação pedida na conversa', grupo: 'maia', icone: 'sparkles' },
+    maia_resposta: { nome: 'A Maia respondeu', grupo: 'maia', icone: 'message-2' },
+    // Avisos da Maia (js/ia/sinais.js): passar demanda ou abrir o preventivo por um aviso, dispensar ou calar o tipo.
+    maia_sinal: { nome: 'Aviso da Maia', grupo: 'maia', icone: 'radar' },
+    contrato_encaminhar: { nome: 'Decidiu o vencimento de contrato', grupo: 'financas', icone: 'file-certificate' },
+    contrato_sla: { nome: 'Lançou o SLA do contrato', grupo: 'financas', icone: 'gauge' },
+    contrato_glosa: { nome: 'Propôs glosa em contrato', grupo: 'financas', icone: 'receipt-off' },
+    contrato_ocorrencia: { nome: 'Registrou ocorrência do contrato', grupo: 'financas', icone: 'clipboard-text' },
+    orcamento_pedir: { nome: 'Pediu remanejamento de orçamento', grupo: 'financas', icone: 'arrows-exchange' },
+    orcamento_propor: { nome: 'Propôs remanejamento de orçamento', grupo: 'financas', icone: 'arrows-exchange' },
+    orcamento_cancelar: { nome: 'Cancelou pedido de remanejamento', grupo: 'financas', icone: 'x' },
+    orcamento_conferir: { nome: 'Deu parecer sobre remanejamento', grupo: 'financas', icone: 'clipboard-check' },
+    orcamento_decidir: { nome: 'Decidiu remanejamento de orçamento', grupo: 'financas', icone: 'gavel' },
+    // Despesa de exercícios anteriores (spec 2026-12-01): ref { tipo: 'dea', id } abre o processo no orçamento.
+    dea_abrir: { nome: 'Abriu processo de despesa de exercícios anteriores', grupo: 'financas', icone: 'receipt' },
+    dea_documento: { nome: 'Juntou documento ao processo de DEA', grupo: 'financas', icone: 'paperclip' },
+    dea_reenviar: { nome: 'Mandou de novo processo de DEA', grupo: 'financas', icone: 'send' },
+    dea_cancelar: { nome: 'Cancelou processo de DEA', grupo: 'financas', icone: 'x' },
+    dea_conferir: { nome: 'Deu parecer sobre DEA', grupo: 'financas', icone: 'clipboard-check' },
+    dea_devolver: { nome: 'Devolveu processo de DEA à secretaria', grupo: 'financas', icone: 'arrow-back-up' },
+    dea_negar: { nome: 'Negou despesa de exercícios anteriores', grupo: 'financas', icone: 'ban', atencao: true },
+    dea_reconhecer: { nome: 'Reconheceu dívida de exercícios anteriores', grupo: 'financas', icone: 'gavel' },
+    dea_empenhar: { nome: 'Empenhou despesa de exercícios anteriores', grupo: 'financas', icone: 'coin' },
+    ordem_empenhada: { nome: 'Empenhou o gasto de uma ordem', grupo: 'financas', icone: 'coin' },
     sair: { nome: 'Saiu do painel', grupo: 'acesso', icone: 'logout' },
     entrar_falhou: { nome: 'Acesso recusado', grupo: 'acesso', icone: 'lock-x', atencao: true },
     bloqueio: { nome: 'Acesso bloqueado por tentativas', grupo: 'acesso', icone: 'lock', atencao: true },
@@ -73,6 +105,7 @@
     meta_governo_editar: { nome: 'Mudou compromisso do plano de governo', grupo: 'metas', icone: 'pencil' },
     meta_governo_remover: { nome: 'Removeu compromisso do plano de governo', grupo: 'metas', icone: 'trash' },
     meta_governo_restaurar: { nome: 'Restaurou compromisso do plano de governo', grupo: 'metas', icone: 'restore' },
+    meta_governo_eixos: { nome: 'Mudou os eixos do plano de governo', grupo: 'metas', icone: 'layout-grid' },
     meta_governo_informar: { nome: 'Informou progresso de compromisso do plano de governo', grupo: 'metas', icone: 'progress-check' },
     reuniao_nota: { nome: 'Salvou notas da reunião', grupo: 'metas', icone: 'notes' },
     ajuda_pedir: { nome: 'Pediu ajuda a outra secretaria', grupo: 'ocorrencias', icone: 'heart-handshake' },
@@ -104,6 +137,17 @@
     agenda_feita: { nome: 'Marcou a visita ou conversa como feita', grupo: 'ocorrencias', icone: 'calendar-check' },
     agenda_cancelar: { nome: 'Cancelou a visita ou conversa', grupo: 'ocorrencias', icone: 'calendar-x' },
     acompanhar: { nome: 'Acompanhou a ocorrência', grupo: 'ocorrencias', icone: 'star' },
+    // O retorno da secretaria às decisões do prefeito, e a decisão dele sobre esse retorno.
+    agenda_confirmar: { nome: 'Confirmou a agenda com o prefeito', grupo: 'ocorrencias', icone: 'calendar-check' },
+    agenda_outro_horario: { nome: 'Pediu outro horário para a agenda', grupo: 'ocorrencias', icone: 'calendar-time' },
+    agenda_pauta: { nome: 'Mandou a pauta da agenda', grupo: 'ocorrencias', icone: 'notes' },
+    agenda_remarcar: { nome: 'Remarcou a visita ou conversa', grupo: 'ocorrencias', icone: 'calendar-event' },
+    adiamento_pedir_retomada: { nome: 'Pediu para retomar o adiado', grupo: 'ocorrencias', icone: 'clock-play' },
+    adiamento_manter: { nome: 'Manteve o adiamento', grupo: 'ocorrencias', icone: 'clock-pause' },
+    falso_alarme_contestar: { nome: 'Contestou o falso alarme', grupo: 'ocorrencias', icone: 'message-report' },
+    contestacao_aceitar: { nome: 'Aceitou a contestação e reabriu', grupo: 'ocorrencias', icone: 'lock-open' },
+    contestacao_manter: { nome: 'Manteve o falso alarme', grupo: 'ocorrencias', icone: 'ban' },
+    reconhecimento_repassar: { nome: 'Repassou o reconhecimento à equipe', grupo: 'ocorrencias', icone: 'speakerphone' },
     crise_abrir: { nome: 'Abriu gabinete preventivo', grupo: 'crise', icone: 'urgent' },
     crise_tarefa: { nome: 'Criou demanda no gabinete', grupo: 'crise', icone: 'list-check' },
     crise_avancar: { nome: 'Avançou demanda do gabinete', grupo: 'crise', icone: 'player-track-next' },
@@ -120,10 +164,44 @@
     tarefa_responder: { nome: 'Respondeu cobrança de demanda', grupo: 'tarefas', icone: 'message-reply' },
     tarefa_remarcar: { nome: 'Remarcou demanda', grupo: 'tarefas', icone: 'calendar-time' },
     tarefa_cancelar: { nome: 'Cancelou demanda', grupo: 'tarefas', icone: 'clipboard-x' },
+    // Comunicação (js/comunicacao.js): ref { tipo: 'post', id } abre a publicação.
+    comunicacao_criar: { nome: 'Escreveu publicação', grupo: 'comunicacao', icone: 'pencil-plus' },
+    comunicacao_editar: { nome: 'Editou publicação', grupo: 'comunicacao', icone: 'pencil' },
+    comunicacao_revisao: { nome: 'Enviou publicação para revisão', grupo: 'comunicacao', icone: 'send' },
+    comunicacao_devolver: { nome: 'Devolveu publicação', grupo: 'comunicacao', icone: 'arrow-back-up' },
+    comunicacao_aprovar: { nome: 'Aprovou publicação', grupo: 'comunicacao', icone: 'circle-check' },
+    comunicacao_ciente: { nome: 'Deu ciência de aviso da conferência', grupo: 'comunicacao', icone: 'eye-check' },
+    comunicacao_agendar: { nome: 'Agendou publicação', grupo: 'comunicacao', icone: 'calendar-time' },
+    comunicacao_desagendar: { nome: 'Desfez o agendamento', grupo: 'comunicacao', icone: 'calendar-off' },
+    comunicacao_publicar: { nome: 'Publicou nas redes', grupo: 'comunicacao', icone: 'speakerphone' },
+    comunicacao_retirar: { nome: 'Retirou publicação das redes', grupo: 'comunicacao', icone: 'trash-x', atencao: true },
+    comunicacao_cancelar: { nome: 'Cancelou publicação', grupo: 'comunicacao', icone: 'x' },
+    comunicacao_sugerir: { nome: 'Sugeriu pauta à assessoria', grupo: 'comunicacao', icone: 'bulb' },
+    comunicacao_config: { nome: 'Mudou a configuração das publicações', grupo: 'comunicacao', icone: 'settings' },
+    comunicacao_fundo: { nome: 'Mudou as imagens de fundo das publicações', grupo: 'comunicacao', icone: 'photo' },
+    comunicacao_responder: { nome: 'Respondeu menção nas redes', grupo: 'comunicacao', icone: 'message-reply' },
     tarefa_atualizar: { nome: 'Deu notícia de demanda', grupo: 'tarefas', icone: 'message-2' },
     tarefa_duvida: { nome: 'Tirou dúvida sobre demanda', grupo: 'tarefas', icone: 'help-circle' },
     tarefa_esclarecer: { nome: 'Respondeu dúvida sobre demanda', grupo: 'tarefas', icone: 'message-check' },
     tarefa_pedir_atualizacao: { nome: 'Pediu notícia de demanda', grupo: 'tarefas', icone: 'bell-ringing' },
+    ouvidoria_responder: { nome: 'Respondeu manifestação da ouvidoria', grupo: 'ouvidoria', icone: 'message-reply' },
+    ouvidoria_prorrogar: { nome: 'Pediu mais prazo na ouvidoria', grupo: 'ouvidoria', icone: 'calendar-time' },
+    ouvidoria_encaminhar: { nome: 'Passou manifestação a outra secretaria', grupo: 'ouvidoria', icone: 'arrow-forward-up' },
+    participacao_criar: { nome: 'Abriu votação ou consulta pública', grupo: 'ouvidoria', icone: 'checkbox' },
+    participacao_encerrar: { nome: 'Encerrou votação ou consulta pública', grupo: 'ouvidoria', icone: 'lock' },
+    campo_checkin: { nome: 'Chegou ao local da demanda', grupo: 'tarefas', icone: 'map-pin-check' },
+    campo_foto: { nome: 'Mudou foto de campo da demanda', grupo: 'tarefas', icone: 'camera' },
+    // Mural dos servidores (js/comunicados.js): ref { tipo: 'comunicado', id }. Ler não vai à auditoria.
+    comunicado_publicar: { nome: 'Publicou comunicado no mural', grupo: 'pessoas', icone: 'speakerphone' },
+    comunicado_editar: { nome: 'Editou comunicado do mural', grupo: 'pessoas', icone: 'pencil' },
+    comunicado_retirar: { nome: 'Retirou comunicado do mural', grupo: 'pessoas', icone: 'trash' },
+    comunicado_ciencia: { nome: 'Deu ciência de comunicado', grupo: 'pessoas', icone: 'circle-check' },
+    // Pedidos ao RH: a função saiu em 2/12; os nomes ficam só para ler registros antigos da auditoria.
+    rh_pedir: { nome: 'Fez pedido ao RH', grupo: 'pessoas', icone: 'send' },
+    rh_cancelar: { nome: 'Cancelou pedido ao RH', grupo: 'pessoas', icone: 'x' },
+    rh_chefia: { nome: 'Decidiu pedido como chefia', grupo: 'pessoas', icone: 'user-check' },
+    rh_atender: { nome: 'Atendeu pedido ao RH', grupo: 'pessoas', icone: 'circle-check' },
+    rh_recusar: { nome: 'Recusou pedido ao RH', grupo: 'pessoas', icone: 'circle-x' },
     crise_membro: { nome: 'Mudou a equipe da sala de crise', grupo: 'crise', icone: 'users-plus' },
     crise_pedido_membro: { nome: 'Pediu alguém da pasta para a sala', grupo: 'crise', icone: 'user-question' },
     crise_atualizacao: { nome: 'Mandou atualização à sala de crise', grupo: 'crise', icone: 'message-2' },
@@ -141,12 +219,14 @@
     regra_editada: { nome: 'Editou regra de alerta', grupo: 'configuracao', icone: 'bell-cog' },
     regra_excluida: { nome: 'Excluiu regra de alerta', grupo: 'configuracao', icone: 'bell-minus' },
     regra_restaurada: { nome: 'Restaurou regra de alerta ao padrão', grupo: 'configuracao', icone: 'restore' },
-    regra_limites: { nome: 'Mudou os limites de "Precisam de você"', grupo: 'configuracao', icone: 'adjustments-alt' },
+    regra_limites: { nome: 'Mudou os limites de "Pendentes"', grupo: 'configuracao', icone: 'adjustments-alt' },
     trocar_perfil: { nome: 'Trocou o perfil de acesso', grupo: 'configuracao', icone: 'user-cog' },
     trocar_cidade: { nome: 'Trocou a cidade da demonstração', grupo: 'configuracao', icone: 'building-community' },
     aparencia_pessoal: { nome: 'Mudou a própria aparência', grupo: 'conta', icone: 'brush' },
     aparencia_pasta: { nome: 'Mudou a aparência da pasta', grupo: 'configuracao', icone: 'palette' },
     aparencia_todos: { nome: 'Mudou a aparência padrão', grupo: 'configuracao', icone: 'palette' },
+    uso_padrao: { nome: 'Mudou o jeito de usar padrão', grupo: 'configuracao', icone: 'layout-grid' },
+    uso_preparar: { nome: 'Preparou o jeito de usar de alguém', grupo: 'pessoas', icone: 'user-cog' },
     marca: { nome: 'Mudou o nome ou o logo', grupo: 'configuracao', icone: 'photo-edit' },
     portal: { nome: 'Mudou o Portal do Cidadão', grupo: 'configuracao', icone: 'world' },
     entrega_confirmar: { nome: 'Confirmou a data de uma entrega', grupo: 'metas', icone: 'calendar-check' },
@@ -204,7 +284,7 @@
         for (let k = 0; k < n; k += 1) {
           add(hora(h0 + 1 + k * 2, r.entre(0, 59)), u, r.de(['ocorrencia_cobrar', 'ocorrencia_cobrar', 'ocorrencia_priorizar', 'ocorrencia_gabinete']), umaOcorrencia());
         }
-        if (r.prox() < 0.12) add(hora(15, r.entre(0, 59)), u, 'regra', { alvo: r.de(['Prazo estourado', 'Várias secretarias', 'Caso repetido no bairro']), detalhe: r.de(['Pausada', 'Retomada']) });
+        if (r.prox() < 0.12) add(hora(15, r.entre(0, 59)), u, 'regra', { alvo: r.de(['Fora do prazo', 'Várias secretarias', 'Caso repetido no bairro']), detalhe: r.de(['Pausada', 'Retomada']) });
         if (r.prox() < 0.08) add(hora(17, r.entre(0, 30)), u, 'exportar', { alvo: 'Auditoria', detalhe: 'CSV' });
         if (r.prox() < 0.6) add(hora(r.entre(18, 20), r.entre(0, 59)), u, 'sair');
       });
@@ -284,7 +364,7 @@
   };
 
   // Entradas e saídas: a rotina que a tela esconde de fábrica e junta por pessoa e dia.
-  GC.ACOES_ROTINA_AUDITORIA = ['entrar', 'sair'];
+  GC.ACOES_ROTINA_AUDITORIA = ['entrar', 'sair', 'maia_resposta'];
   const ROTINA = new Set(GC.ACOES_ROTINA_AUDITORIA);
 
   // filtros: { texto, usuarioId, grupo, acao, area, desde e ate (timestamps), atencao, semRotina }. area pega quem é da pasta
@@ -381,7 +461,7 @@
   // ---- instância do navegador ----
   const cidadeAtual = () => {
     if (GC.cidade) return GC.cidade.id;
-    try { return new URLSearchParams(window.location.search).get('cidade') || window.localStorage.getItem('vd-cidade') || 'media'; } catch (e) { return 'media'; }
+    try { return new URLSearchParams(window.location.search).get('cidade') || window.localStorage.getItem('gc-cidade') || (window.location ? 'itapipoca' : 'media'); } catch (e) { return 'media'; }
   };
   const CHAVE = 'vd-auditoria';
   GC.auditoria = GC.criarAuditoria({
