@@ -3,7 +3,7 @@
 .marcador-frota {
   display: flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 14px; cursor: pointer; white-space: nowrap;
   background: var(--cartao); border: 2px solid var(--positivo); color: var(--positivo); font-size: 13px; line-height: 20px;
-  box-shadow: 0 2px 6px rgba(11, 29, 34, 0.25);
+  box-shadow: 0 2px 6px rgba(20, 22, 28, 0.25);
 }
 .marcador-frota b { font-size: 12px; font-variant-numeric: tabular-nums; }
 .marcador-frota.atencao { border-color: var(--media); color: var(--media-texto); }
@@ -34,3 +34,30 @@
 .w-frota-agenda li.vencida { background: var(--critica-fundo); }
 .w-frota-agenda li.vencida .quando { color: var(--critica); }
 .w-frota-agenda li.hoje .quando { color: var(--media-texto); }
+
+/* Widget na identidade v2: ônibus e ambulâncias são duas colunas do mesmo cartão, separadas por um fio (sem
+   cartão dentro de cartão); os estados em 2 × 2; o aviso do contrato embaixo, na largura toda.
+   Uma classe a mais que css/indicadores-premium.css, que pinta o .w-frota-cartao como ladrilho. */
+.widget .w-frota .w-frota-colunas { gap: 0; }
+.widget .w-frota .w-frota-cartao { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0 24px 0 0; gap: 12px; }
+.widget .w-frota .w-frota-cartao + .w-frota-cartao { padding: 0 0 0 24px; border-left: 1px solid var(--linha); }
+.widget .w-frota h4 { margin: 0; align-items: flex-start; flex-wrap: nowrap; font-size: 15px; font-weight: 600; }
+.widget .w-frota h4 small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--suave); }
+.widget .w-frota h4 .btn-sec { flex: none; }
+.widget .w-frota .w-frota-disp { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; }
+.widget .w-frota .w-frota-disp b { font-size: 30px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; }
+.widget .w-frota .w-frota-disp span { margin-left: 2px; }
+.widget .w-frota .w-frota-estados { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.widget .w-frota .w-frota-estados li { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px; border-radius: var(--r-s); background: var(--tela); font-size: 12.5px; }
+.widget .w-frota .w-frota-estados b { display: inline; font-size: 18px; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
+.widget .w-frota .w-frota-estados li.ruim b { color: var(--texto); }
+.widget .w-frota .w-frota-estados li.ruim::after { content: ''; width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--g-alta); align-self: center; }
+.widget .w-frota .w-frota-nota b.ruim { color: var(--critica); }
+.widget .w-frota { container-type: inline-size; }
+.widget .w-frota .w-frota-colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (max-width: 520px) {
+  .widget .w-frota .w-frota-colunas { grid-template-columns: 1fr; }
+  .widget .w-frota .w-frota-cartao, .widget .w-frota .w-frota-cartao + .w-frota-cartao { padding: 0; border-left: 0; }
+  .widget .w-frota .w-frota-cartao + .w-frota-cartao { padding-top: 18px; margin-top: 18px; border-top: 1px solid var(--linha); }
+}
+.widget .w-frota .w-frota-estados li.ruim { color: var(--texto-2); }

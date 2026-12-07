@@ -1,0 +1,154 @@
+/* Ronda (js/ronda.js): o cartão do telão (css/mapa-modos.css e css/telao.css) em escala de computador, com
+   as ações e a navegação. Fica abaixo das gavetas (o detalhe abre ao lado do cartão), do aviso "Desfazer" e
+   da janela de confirmar. */
+
+body.ronda-ativa .menu, body.ronda-ativa .sob-topo, body.ronda-ativa .base-palco, body.ronda-ativa .doca,
+body.ronda-ativa .topo, body.ronda-ativa .dashboard, body.ronda-ativa .aviso-novo, body.ronda-ativa .widgets-mapa,
+body.ronda-ativa .mapa-legenda, body.ronda-ativa .linha-tempo, body.ronda-ativa .resumo-ml,
+body.ronda-ativa .palco .maplibregl-ctrl-bottom-left { display: none !important; }
+
+.telao.ronda {
+  z-index: 1400;
+  --tv-rotulo: 12px;
+  --tv-apoio: 13px;
+  --tv-corpo: 14px;
+  --tv-titulo: clamp(22px, calc(1.7 * var(--vw)), 30px);
+  --tv-num: clamp(22px, calc(1.8 * var(--vw)), 30px);
+}
+
+/* ---- Topo: marca, placar, trilha dos passos e saída ---- */
+.ronda-topo {
+  position: absolute; top: 16px; left: 16px; right: 16px; display: flex; align-items: center; gap: 12px;
+  padding: 8px 10px 8px 16px; border-radius: 14px; pointer-events: auto;
+  background: rgba(20, 22, 28, 0.9); color: var(--tv-texto); border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+.ronda-marca { display: inline-flex; align-items: center; gap: 6px; font-family: var(--fonte-titulo); font-size: 16px; font-weight: 750; white-space: nowrap; }
+.ronda-marca .ti { color: var(--ouro); font-size: 20px; }
+.ronda-placar {
+  font-size: 13px; color: var(--tv-apoio-cor); white-space: nowrap; font-variant-numeric: tabular-nums;
+  padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+.ronda-placar b { font-size: 16px; color: #86efac; }
+
+.ronda-trilha { flex: 1; min-width: 0; display: flex; align-items: center; gap: 3px; height: 32px; }
+.rt-passo {
+  position: relative; flex: 1 1 0; min-width: 4px; max-width: 44px; height: 8px; padding: 0; border: 0; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22); cursor: pointer; transition: height 0.15s, background 0.15s;
+}
+/* Alvo de toque maior que o traço. */
+.rt-passo::before { content: ''; position: absolute; inset: -12px -1px; }
+.rt-passo.sev-critica { background: rgba(239, 68, 68, 0.6); }
+.rt-passo.sev-alta { background: rgba(249, 115, 22, 0.55); }
+.rt-passo.sev-media { background: rgba(250, 204, 21, 0.5); }
+.rt-passo.decidido { background: #4ade80; }
+.rt-passo.saiu { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); cursor: default; }
+.rt-passo.cena { flex: none; width: 8px; background: var(--ouro); }
+.rt-passo:hover:not(:disabled) { height: 12px; }
+.rt-passo.atual { height: 16px; box-shadow: 0 0 0 2px #fbfbfd; }
+.rt-passo:focus-visible { outline: 2px solid var(--secundaria); outline-offset: 3px; }
+
+/* ---- Botões ---- */
+.ronda-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 10px; background: rgba(255, 255, 255, 0.06);
+  color: #fbfbfd; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.ronda-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+.ronda-btn:disabled { opacity: 0.4; cursor: default; }
+.ronda-btn .ti { font-size: 16px; color: inherit; }
+.ronda-btn kbd { background: rgba(255, 255, 255, 0.14); border: 0; color: inherit; font-size: 11px; padding: 1px 5px; border-radius: 4px; }
+.ronda-btn.principal { background: var(--ouro); border-color: transparent; color: #121418; }
+.ronda-btn.principal:hover:not(:disabled) { background: #f5c75a; }
+.ronda-btn.principal kbd { background: rgba(20, 22, 28, 0.14); }
+.ronda-btn.so-icone { width: 44px; min-height: 44px; padding: 0; flex: none; }
+.ronda-btn:focus-visible, .ronda-acao:focus-visible { outline: 2px solid var(--secundaria); outline-offset: 2px; }
+
+/* ---- Cartão ---- */
+.telao.ronda .ronda-cartao {
+  left: 16px; bottom: 16px; width: clamp(380px, calc(34 * var(--vw)), 540px); max-width: calc(calc(100 * var(--vw)) - 32px);
+  max-height: calc(calc(100 * var(--vh)) - 104px); overflow: auto; overscroll-behavior: contain;
+  border-left-width: 6px; border-radius: 18px; padding: 20px 22px;
+}
+.telao.ronda .ronda-cartao.cena { width: clamp(420px, calc(40 * var(--vw)), 620px); }
+.telao.ronda .ronda-cartao.fim { width: clamp(420px, calc(38 * var(--vw)), 580px); }
+.telao.ronda .tc-titulo { line-height: 1.15; }
+.telao.ronda .tc-prazo { margin-top: 14px; padding: 12px 14px; border-radius: 14px; }
+.telao.ronda .tn-num { padding: 10px 12px; border-radius: 12px; }
+.telao.ronda .tn-num b { font-size: clamp(26px, calc(2.2 * var(--vw)), 38px); }
+.telao.ronda .tn-relevo { height: 80px; }
+
+.ronda-feito {
+  display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(34, 197, 94, 0.16); color: #bbf7d0; font-size: var(--tv-corpo); font-weight: 700;
+}
+.ronda-feito .ti { font-size: 18px; color: #4ade80; }
+
+.ronda-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ronda-acao {
+  flex: 1 1 180px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px;
+  padding: 9px 12px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06); color: #fbfbfd; font: inherit; text-align: left; cursor: pointer;
+  transition: background 0.15s;
+}
+.ronda-acao:hover { background: rgba(255, 255, 255, 0.13); }
+.ronda-acao b { font-size: 14px; font-weight: 700; }
+.ronda-acao small { font-size: 12px; color: var(--tv-apoio-cor); line-height: 1.3; }
+.ronda-acao.principal { background: #fbfbfd; border-color: transparent; color: #121418; }
+.ronda-acao.principal:hover { background: #fff; }
+.ronda-acao.principal small { color: #3d5257; }
+.ronda-acoes .so-icone { align-self: stretch; height: auto; }
+
+.ronda-nav {
+  display: flex; align-items: center; gap: 10px; margin-top: 16px; padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.ronda-seguir { flex: 1; min-width: 0; font-size: 13px; color: var(--tv-apoio-cor); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ronda-seguir small { font-size: 12px; font-weight: 700; color: var(--tv-suave); margin-right: 6px; }
+
+/* ---- Celular: topo em duas linhas e o cartão como folha embaixo ---- */
+@media (max-width: 760px) {
+  .ronda-topo { top: 8px; left: 8px; right: 8px; flex-wrap: wrap; gap: 6px 10px; padding: 8px 8px 4px 12px; }
+  .ronda-tema, .ronda-btn kbd { display: none; }
+  .ronda-sair { margin-left: auto; width: 44px; min-height: 44px; padding: 0; }
+  .ronda-sair-txt { display: none; }
+  .ronda-trilha { order: 5; flex: 1 0 100%; height: 26px; }
+  .telao.ronda .ronda-cartao, .telao.ronda .ronda-cartao.cena, .telao.ronda .ronda-cartao.fim {
+    left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: calc(64 * var(--vh));
+    border-left: 0; border-top: 6px solid var(--cor); border-radius: 18px 18px 0 0; padding: 16px 16px 20px;
+  }
+  .ronda-acao { flex-basis: 140px; }
+  .ronda-acao small { display: none; }
+  .ronda-seguir { display: none; }
+  .ronda-nav { justify-content: space-between; }
+}
+
+/* ---- Entradas: "Começar a Ronda" no Resumo do dia (o botão da gaveta Alertas é um .btn-sec) ---- */
+.rd-ronda {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid transparent; background: var(--acao); color: var(--sobre-acao); font: inherit; font-weight: 600; font-size: 12.5px; white-space: nowrap;
+}
+.rd-ronda:hover { background: var(--acao-hover); }
+.rd-ronda:focus-visible { outline: 2px solid var(--secundaria); outline-offset: 2px; }
+.rd-ronda .ti { font-size: 15px; }
+.rd-sub:has(.rd-ronda) { align-items: center; flex-wrap: wrap; }
+
+/* ---- Abertura: os destaques do dia que não são alerta (o clique sai da Ronda e leva ao assunto) ---- */
+.ronda-destaques { margin-top: 14px; }
+.ronda-destaques > p { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--tv-suave); }
+.ronda-destaques ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ronda-destaque {
+  width: 100%; min-height: 44px; display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); color: #fbfbfd;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.ronda-destaque:hover { background: rgba(255, 255, 255, 0.12); }
+.ronda-destaque:focus-visible { outline: 2px solid var(--secundaria); outline-offset: 2px; }
+.ronda-destaque .ti { flex: none; font-size: 18px; color: var(--ouro); margin-top: 1px; }
+.ronda-destaque span { min-width: 0; }
+.ronda-destaque b { display: block; font-size: 13px; font-weight: 700; }
+.ronda-destaque small { display: block; font-size: 12px; color: var(--tv-apoio-cor); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.ronda-ativa .btn-voltar-inicio { display: none !important; }
+@media (max-width: 760px) { .ronda-destaques ul { grid-template-columns: 1fr; } }

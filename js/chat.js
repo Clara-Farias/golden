@@ -2,7 +2,7 @@
   // Plural pelo número (tom-de-voz.md): "1 rota atrasada", "3 rotas atrasadas", nunca "rota(s)".
   const plural = (n, um, varios) => `${n} ${Number(n) === 1 ? um : varios}`;
   const TIPO_CHART = { barra: 'bar', linha: 'line', pizza: 'doughnut' };
-  // Cores de série da marca (identidade-visual/dataviz.md): Lagoa, Fundo, Vinho, Terra e o cinza de contexto.
+  // Cores de série da marca (identidade-visual/proposta-v2.md): Lagoa, Fundo, Vinho, Terra e o cinza de contexto.
   // Nunca cor de alerta, Chama ou Estrela: o que diz que o gráfico é da Maia é o rodapé, não a cor.
   const PALETA = ['#2b98b0', '#085b87', '#931f5b', '#7a4800', '#b4c2c5'];
   const VIZ_CONTEXTO = '#b4c2c5';
@@ -26,7 +26,7 @@
     area.appendChild(canvas);
     box.appendChild(area);
     container.appendChild(box);
-    // Rosca só com até 3 fatias (dataviz.md); com mais, vira barra deitada.
+    // Rosca só com até 3 fatias (identidade-visual/proposta-v2.md); com mais, vira barra deitada.
     if (g.tipo === 'pizza' && g.rotulos.length > 3) g = { ...g, tipo: 'barra' };
     const pizza = g.tipo === 'pizza';
     const multi = g.series.length > 1;
@@ -43,7 +43,7 @@
         if (!deitado) return;
         const { ctx } = chart;
         ctx.save();
-        ctx.font = '600 11px Inter, system-ui, sans-serif';
+        ctx.font = '600 11px "Plus Jakarta Sans", system-ui, sans-serif';
         ctx.fillStyle = '#2c3e43';
         ctx.textBaseline = 'middle';
         chart.data.datasets.forEach((ds, i) => {
@@ -339,7 +339,7 @@
     let aba = 'conversa'; // aba aberta na Maia: 'conversa' (pergunta e resposta) ou 'avisos'
 
     // Estados da Maia no botão do topo (manual, "Dois desenhos, sete estados"): disponível, pensando,
-    // novidade (selo Egeu, sem número), alerta (selo na cor da severidade, com contagem) e fora do ar.
+    // novidade (selo na cor secundária, sem número), alerta (selo na cor da severidade, com contagem) e fora do ar.
     let alertasNaoLidos = 0;
     function estadoMaia(estado) {
       if (!el.botaoMaia) return;
@@ -349,11 +349,12 @@
       if (!recolhido || !el.naoLidas) return;
       naoLidas++;
       if (ehAlerta) alertasNaoLidos++;
+      // Só o alerta ganha selo (com o número). A novidade sem número saiu: um ponto solto não dizia nada.
       el.naoLidas.classList.toggle('maia-alerta', alertasNaoLidos > 0);
-      el.naoLidas.classList.toggle('maia-novidade', alertasNaoLidos === 0);
+      el.naoLidas.classList.remove('maia-novidade');
       el.naoLidas.textContent = alertasNaoLidos ? String(alertasNaoLidos) : '';
-      el.naoLidas.setAttribute('aria-label', alertasNaoLidos ? `${alertasNaoLidos} ${alertasNaoLidos === 1 ? 'alerta novo' : 'alertas novos'} da Maia` : 'Novidade da Maia');
-      el.naoLidas.hidden = false;
+      el.naoLidas.setAttribute('aria-label', `${alertasNaoLidos} ${alertasNaoLidos === 1 ? 'alerta novo' : 'alertas novos'} da Maia`);
+      el.naoLidas.hidden = alertasNaoLidos === 0;
     }
     // Fora do ar: cinza e parada; o resto do painel continua.
     const marcarConexao = () => { if (el.botaoMaia) el.botaoMaia.classList.toggle('maia-fora', navigator.onLine === false); };
@@ -405,7 +406,7 @@
       }
       const caixa = el.mensagens.getBoundingClientRect();
       const chat = el.mensagens.parentNode.getBoundingClientRect();
-      pilula.style.bottom = `${Math.max(8, chat.bottom - caixa.bottom + 10)}px`;
+      pilula.style.bottom = `${Math.max(8, (chat.bottom - caixa.bottom) / (GC.escalaDe ? GC.escalaDe(pilula) : 1) + 10)}px`;
       pilula.hidden = false;
     }
     el.mensagens.addEventListener('scroll', () => { if (noFim()) esconderNovas(); });
@@ -419,7 +420,7 @@
     function marcarOcupado(delta) {
       respondendo = Math.max(0, respondendo + delta);
       const ocupado = respondendo > 0;
-      if (btnEnviar) { btnEnviar.disabled = ocupado; btnEnviar.setAttribute('aria-label', ocupado ? 'Aguarde a resposta da Maia' : 'Enviar'); }
+      if (btnEnviar) { btnEnviar.disabled = ocupado; btnEnviar.setAttribute('aria-label', ocupado ? 'Aguarde a resposta da Maia' : 'Enviar pergunta'); }
       el.input.placeholder = ocupado ? 'A Maia está respondendo…' : placeholderOriginal;
       el.form.classList.toggle('ocupado', ocupado);
       el.sugestoes.classList.toggle('ocupado', ocupado);
@@ -434,7 +435,7 @@
     // Rola só o necessário para o topo de `alvo` ficar visível (se tudo couber, vai até o fim).
     function mostrarDoInicio(alvo) {
       const caixa = el.mensagens;
-      const topo = alvo.getBoundingClientRect().top - caixa.getBoundingClientRect().top + caixa.scrollTop - 8;
+      const topo = (alvo.getBoundingClientRect().top - caixa.getBoundingClientRect().top) / (GC.escalaDe ? GC.escalaDe(caixa) : 1) + caixa.scrollTop - 8;
       caixa.scrollTop = Math.min(topo, caixa.scrollHeight - caixa.clientHeight);
     }
     const enfileirar = (fn) => (fila = fila.then(fn).catch((e) => console.error(e)));
@@ -498,29 +499,12 @@
         rot.append('Versão SMS (sem acento, até 160 caracteres) ', cont, sms);
         box.appendChild(rot);
       }
-      // Post para redes (js/ia/rascunhos.js): versão curta para X e status do WhatsApp, até 280 caracteres.
-      let curto = null;
-      if (doc.curto !== undefined) {
-        const rot = criar('label', 'doc-sms-rotulo');
-        const cont = criar('span', 'doc-sms-cont');
-        curto = document.createElement('textarea');
-        curto.className = 'doc-sms';
-        curto.maxLength = 280;
-        curto.rows = 3;
-        curto.value = doc.curto;
-        const contar = () => { cont.textContent = `${curto.value.length}/280`; };
-        contar();
-        curto.addEventListener('input', contar);
-        curto.addEventListener('change', () => { doc.curto = curto.value; if (conversas) conversas.salvar(); });
-        rot.append('Versão curta (X e status do WhatsApp, até 280 caracteres) ', cont, curto);
-        box.appendChild(rot);
-      }
       const barra = criar('div', 'doc-acoes');
       const copiar = criar('button', 'doc-btn');
       copiar.type = 'button';
       copiar.innerHTML = '<i class="ti ti-copy" aria-hidden="true"></i> Copiar texto';
       copiar.onclick = async () => {
-        const t = campo.value + (sms ? `\n\nSMS: ${sms.value}` : '') + (curto ? `\n\nVersão curta: ${curto.value}` : '');
+        const t = campo.value + (sms ? `\n\nSMS: ${sms.value}` : '');
         try { await navigator.clipboard.writeText(t); } catch (e) { campo.select(); document.execCommand && document.execCommand('copy'); }
         copiar.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i> Copiado';
         setTimeout(() => { copiar.innerHTML = '<i class="ti ti-copy" aria-hidden="true"></i> Copiar texto'; }, 1800);
@@ -573,10 +557,11 @@
       msg.appendChild(box);
     }
 
-    // Player do resumo em áudio: a voz do aparelho (speechSynthesis), em português. Um player toca por vez.
+    // Player do resumo em áudio: a voz do aparelho, em português, pela dona única da fala (GC.falaMaia, js/voz.js):
+    // quem começa a falar (outro player, a leitura das respostas) avisa este, que volta ao "Ouvir".
     function playerAudio(roteiro) {
       const box = criar('div', 'arq-audio');
-      const fala = typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined' ? window.speechSynthesis : null;
+      const fala = GC.falaMaia && GC.falaMaia.suportada ? GC.falaMaia : null;
       const botao = (icone, rotulo) => { const b = criar('button', 'doc-btn'); b.type = 'button'; b.innerHTML = `<i class="ti ti-${icone}" aria-hidden="true"></i> ${rotulo}`; return b; };
       const ouvir = botao('player-play', 'Ouvir');
       const parar = botao('player-stop', 'Parar');
@@ -587,7 +572,7 @@
       roteiroBox.appendChild(criar('summary', null, 'Ler o roteiro'));
       roteiroBox.appendChild(criar('p', null, roteiro));
       const marcar = (tocando, pausado) => {
-        ouvir.innerHTML = `<i class="ti ti-${tocando && !pausado ? 'player-pause' : 'player-play'}" aria-hidden="true"></i> ${tocando && !pausado ? 'Pausar' : pausado ? 'Continuar' : 'Ouvir'}`;
+        ouvir.innerHTML = `<i class="ti ti-${tocando && !pausado ? 'player-pause' : 'player-play'}" aria-hidden="true"></i> ${tocando && !pausado ? 'Pausar' : pausado ? 'Retomar' : 'Ouvir'}`;
         parar.hidden = !tocando;
         estado.textContent = tocando ? (pausado ? 'Pausado' : 'Tocando…') : '';
       };
@@ -597,21 +582,13 @@
       } else {
         let tocando = false;
         ouvir.onclick = () => {
-          if (tocando && !fala.paused) { fala.pause(); return marcar(true, true); }
-          if (tocando && fala.paused) { fala.resume(); return marcar(true, false); }
-          fala.cancel();
-          const u = new SpeechSynthesisUtterance(roteiro);
-          u.lang = 'pt-BR';
-          const voz = fala.getVoices().find((v) => /^pt(-|_)BR/i.test(v.lang)) || fala.getVoices().find((v) => /^pt/i.test(v.lang));
-          if (voz) u.voice = voz;
-          u.rate = 1.02;
-          u.onend = () => { tocando = false; marcar(false); };
-          u.onerror = () => { tocando = false; marcar(false); };
+          if (tocando && !fala.pausada()) { fala.pausar(); return marcar(true, true); }
+          if (tocando && fala.pausada()) { fala.retomar(); return marcar(true, false); }
           tocando = true;
           marcar(true, false);
-          fala.speak(u);
+          fala.falar(roteiro, { aoFim: () => { tocando = false; marcar(false); } });
         };
-        parar.onclick = () => { fala.cancel(); tocando = false; marcar(false); };
+        parar.onclick = () => { fala.parar(); };
       }
       const linha = criar('div', 'arq-audio-botoes');
       linha.append(ouvir, parar, estado);
@@ -731,8 +708,8 @@
       async function responder() {
         const msg = balao('ia', 'Maia', !!pergunta);
         estadoMaia('pensando');
-        // Maia pensando (movimento.md, item 9): a estrela gira 90° encolhendo e uma onda sai do círculo.
-        msg.insertAdjacentHTML('beforeend', '<div class="digitando maia-pensando" role="status"><span class="mp-icone" aria-hidden="true"><i class="mp-onda"></i><i class="mp-anel"></i><i class="mp-estrela"></i></span><small>Consultando os dados da Prefeitura…</small></div>');
+        // Maia pensando (identidade-visual/proposta-v2.md, movimento): as Plêiades giram 90° encolhendo e uma onda sai do círculo.
+        msg.insertAdjacentHTML('beforeend', '<div class="digitando maia-pensando" role="status"><span class="mp-icone" aria-hidden="true"><i class="mp-onda"></i><i class="mp-anel"></i><i class="mp-pleiades"></i></span><small>Consultando os dados da Prefeitura…</small></div>');
         if (pergunta) rolar();
         const [resposta] = await Promise.all([Promise.resolve(respostaOuPromessa), esperar(atrasoMs)]);
         msg.querySelector('.digitando').remove();
@@ -810,7 +787,7 @@
         <div class="avisos-filtros" role="group" aria-label="Mostrar">${TIPOS_AVISO.map(([id, nome]) => `<button type="button" data-filtro="${id}" aria-pressed="${id === 'todos'}">${nome}<span class="avisos-n" data-n="${id}"></span></button>`).join('')}</div>
         <button type="button" class="avisos-limpar" hidden>Limpar</button>
       </div>
-      <p class="avisos-nota">O que chegou enquanto você usa o painel. Para decidir sobre um alerta, use <b>Alertas</b> no topo.</p>
+      <p class="avisos-nota">O que chegou enquanto você usa o painel. Para decidir sobre um alerta, use <b>Alertas</b> no menu.</p>
       <div class="avisos-lista" aria-live="polite"></div>`;
     el.mensagens.insertAdjacentElement('afterend', painelAvisos);
     el.mensagens.setAttribute('role', 'tabpanel');
@@ -835,6 +812,8 @@
       contAvisos.textContent = avisosNaoVistos > 99 ? '99+' : String(avisosNaoVistos);
       contAvisos.hidden = !avisosNaoVistos;
       abas.querySelector('[data-aba="avisos"]').setAttribute('aria-label', avisosNaoVistos ? `Atividade, ${avisosNaoVistos} ${avisosNaoVistos === 1 ? 'novidade' : 'novidades'}` : 'Atividade');
+      // O sino das notificações do Início (js/tela-inicio.js) acompanha esta conta.
+      document.dispatchEvent(new CustomEvent('gc:notificacoes', { detail: { n: avisosNaoVistos } }));
     }
     function mostrarAba(qual, foco) {
       aba = qual;
@@ -1117,6 +1096,9 @@
     // O "Resumo da semana" saiu do cabeçalho da Maia e foi para a doca (js/resumo-semana.js).
     if (el.btnResumo) el.btnResumo.addEventListener('click', () => aoPerguntar('Resumo da semana'));
 
-    return { ia, secretaria, prefeito, sugestoes, acoesProntas, recolher, retomar, memoria, novaConversa };
+    // Notificações (o sino do Início): quantas novidades a aba Atividade tem e abri-la.
+    const atividadeNaoVista = () => avisosNaoVistos;
+    function abrirAtividade() { recolher(false); mostrarAba('avisos', true); }
+    return { ia, secretaria, prefeito, sugestoes, acoesProntas, recolher, retomar, memoria, novaConversa, atividadeNaoVista, abrirAtividade };
   };
 })(window.GC = window.GC || {});

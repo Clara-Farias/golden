@@ -106,7 +106,7 @@
           <label class="cb-campo">O que precisa<select name="tipo"><option value="">Escolha</option>${tipos}</select></label>
           <label class="cb-campo">Detalhe<textarea name="texto" rows="2" maxlength="300" placeholder="Ex.: uma viatura para organizar a fila na porta da UBS"></textarea></label>
           <p class="op-nota">A outra pasta tem 1 h para responder. Se recusar ou não responder, você pode levar ao prefeito.</p>
-          ${rodape('Pedir')}
+          ${rodape('Pedir ajuda')}
         </form>` : ''}
       </section>`;
   };

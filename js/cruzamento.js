@@ -149,22 +149,24 @@
   }
   const rTexto = (r) => String(r).replace('.', ',');
 
-  // Grupos dos bairros pelas medianas da cidade: ruim nos dois, só em A, só em B, bom nos dois.
-  // "Ruim" segue o sentido do indicador (satisfação ruim é baixa; casos ruins são altos).
+  // Grupos dos bairros pelas medianas da cidade: piores nos dois, só no A, só no B, bem nos dois.
+  // "Pior" segue o sentido do indicador (satisfação ruim é baixa; casos ruins são altos).
+  // Os nomes moram só aqui (os do protótipo docs/propostas/v2/cruzamento.html): a tela, a legenda, as placas, o mapa
+  // principal (ML.GRUPOS lê daqui), a planilha e a Maia passam por rotulos(res) e nunca escrevem um nome próprio.
   const GRUPOS = {
-    ambos: { rotulo: 'Ruim nos dois' },
-    soA: { rotulo: 'Ruim só no 1º' },
-    soB: { rotulo: 'Ruim só no 2º' },
+    ambos: { rotulo: 'Piores nos dois' },
+    soA: { rotulo: 'Só no A' },
+    soB: { rotulo: 'Só no B' },
     nenhum: { rotulo: 'Bem nos dois' },
   };
 
-  // Linha do tempo (só quando os dois têm série mensal do mesmo conceito): índice com o 1º mês = 100 e a defasagem
+  // Linha do tempo (só quando os dois têm série mensal do mesmo conceito): índice com a média do ano = 100 e a defasagem
   // (B depois de A em 1 mês) quando ela explica melhor do que o mesmo mês.
   function tempo(A, B) {
     const sa = A.serie && A.serie();
     const sb = B.serie && B.serie();
     if (!sa || !sb) return null;
-    const ind = (s) => s.meses.map((v) => Math.round((v / (s.meses[0] || 1)) * 100));
+    const ind = (s) => { const m = media(s.meses) || 1; return s.meses.map((v) => Math.round((v / m) * 100)); };
     const mesmoMes = spearman(sa.meses, sb.meses);
     const depois = spearman(sa.meses.slice(0, -1), sb.meses.slice(1));
     const defasado = depois != null && mesmoMes != null && Math.abs(depois) >= Math.abs(mesmoMes) + 0.15;
@@ -208,7 +210,7 @@
       const pioraJunto = (f.sentido === 'direta') === (A.ruim === B.ruim);
       leitura.push(`Relação ${f.rotulo} nos ${n} bairros (ρ = ${rTexto(r)}): ${pioraJunto ? `onde ${A.curto} está pior, ${B.curto} também tende a estar` : `os dois tendem a ir em sentidos opostos: onde um está pior, o outro tende a estar melhor`}.`);
     }
-    if (grupos.ambos.length) leitura.push(`Ruins nos dois: ${nomes(grupos.ambos.slice(0, 5).map((p) => p.nome))}${grupos.ambos.length > 5 ? ` e mais ${grupos.ambos.length - 5}` : ''}.`);
+    if (grupos.ambos.length) leitura.push(`Piores nos dois:${nomes(grupos.ambos.slice(0, 5).map((p) => p.nome))}${grupos.ambos.length > 5 ? ` e mais ${grupos.ambos.length - 5}` : ''}.`);
     else leitura.push('Nenhum bairro está do lado ruim nos dois ao mesmo tempo.');
     if (fora.length) leitura.push(`Fora do padrão: ${nomes(fora.slice(0, 3).map((p) => p.nome))}. ${fora.length === 1 ? 'Ali' : 'Nesses bairros'}, um dos números está entre os piores sem o outro acompanhar: a causa deve estar em outro lugar.`);
     if (semDado.length) leitura.push(`Sem dado em ${semDado.length} ${semDado.length === 1 ? 'bairro' : 'bairros'} (${[A, B].some((i) => i.id === 'ubs') ? 'sem UBS no bairro' : [A, B].some((i) => i.id === 'coleta') ? 'sem rota de coleta medida' : 'sem medição'}).`);
@@ -259,8 +261,13 @@
 
   // A camada do mapa principal (contrato: mapa.tipo 'grupos'): todo bairro com os dois números pintado pelo grupo,
   // com a legenda dizendo qual é o 1º e qual é o 2º.
-  // Nomes dos grupos com os indicadores escritos ("Ruim só em B.O.s"): ninguém precisa lembrar qual é o 1º.
-  const rotulos = (res) => ({ ambos: 'Ruim nos dois', soA: `Ruim só em ${res.a.curto}`, soB: `Ruim só em ${res.b.curto}`, nenhum: 'Bem nos dois' });
+  // A regra única dos nomes: "Só no A" e "Só no B" sempre; onde há espaço (curto falso), o indicador vem junto entre
+  // parênteses ("Só no A (B.O.s)"), para ninguém precisar lembrar qual é o A. "Piores" e "Bem nos dois" não mudam.
+  const rotulos = (res, curto) => {
+    const r = Object.fromEntries(Object.entries(GRUPOS).map(([g, x]) => [g, x.rotulo]));
+    if (!curto && res) { r.soA = `${r.soA} (${res.a.curto})`; r.soB = `${r.soB} (${res.b.curto})`; }
+    return r;
+  };
   const mapa = (res) => ({
     tipo: 'grupos',
     grupos: Object.fromEntries(res.pontos.map((p) => [p.id, p.grupo])),

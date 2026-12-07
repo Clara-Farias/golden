@@ -6,23 +6,29 @@
   const MIN = 60000;
   // "Vai estourar": prazo acabando nas próximas GC.JANELA_ANTECIPA_MIN (2 h), em js/prazos.js.
   const NO_LOCAL_LONGO_MIN = 240; // equipe no local há mais de 4 h: conferir se já dá para resolver
-  const ORDEM = ['cobranca', 'explicacao', 'acao_cobrada', 'tarefa_cobrada', 'pessoa_gabinete', 'tarefa_duvida', 'delegada_prefeito', 'agenda_prefeito', 'ajuda_recebida', 'estourada', 'vai_estourar', 'tarefa_atrasada', 'pausa_longa', 'reaberta', 'pasta_definida', 'devolvida', 'delegada', 'ajuda_parada', 'meta_proposta', 'meta_vencida', 'acao_vencida', 'tarefa_vence', 'meta_sem_plano', 'no_local_longo'];
+  const ORDEM = ['cobranca', 'explicacao', 'acao_cobrada', 'tarefa_cobrada', 'pessoa_gabinete', 'tarefa_duvida', 'delegada_prefeito', 'agenda_prefeito', 'falso_alarme', 'ajuda_recebida', 'estourada', 'vai_estourar', 'sinal_prazo', 'priorizada', 'contrato_decidir', 'dea_reconhecer', 'dea_devolvido', 'ordem_sem_orcamento', 'dea_empenhar', 'tarefa_atrasada', 'pausa_longa', 'reaberta', 'pasta_definida', 'devolvida', 'ouvidoria', 'remanejamento_decidido', 'delegada', 'ajuda_parada', 'meta_proposta', 'meta_vencida', 'acao_vencida', 'tarefa_vence', 'tarefa_pendencia', 'reconhecimento', 'meta_sem_plano', 'no_local_longo'];
   GC.TIPOS_CAIXA = {
-    cobranca: { rotulo: 'Cobrança do prefeito', passo: 'Responder' },
-    explicacao: { rotulo: 'O prefeito pediu explicação', passo: 'Explicar' },
+    cobranca: { rotulo: 'Cobrança do prefeito', passo: 'Responder a cobrança' },
+    explicacao: { rotulo: 'O prefeito pediu explicação', passo: 'Escrever a explicação' },
     acao_cobrada: { rotulo: 'O prefeito cobrou uma ação do plano', passo: 'Dar nova data ou marcar feita' },
-    tarefa_cobrada: { rotulo: 'Demanda cobrada', passo: 'Responder' },
+    tarefa_cobrada: { rotulo: 'Demanda cobrada', passo: 'Responder a cobrança' },
     tarefa_duvida: { rotulo: 'Dúvida sobre uma demanda', passo: 'Responder a dúvida' },
+    tarefa_pendencia: { rotulo: 'Concluída com pendência', passo: 'Ver o que faltou' },
     pessoa_gabinete: { rotulo: 'A sala de crise pediu alguém da pasta', passo: 'Chamar um servidor' },
     tarefa_atrasada: { rotulo: 'Demanda atrasada', passo: 'Fazer ou pedir novo prazo' },
-    tarefa_vence: { rotulo: 'Demanda vence em breve', passo: 'Fazer' },
+    tarefa_vence: { rotulo: 'Demanda vence em breve', passo: 'Fazer a demanda' },
     delegada_prefeito: { rotulo: 'O prefeito delegou a você', passo: 'Decidir e dar o retorno' },
-    agenda_prefeito: { rotulo: 'Agenda com o prefeito', passo: 'Preparar' },
+    agenda_prefeito: { rotulo: 'Agenda com o prefeito', passo: 'Preparar a reunião' },
+    falso_alarme: { rotulo: 'O prefeito marcou como falso alarme', passo: 'Ver ou contestar' },
+    reconhecimento: { rotulo: 'O prefeito reconheceu a equipe', passo: 'Repassar à equipe' },
     reaberta: { rotulo: 'Reaberta pelo prefeito', passo: 'Despachar equipe' },
+    priorizada: { rotulo: 'Priorizada pelo prefeito', passo: 'Despachar equipe' },
     pasta_definida: { rotulo: 'O prefeito definiu que é sua', passo: 'Despachar equipe' },
     ajuda_recebida: { rotulo: 'Pedido de outra secretaria', passo: 'Aceitar ou recusar' },
-    estourada: { rotulo: 'Prazo estourado', passo: 'Despachar equipe' },
+    estourada: { rotulo: 'Fora do prazo', passo: 'Despachar equipe' },
     vai_estourar: { rotulo: 'Vai estourar', passo: 'Despachar equipe' },
+    // Aviso da Maia (js/ia/sinais.js, prazo_sem_equipe): mais ocorrências sem equipe perto do prazo do que equipes livres.
+    sinal_prazo: { rotulo: 'Faltam equipes', passo: 'Ver as equipes' },
     devolvida: { rotulo: 'Chegou devolvida', passo: 'Despachar equipe' },
     delegada: { rotulo: 'Delegada a você', passo: 'Abrir e atender' },
     ajuda_parada: { rotulo: 'Seu pedido de ajuda parou', passo: 'Levar ao prefeito' },
@@ -31,7 +37,15 @@
     acao_vencida: { rotulo: 'Ação do plano atrasada', passo: 'Fazer ou marcar feita' },
     meta_sem_plano: { rotulo: 'Fora da meta sem plano', passo: 'Registrar plano de ação' },
     no_local_longo: { rotulo: 'Equipe no local há muito tempo', passo: 'Conferir e resolver' },
+    ouvidoria: { rotulo: 'Manifestação da ouvidoria', passo: 'Responder ao morador' },
     pausa_longa: { rotulo: 'Prazo pausado há muito tempo', passo: 'Retomar ou explicar ao prefeito' },
+    contrato_decidir: { rotulo: 'Contrato vence sem decisão', passo: 'Decidir o vencimento' },
+    remanejamento_decidido: { rotulo: 'Remanejamento decidido', passo: 'Ver a decisão' },
+    // Despesa de exercícios anteriores (spec 2026-12-01): o secretário é o ordenador da pasta.
+    dea_reconhecer: { rotulo: 'Dívida de ano anterior para reconhecer', passo: 'Reconhecer ou negar' },
+    dea_devolvido: { rotulo: 'Processo de DEA devolvido', passo: 'Corrigir e mandar de novo' },
+    dea_empenhar: { rotulo: 'Dívida reconhecida sem empenho', passo: 'Marcar o empenho' },
+    ordem_sem_orcamento: { rotulo: 'Ordem sem empenho', passo: 'Empenhar ou pedir remanejamento' },
   };
 
   const restanteMin = (o, agora) => GC.prazoDe(o, agora).atendimento.restanteMin;
@@ -64,7 +78,14 @@
   // gabinete passam à frente de todo o resto; fora isso, a ordem dos tipos é a de sempre.
   const VENCE_EM_BREVE_MIN = 24 * 60;
   // gabinetes: os gabinetes ativos (js/crise.js): o pedido de "alguém da pasta" da sala vai ao secretário.
-  GC.caixaDeEntrada = function ({ ocorrencias = [], cobrancas = null, ajudas = null, pactos = null, acoesPrefeito = null, tarefas = [], indicadores = [], usuario = null, area, agora = GC.agora(), crise = false, gabinetes = [] } = {}) {
+  // ouvidoria: GC.ouvidoria (ou null): manifestações do portal para a pasta responder (nova, vencendo em
+  // GC.OUVIDORIA_VENCE_DIAS ou com o prazo passado). Só o secretário: o diretor de unidade não responde a ouvidoria.
+  // contratos: GC.contratos (ou null): contrato da pasta a 60 dias do fim sem decisão (contrato_decidir). orcamento:
+  // GC.registroOrcamento (ou null): remanejamento da pasta decidido e ainda não visto (remanejamento_decidido). Só o secretário.
+  // dea: GC.registroDEA (ou null): processo da pasta para reconhecer (não o que ele conferiu nem o da ordem dele),
+  // devolvido ou reconhecido sem empenho. ordens: GC.ordensCusto (ou null): ordem com custo em execução sem empenho,
+  // que vira DEA em 1º/01. Só o secretário.
+  GC.caixaDeEntrada = function ({ dea = null, ordens = null, sinais = [], contratos = null, orcamento = null, ouvidoria = null, ocorrencias = [], cobrancas = null, ajudas = null, pactos = null, acoesPrefeito = null, tarefas = [], indicadores = [], usuario = null, area, agora = GC.agora(), crise = false, gabinetes = [] } = {}) {
     const diretor = !!usuario && GC.nivelDe(usuario) === 'unidade'; // perfil criado com alcance 'delegadas' também
     const daPasta = ocorrencias.filter((o) => o.area === area && o.status !== 'resolvida' && (!diretor || o.delegadoA === usuario.id));
     // Ações do plano (fase 2): o diretor vê só as de que é responsável; metas e pedidos continuam só do secretário.
@@ -123,8 +144,26 @@
         .forEach((r) => itens.push({
           tipo: 'agenda_prefeito', ocorrenciaId: r.ocorrenciaId, acaoPrefeitoId: r.id, naAba: naAba(r.ocorrenciaId),
           titulo: r.retrato.titulo, bairroId: r.retrato.bairroId, severidade: r.retrato.severidade, venceEm: r.quando,
-          texto: `${GC.FORMAS_AGENDA[r.forma]}: ${GC.quandoAgenda ? GC.quandoAgenda(r.quando) : ''}${r.texto ? ` · ${r.texto}` : ''}`,
+          texto: `${GC.FORMAS_AGENDA[r.forma]}: ${GC.quandoAgenda ? GC.quandoAgenda(r.quando) : ''}${r.texto ? ` · ${r.texto}` : ''}${r.outroHorario ? ' · você pediu outro horário' : ''}`,
+          passo: r.outroHorario ? 'Esperar o novo horário' : !r.confirmadaEm ? 'Confirmar ou pedir outro horário' : !r.pauta ? 'Mandar a pauta' : null,
         }));
+      if (!diretor) {
+        // O prefeito marcou como falso alarme nas últimas 24 h: a pasta pode contestar (uma vez por marcação).
+        ocorrencias.filter((o) => o.area === area && o.falsoAlarme && agora - o.falsoAlarme.t < 24 * 60 * MIN
+          && !acoesPrefeito.todas().some((r) => r.tipo === 'contestacao' && r.ocorrenciaId === o.id && r.falsoEm === o.falsoAlarme.t))
+          .forEach((o) => itens.push({
+            tipo: 'falso_alarme', ocorrenciaId: o.id, naAba: true, titulo: o.titulo, bairroId: o.bairroId, severidade: o.severidade,
+            venceEm: o.falsoAlarme.t + 24 * 60 * MIN,
+            texto: `${(GC.MOTIVOS_FALSO_ALARME || {})[o.falsoAlarme.motivo] || 'Falso alarme'}${o.falsoAlarme.texto ? ` · ${o.falsoAlarme.texto}` : ''}`,
+          }));
+        // Reconhecimento do prefeito nos últimos 3 dias que ainda não chegou à equipe (mural dos servidores).
+        acoesPrefeito.todas().filter((r) => r.tipo === 'reconhecimento' && r.area === area && !r.repassadoEm && agora - r.em < 3 * 24 * 60 * MIN)
+          .forEach((r) => itens.push({
+            tipo: 'reconhecimento', ocorrenciaId: r.ocorrenciaId, acaoPrefeitoId: r.id, naAba: naAba(r.ocorrenciaId),
+            titulo: r.retrato.titulo, bairroId: r.retrato.bairroId, severidade: r.retrato.severidade, venceEm: null,
+            texto: `“${r.texto}”`,
+          }));
+      }
     }
 
     // O prefeito reabriu ou definiu que é da pasta, e ainda não há equipe (js/acoes-prefeito.js, gestos na store).
@@ -157,6 +196,19 @@
 
     // 3. Vai estourar nas próximas 2 h.
     GC.vaoEstourar(daPasta, agora).forEach((o) => por('vai_estourar', o, { texto: `Estoura em ${tempo(restanteMin(o, agora))} · sem equipe`, venceEm: venceEm(o), naAba: true }));
+    // Aviso da Maia de que as equipes livres não dão conta (só o secretário: quem despacha é ele). Não ocupa a
+    // ocorrência: ela continua aparecendo pelo prazo.
+    if (!diretor) {
+      (sinais || []).filter((s) => s.tipo === 'prazo_sem_equipe' && s.area === area).forEach((s) => itens.push({
+        tipo: 'sinal_prazo', sinal: s, ocorrenciaId: null, titulo: s.titulo.replace(/^[^:]+: /, ''), bairroId: null, severidade: 'alta',
+        texto: s.porque, venceEm: agora + s.horizonteH * 60 * MIN,
+      }));
+    }
+
+    // O prefeito priorizou e ainda não há equipe (o prazo já caiu pela metade; estourada e "vai estourar" vêm antes).
+    daPasta.filter((o) => semEquipe(o) && GC.acoesFeitas && GC.acoesFeitas(o).includes('priorizar'))
+      .sort((a, b) => restanteMin(a, agora) - restanteMin(b, agora))
+      .forEach((o) => por('priorizada', o, { texto: `Equipe em campo em até ${tempo(Math.max(1, restanteMin(o, agora)))} · sem equipe`, venceEm: venceEm(o), naAba: true }));
 
     // 4. Chegou devolvida de outra pasta e ainda sem equipe.
     daPasta.filter((o) => semEquipe(o) && (o.devolucoes || []).length && o.devolucoes[o.devolucoes.length - 1].para === area)
@@ -217,6 +269,16 @@
         texto: `${t.duvida.quem ? `${t.duvida.quem}: ` : ''}${t.duvida.texto}`,
       }));
 
+    // Concluída com pendência no campo (portal do servidor, spec 2026-11-18): até quem acompanha abrir a demanda
+    // pela caixa (GC.tarefas.verPendencia). Mesma regra da dúvida: o secretário vê as da pasta; o diretor, as que passou.
+    (tarefas || []).filter((t) => t.area === area && t.status === 'feita' && t.campo && t.campo.pendencia && !t.campo.pendencia.vistaEm
+      && (!usuario || t.responsavelId !== usuario.id)
+      && (diretor ? !!usuario && !!t.criadaPor && t.criadaPor.id === usuario.id : true))
+      .forEach((t) => itens.push({
+        tipo: 'tarefa_pendencia', tarefaId: t.id, titulo: t.texto, bairroId: null, severidade: 'media', naAba: false, venceEm: t.campo.pendencia.t,
+        texto: t.campo.pendencia.motivo,
+      }));
+
     // Metas (js/pactos.js): a proposta do prefeito, a meta vencida e o indicador fora da meta sem plano.
     if (pactos) {
       const nomeInd = (id) => (indicadores.find((i) => i.id === id) || (GC.CATALOGO_INDICADORES || []).find((i) => i.id === id) || { nome: id }).nome;
@@ -243,6 +305,60 @@
       }));
     }
 
+    // Ouvidoria do portal (js/ouvidoria.js): a nova (até 3 dias), a que vence logo e a vencida. O texto do morador
+    // vai até a tela #/ouvidoria; aqui, só o assunto e o prazo (nunca quem mandou).
+    if (ouvidoria && !diretor) {
+      const DIA = 1440 * MIN;
+      ouvidoria.lista({ area, situacao: ['recebida', 'na_secretaria'] }).forEach((m) => {
+        const dias = Math.ceil((m.prazoEm - agora) / DIA);
+        const nova = agora - m.criadaEm <= 3 * DIA;
+        if (!nova && dias > GC.OUVIDORIA_VENCE_DIAS) return;
+        const tipo = (GC.TIPOS_OUVIDORIA && GC.TIPOS_OUVIDORIA[m.tipo] || { nome: 'Manifestação' }).nome;
+        const prazo = dias < 0 ? `prazo de resposta passou há ${-dias} ${-dias === 1 ? 'dia' : 'dias'}` : dias === 0 ? 'responder hoje' : `responder em ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
+        itens.push({
+          tipo: 'ouvidoria', ouvidoriaProtocolo: m.protocolo, titulo: `${tipo}: ${m.assunto}`, bairroId: m.bairroId, severidade: dias < 0 ? 'alta' : 'media', naAba: false,
+          venceEm: m.prazoEm, texto: `${nova ? 'Nova · ' : ''}${prazo} · ${m.protocolo}`,
+          passo: m.tipo === 'elogio' ? 'Agradecer' : undefined,
+        });
+      });
+    }
+
+    // Contratos e orçamento (spec 2026-11-18, fase 2): o vencimento que pede decisão e a decisão do remanejamento.
+    if (contratos && !diretor) {
+      contratos.lista({ area }).filter((c) => c.precisaDecisao).forEach((c) => itens.push({
+        tipo: 'contrato_decidir', contratoId: c.id, titulo: c.objeto, bairroId: null, severidade: c.diasParaVencer <= 30 ? 'alta' : 'media', naAba: false,
+        venceEm: agora + Math.max(0, c.diasParaVencer) * 1440 * MIN, texto: c.porque,
+      }));
+    }
+    if (orcamento && !diretor) {
+      orcamento.daArea(area).filter((r) => r.area === area && r.vistoPelaPasta === false).forEach((r) => itens.push({
+        tipo: 'remanejamento_decidido', remanejamentoId: r.id, titulo: `R$ ${Number(r.valorMi).toLocaleString('pt-BR')} mi para ${(GC.orcamento && GC.orcamento.programa(r.para.programa) || { nome: 'o programa' }).nome}`,
+        bairroId: null, severidade: r.status === 'negado' ? 'alta' : 'media', naAba: false, venceEm: r.decididoEm,
+        texto: `${GC.STATUS_REMANEJAMENTO ? GC.STATUS_REMANEJAMENTO[r.status] : r.status}${r.status === 'parcial' ? `: R$ ${Number(r.valorAprovadoMi).toLocaleString('pt-BR')} mi` : ''}${r.justificativa ? ` · ${r.justificativa}` : ''}`,
+      }));
+    }
+    // Despesa de exercícios anteriores e as ordens que viram uma (spec 2026-12-01, fase 2).
+    if (dea && !diretor) {
+      const mi = (v) => `R$ ${Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi`;
+      const eu = usuario ? usuario.id : null;
+      dea.daArea(area).forEach((p) => {
+        const tipo = p.status === 'devolvido' ? 'dea_devolvido' : p.status === 'reconhecido' ? 'dea_empenhar'
+          : p.status === 'conferido' && !(eu && ((p.parecer && p.parecer.quem === eu) || (p.origem && p.origem.ordemDe === eu))) ? 'dea_reconhecer' : null;
+        if (!tipo) return;
+        itens.push({
+          tipo, deaId: p.id, titulo: `${mi(p.valorReconhecidoMi != null ? p.valorReconhecidoMi : p.valorMi)} a ${p.credor}`, bairroId: null,
+          severidade: tipo === 'dea_reconhecer' && GC.MOTIVOS_DEA && GC.MOTIVOS_DEA[p.motivo] && GC.MOTIVOS_DEA[p.motivo].pedeApuracao ? 'alta' : 'media', naAba: false,
+          venceEm: p.status === 'devolvido' && p.devolucao ? p.devolucao.em : p.abertoEm,
+          texto: tipo === 'dea_devolvido' && p.devolucao ? p.devolucao.nota : `Competência ${p.competencia.slice(5, 7)}/${p.competencia.slice(0, 4)} · ${GC.MOTIVOS_DEA ? GC.MOTIVOS_DEA[p.motivo].curto : p.motivo}`,
+        });
+      });
+    }
+    if (ordens && !diretor) {
+      ordens.riscoDea({ area }).forEach((o) => itens.push({
+        tipo: 'ordem_sem_orcamento', ordemTarefa: o.ref.id, titulo: o.texto, bairroId: null, severidade: o.semOrcamento ? 'alta' : 'media', naAba: false, venceEm: o.ordemEm,
+        texto: `R$ ${Number(o.valorMi).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi${o.semOrcamento ? ', sem disponível no programa' : ''}: vira dívida do ano que vem se não for empenhado até 31/12`,
+      }));
+    }
     // Diretor de unidade: o resto do que foi delegado a ele também entra (o que já apareceu num tipo urgente, não).
     if (diretor) {
       daPasta.forEach((o) => por('delegada', o, {

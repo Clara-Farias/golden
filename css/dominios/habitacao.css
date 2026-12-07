@@ -33,7 +33,7 @@
 .w-hab h4 small { font-weight: 400; font-size: 12px; color: var(--suave); }
 .w-hab-alerta {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  background: var(--critica-fundo); border: 1px solid var(--critica-borda); border-left: 4px solid var(--critica); border-radius: 10px; padding: 10px 12px;
+  background: var(--critica-fundo); border: 1px solid var(--critica-borda); border-left: 3px solid var(--critica); border-radius: 10px; padding: 10px 12px;
 }
 .w-hab-alerta b { display: block; color: var(--critica); font-size: 14px; }
 .w-hab-alerta small { font-size: 13px; color: var(--texto); }
@@ -45,7 +45,7 @@
 }
 .w-hab-fila button { grid-template-columns: 1fr auto; }
 .w-hab-lista button:hover { background: var(--sup-2); }
-.w-hab-lista .sit { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #fff; border-radius: 10px; padding: 1px 0; text-align: center; }
+.w-hab-lista .sit { font-size: 12px; font-weight: 700; color: #fff; border-radius: 10px; padding: 1px 0; text-align: center; }
 .w-hab-lista .sit.critica { background: var(--critica); }
 .w-hab-lista .sit.atencao { background: var(--media); }
 .w-hab-lista .sit.ok { background: var(--positivo); }

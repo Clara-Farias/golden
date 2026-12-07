@@ -26,11 +26,14 @@
   Object.assign(GC.TIPOS_ACAO_PREFEITO, {
     orgao: 'Órgão de fora acionado', aviso: 'Aviso à população', acompanhamento: 'Acompanhamento',
     reconhecimento: 'Reconhecimento', agenda: 'Visita ou conversa',
+    // O retorno da secretaria: a pasta contesta o falso alarme e o prefeito decide (reabre ou mantém).
+    contestacao: 'Contestação de falso alarme',
   });
   GC.ORGAOS_EXTERNOS = {
     energia: 'Concessionária de energia',
     agua: 'Companhia de água e esgoto',
     estado: 'Governo do estado',
+    uniao: 'Governo federal (ministério ou fundo)', // o ofício do recurso de fora em risco (js/ia/rascunhos.js)
     rodovia: 'Concessionária da rodovia',
     policia: 'Polícia Militar',
     bombeiros: 'Corpo de Bombeiros',
@@ -80,8 +83,14 @@
     if (r.tipo === 'acompanhamento') return r.estado === 'ativo';
     if (r.tipo === 'reconhecimento') return false; // é um registro, não fica "em curso"
     if (r.tipo === 'agenda') return r.estado === 'marcada' && t < r.quando + 2 * 60 * MIN; // até 2 h depois da hora
+    if (r.tipo === 'contestacao') return r.estado === 'aberta';
     return r.estado === 'ativo' && t < r.ate; // adiamento: só vale até a hora marcada
   };
+  // A secretaria respondeu e agora espera o prefeito: pediu para retomar o adiado, pediu outro horário para a
+  // agenda ou contestou o falso alarme. Vai para "Respostas das secretarias" (aba Cobranças) e "Esperam a sua decisão".
+  const esperaPrefeito = (r, t) => (r.tipo === 'adiamento' && ativa(r, t) && !!r.retomadaPedida)
+    || (r.tipo === 'agenda' && r.estado === 'marcada' && !!r.outroHorario)
+    || (r.tipo === 'contestacao' && r.estado === 'aberta');
   // Sem resposta no prazo: a explicação da secretaria e o retorno do órgão de fora.
   const vencidaEm = (r, t) => (r.tipo === 'explicacao' && r.estado === 'aberta' && t > r.prazoRespostaEm)
     || (r.tipo === 'orgao' && r.estado === 'aguardando' && t > r.prazoRetornoEm);
@@ -90,7 +99,7 @@
   GC.candidatosDelegacao = function (o, eu = null) {
     const usuarios = ((GC.data && GC.data.usuarios) || []).filter((u) => u.ativo !== false);
     const areas = (o && (o.areasEnvolvidas || [o.area])) || [];
-    const gabinete = usuarios.filter((u) => u.perfil === 'prefeito' && u.id !== eu);
+    const gabinete = usuarios.filter((u) => u.perfil === 'prefeito' && !u.papel && u.id !== eu); // a assessoria de comunicação não recebe ocorrência
     const secretarios = areas.map((a) => usuarios.find((u) => u.perfil === 'setor' && u.area === a && GC.nivelDe(u) !== 'unidade')).filter(Boolean);
     return [...gabinete, ...secretarios];
   };
@@ -116,15 +125,23 @@
     }
     if (r.tipo === 'aviso') return r.estado === 'publicado' ? '📢 Aviso no Portal do Cidadão' : '📢 Aviso retirado do portal';
     if (r.tipo === 'acompanhamento') return r.estado === 'ativo' ? '⭐ Você acompanha' : '⭐ Acompanhamento encerrado';
-    if (r.tipo === 'reconhecimento') return `👏 Reconhecimento à ${nomeSec(r.area)}`;
+    if (r.tipo === 'reconhecimento') return r.repassadoEm ? `👏 Reconhecimento à ${nomeSec(r.area)} · repassado à equipe` : `👏 Reconhecimento à ${nomeSec(r.area)}`;
+    if (r.tipo === 'contestacao') {
+      if (r.estado === 'aceita') return '🚫 Contestação aceita · a ocorrência foi reaberta';
+      if (r.estado === 'mantida') return '🚫 O prefeito manteve o falso alarme';
+      return `🚫 ${nomeSec(r.area)} contesta o falso alarme · espera o prefeito`;
+    }
     if (r.tipo === 'agenda') {
       const forma = GC.FORMAS_AGENDA[r.forma] || 'Agenda';
       if (r.estado === 'feita') return `📅 ${forma} feita`;
       if (r.estado === 'cancelada') return `📅 ${forma} cancelada`;
-      return t < r.quando ? `📅 ${forma} marcada para ${quandoTexto(r.quando)}` : `📅 ${forma} era ${quandoTexto(r.quando)} · marque se foi feita`;
+      if (r.outroHorario) return `📅 ${nomeSec(r.area)} pediu outro horário para a ${forma.toLowerCase()}`;
+      const conf = r.confirmadaEm ? ' · confirmada' : '';
+      return t < r.quando ? `📅 ${forma} marcada para ${quandoTexto(r.quando)}${conf}` : `📅 ${forma} era ${quandoTexto(r.quando)} · marque se foi feita`;
     }
     if (r.estado === 'retomado') return '🕰 Adiamento desfeito';
     const motivo = GC.MOTIVOS_ADIAMENTO[r.motivo] || 'adiada';
+    if (t < r.ate && r.retomadaPedida) return `🕰 Adiada · ${nomeSec(r.area)} pede para retomar`;
     return t < r.ate ? `🕰 Adiada por mais ${tt(r.ate - t)} · ${motivo}` : `🕰 O adiamento acabou há ${tt(t - r.ate)}`;
   };
 
@@ -179,6 +196,7 @@
     const api = {
       ativa: (r, t = agora()) => ativa(r, t),
       vencida: (r, t = agora()) => vencidaEm(r, t),
+      esperaPrefeito: (r, t = agora()) => esperaPrefeito(r, t),
       todas: () => (lista = ler()).slice(),
       buscar: (id) => (lista = ler()).find((r) => r.id === id) || null,
       daOcorrencia: (oid) => (lista = ler()).filter((r) => r.ocorrenciaId === oid),
@@ -261,9 +279,30 @@
         return mudar(id, (r) => {
           if (r.tipo !== 'adiamento' || !ativa(r, agora())) return falha('estado');
           r.estado = 'retomado';
+          r.retomadaPedida = null;
           passo(r, 'retomado', { quem });
           return null;
         }, 'retomado');
+      },
+      // A secretaria tem informação nova e pede ao prefeito que retome antes da hora (uma vez por vez). O adiamento
+      // continua valendo até ele decidir: desfazer (acima) ou manter.
+      pedirRetomada(id, motivo, quem = 'Secretaria') {
+        return mudar(id, (r) => {
+          if (r.tipo !== 'adiamento' || !ativa(r, agora())) return falha('estado');
+          if (r.retomadaPedida) return falha('ja_existe');
+          if (!texto(motivo)) return falha('texto');
+          r.retomadaPedida = { texto: texto(motivo), quem, em: agora() };
+          passo(r, 'retomada_pedida', { texto: texto(motivo), quem });
+          return null;
+        }, 'retomada_pedida');
+      },
+      manterAdiamento(id, obs = '', quem = 'Prefeito(a)') {
+        return mudar(id, (r) => {
+          if (r.tipo !== 'adiamento' || !ativa(r, agora()) || !r.retomadaPedida) return falha('estado');
+          r.retomadaPedida = null;
+          passo(r, 'mantido', { texto: texto(obs), quem });
+          return null;
+        }, 'mantido');
       },
 
       // ---- acionar órgão de fora ----
@@ -340,6 +379,16 @@
       },
       // Os reconhecimentos de uma pasta num período (pauta da reunião de resultados).
       reconhecimentos: (area, desde = 0) => ler().filter((r) => r.tipo === 'reconhecimento' && (!area || r.area === area) && r.em >= desde),
+      // A secretaria repassou o reconhecimento à equipe (um comunicado no mural dos servidores, js/comunicados.js).
+      marcarRepassado(id, comunicadoId, quem = 'Secretaria') {
+        return mudar(id, (r) => {
+          if (r.tipo !== 'reconhecimento' || r.repassadoEm) return falha('estado');
+          r.repassadoEm = agora();
+          r.comunicadoId = comunicadoId || null;
+          passo(r, 'repassado', { quem });
+          return null;
+        }, 'repassado');
+      },
 
       // ---- agendar visita ou conversa ----
       // pedido: { forma: 'visita' | 'conversa', quando: timestamp, texto }.
@@ -365,6 +414,78 @@
           return null;
         }, 'cancelada');
       },
+      // O lado da secretaria: confirmar a presença, pedir outro horário (com o porquê) ou mandar a pauta.
+      confirmarAgenda(id, quem = 'Secretaria') {
+        return mudar(id, (r) => {
+          if (r.tipo !== 'agenda' || r.estado !== 'marcada' || r.confirmadaEm) return falha('estado');
+          r.confirmadaEm = agora();
+          r.outroHorario = null;
+          passo(r, 'confirmada', { quem });
+          return null;
+        }, 'confirmada');
+      },
+      pedirOutroHorario(id, motivo, quem = 'Secretaria') {
+        return mudar(id, (r) => {
+          if (r.tipo !== 'agenda' || r.estado !== 'marcada') return falha('estado');
+          if (r.outroHorario) return falha('ja_existe');
+          if (!texto(motivo)) return falha('texto');
+          r.outroHorario = { texto: texto(motivo), quem, em: agora() };
+          r.confirmadaEm = null;
+          passo(r, 'outro_horario', { texto: texto(motivo), quem });
+          return null;
+        }, 'outro_horario');
+      },
+      mandarPauta(id, pauta, quem = 'Secretaria') {
+        return mudar(id, (r) => {
+          if (r.tipo !== 'agenda' || r.estado !== 'marcada') return falha('estado');
+          if (!texto(pauta)) return falha('texto');
+          r.pauta = texto(pauta);
+          passo(r, 'pauta', { texto: texto(pauta), quem });
+          return null;
+        }, 'pauta');
+      },
+      // O prefeito remarca (depois de um pedido de outro horário ou não): a confirmação de antes não vale mais.
+      remarcarAgenda(id, quando, quem = 'Gabinete') {
+        return mudar(id, (r) => {
+          if (r.tipo !== 'agenda' || r.estado !== 'marcada') return falha('estado');
+          const q = Number(quando);
+          if (!(q > agora())) return falha('quando');
+          r.quando = q;
+          r.outroHorario = null;
+          r.confirmadaEm = null;
+          passo(r, 'remarcada', { texto: quandoTexto(q), quem });
+          return null;
+        }, 'remarcada');
+      },
+
+      // ---- contestar o falso alarme (a secretaria) ----
+      // o: a ocorrência marcada como falso alarme. Uma contestação por marcação (o.falsoAlarme.t).
+      contestarFalsoAlarme(o, porque, de = {}) {
+        if (!o || !o.falsoAlarme) return falha('ocorrencia');
+        if (!texto(porque)) return falha('texto');
+        if (ler().some((r) => r.tipo === 'contestacao' && r.ocorrenciaId === o.id && r.falsoEm === o.falsoAlarme.t)) return falha('ja_existe');
+        return criar(o, 'contestacao', de, () => ({ texto: texto(porque), falsoEm: o.falsoAlarme.t, motivoFalso: o.falsoAlarme.motivo, estado: 'aberta' }), { aceitaResolvida: true });
+      },
+      // aceitar: o app reabre a ocorrência (gesto da store) e chama isto; manter: o falso alarme fica.
+      decidirContestacao(id, aceitar, obs = '', quem = 'Prefeito(a)') {
+        return mudar(id, (r) => {
+          if (r.tipo !== 'contestacao' || r.estado !== 'aberta') return falha('estado');
+          r.estado = aceitar ? 'aceita' : 'mantida';
+          passo(r, aceitar ? 'contestacao_aceita' : 'contestacao_mantida', { texto: texto(obs), quem });
+          return null;
+        }, aceitar ? 'contestacao_aceita' : 'contestacao_mantida');
+      },
+      // A ocorrência foi reaberta por outro caminho (o "Reabrir" do menu): a contestação aberta perde o sentido.
+      aoReabrir(oid) {
+        lista = ler();
+        const abertas = lista.filter((r) => r.ocorrenciaId === oid && r.tipo === 'contestacao' && r.estado === 'aberta');
+        if (!abertas.length) return 0;
+        const t = agora();
+        abertas.forEach((r) => { r.estado = 'aceita'; r.passos.push({ tipo: 'encerrada', em: t, quem: 'Sistema', texto: 'foi reaberta' }); });
+        A.gravar(chave, lista);
+        abertas.forEach((r) => emitir('encerrada', r));
+        return abertas.length;
+      },
       // Para a agenda do gabinete (GC.gestao.agenda): as marcadas que ainda vão acontecer.
       agendaDoGabinete: (t = agora()) => ler().filter((r) => r.tipo === 'agenda' && r.estado === 'marcada' && r.quando >= t - 2 * 60 * MIN)
         .map((r) => ({ tipo: r.forma === 'visita' ? 'visita' : 'reuniao', titulo: `${GC.FORMAS_AGENDA[r.forma]}: ${r.retrato.titulo}`, quando: r.quando, local: r.forma === 'visita' ? nomeBairro(r.retrato.bairroId) : nomeSec(r.area), alvo: r.ocorrenciaId })),
@@ -384,6 +505,24 @@
         A.gravar(chave, lista);
         abertas.forEach((r) => emitir('encerrada', r));
         return abertas.length;
+      },
+
+      // O prefeito passou a ocorrência a outra pasta ("Definir a pasta"): a delegação ao secretário da pasta que saiu
+      // perde o sentido (ele não opera mais a ocorrência). Explicação pedida, adiamento, órgão e aviso continuam.
+      aoMudarPasta(oid, de, para) {
+        if (!de || de === para) return 0;
+        lista = ler();
+        const t = agora();
+        const daPastaQueSaiu = (uid) => { const u = GC.buscarUsuario ? GC.buscarUsuario(uid) : null; return !!u && u.perfil === 'setor' && u.area === de; };
+        const soltas = lista.filter((r) => r.ocorrenciaId === oid && r.tipo === 'delegacao' && r.estado === 'ativa' && daPastaQueSaiu(r.para));
+        if (!soltas.length) return 0;
+        soltas.forEach((r) => {
+          r.estado = 'encerrada';
+          r.passos.push({ tipo: 'encerrada', em: t, quem: 'Sistema', texto: `passou à ${nomeSec(para)}` });
+        });
+        A.gravar(chave, lista);
+        soltas.forEach((r) => emitir('encerrada', r));
+        return soltas.length;
       },
 
       // Alguém está cuidando (a ocorrência sai do alarme e desce em "Precisam de você"): delegada, adiada até
@@ -413,7 +552,7 @@
           const diretor = !!usuario && GC.nivelDe(usuario) === 'unidade';
           const daPasta = lista.filter((r) => r.area === perfil.area);
           const delegadaAoDiretor = (r) => !diretor || (GC.storeAtual && (GC.storeAtual.buscar(r.ocorrenciaId) || {}).delegadoA === eu);
-          const EM_CURSO = ['adiamento', 'orgao', 'agenda', 'aviso'];
+          const EM_CURSO = ['adiamento', 'orgao', 'agenda', 'aviso', 'contestacao'];
           grupos = [
             { id: 'explicar', titulo: 'Explicações que o prefeito pediu', itens: daPasta.filter((r) => r.tipo === 'explicacao' && r.estado === 'aberta' && delegadaAoDiretor(r)).sort(porPrazo), conta: true },
             { id: 'delegadas', titulo: 'Delegadas a você pelo prefeito', itens: paraMim, conta: true },
@@ -427,8 +566,9 @@
           grupos = [
             { id: 'ler', titulo: 'Explicações para ler', itens: lista.filter((r) => r.tipo === 'explicacao' && r.estado === 'respondida'), conta: true },
             { id: 'delegadas', titulo: 'Delegadas a você', itens: paraMim, conta: true },
+            { id: 'respostas', titulo: 'Respostas das secretarias', itens: lista.filter((r) => esperaPrefeito(r, t)).sort((a, b) => b.em - a.em), conta: true },
             { id: 'sem_resposta', titulo: 'Sem resposta no prazo (secretarias e órgãos de fora)', itens: lista.filter((r) => vencidaEm(r, t)).sort(porPrazo), conta: true },
-            { id: 'andamento', titulo: 'Decisões em curso', itens: lista.filter((r) => ativa(r, t) && r.tipo !== 'acompanhamento' && !vencidaEm(r, t) && !(r.tipo === 'explicacao' && r.estado === 'respondida') && !paraMim.includes(r)).sort((a, b) => b.em - a.em) },
+            { id: 'andamento', titulo: 'Decisões em curso', itens: lista.filter((r) => ativa(r, t) && r.tipo !== 'acompanhamento' && !vencidaEm(r, t) && !esperaPrefeito(r, t) && !(r.tipo === 'explicacao' && r.estado === 'respondida') && !paraMim.includes(r)).sort((a, b) => b.em - a.em) },
             { id: 'acompanhando', titulo: 'Você acompanha', itens: lista.filter(meus).sort((a, b) => b.em - a.em) },
           ];
         }

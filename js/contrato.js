@@ -7,16 +7,18 @@
   const GRUPOS_MAPA = ['ambos', 'soA', 'soB', 'nenhum'];
   const NIVEIS = ['alta', 'media', 'baixa'];
   const textoAte = (t, max) => typeof t === 'string' && t.trim().length > 0 && t.length <= max;
-  const TIPOS_ACAO = ['mostrarMapa', 'agir', 'agirLote', 'focarOcorrencia', 'perguntar', 'criarAlerta', 'abrirCamada', 'abrirTela'];
+  // passarDemandaSinal e abrirPreventivoSinal: as ações dos sinais da Maia (js/ia/sinais.js). Abrem o formulário de
+  // sempre (Passar demanda) ou o gabinete preventivo; nada é feito sem a pessoa confirmar.
+  const TIPOS_ACAO = ['mostrarMapa', 'agir', 'agirLote', 'focarOcorrencia', 'perguntar', 'criarAlerta', 'abrirCamada', 'abrirTela', 'passarDemandaSinal', 'abrirPreventivoSinal'];
   // Arquivo gerado pela Maia (js/ia/arquivos.js): só dados; o arquivo é montado no clique de baixar.
-  const MODELOS_ARQUIVO = ['relatorio', 'prestacao', 'briefing', 'pauta', 'planilha', 'card', 'audio', 'cruzamento'];
+  const MODELOS_ARQUIVO = ['relatorio', 'prestacao', 'briefing', 'pauta', 'planilha', 'card', 'audio', 'cruzamento', 'plano_editorial'];
   const FORMATOS_ARQUIVO = ['pdf', 'doc', 'xlsx', 'csv', 'png', 'svg', 'txt'];
   // Telas que uma resposta pode abrir (ação abrirTela).
   // metas: a tela de metas da cidade; secretaria: a página da pasta (metas pactuadas e reunião, tema de metas da Maia).
-  const TELAS = ['relatorios', 'cruzamento', 'sazonal', 'entregas', 'regras', 'metas', 'secretaria', 'orcamento', 'publicacoes', 'governanca', 'fontes'];
+  const TELAS = ['relatorios', 'cruzamento', 'sazonal', 'entregas', 'regras', 'metas', 'secretaria', 'contratos', 'orcamento', 'comunicacao'];
   // Ação em lote (Maia v2, fase 4): só cobrar e priorizar; o gabinete de crise abre uma sala por vez.
   const ACOES_LOTE = ['cobrar', 'priorizar'];
-  const TIPOS_DOCUMENTO = ['oficio', 'comunicado', 'nota', 'resposta', 'post'];
+  const TIPOS_DOCUMENTO = ['oficio', 'comunicado', 'nota', 'resposta'];
   // Camadas fixas do mapa que uma resposta pode ligar (e, com id, focar num ponto delas).
   const CAMADAS = ['leitos', 'risco', 'obras', 'escolas', 'calor-bo', 'frota', 'coleta', 'farmacias', 'vigilancia', 'transito', 'habitacao', 'predios', 'economia', 'orcamento', 'eventos'];
   const ACOES_PREFEITO = ['cobrar', 'priorizar', 'gabinete'];
@@ -74,6 +76,8 @@
       else if (a.tipo === 'criarAlerta' && !alertaValido(a.payload)) erros.push(`acoes[${i}] criarAlerta inválida`);
       else if (a.tipo === 'abrirCamada' && (!CAMADAS.includes(a.payload.camada) || (a.payload.id !== undefined && !textoAte(a.payload.id, 120)))) erros.push(`acoes[${i}] abrirCamada inválida`);
       else if (a.tipo === 'abrirTela' && !(a.payload.rota && TELAS.includes(a.payload.rota.tela))) erros.push(`acoes[${i}] abrirTela inválida`);
+      else if (a.tipo === 'passarDemandaSinal' && !(textoAte(a.payload.sinalId, 160) && textoAte(a.payload.area, 40) && textoAte(a.payload.texto, 160) && Number.isFinite(a.payload.prazoH) && a.payload.prazoH >= 1)) erros.push(`acoes[${i}] passarDemandaSinal inválida`);
+      else if (a.tipo === 'abrirPreventivoSinal' && !textoAte(a.payload.areaId, 120)) erros.push(`acoes[${i}] abrirPreventivoSinal inválida`);
     });
     // Arquivo: { modelo, params (textos curtos), titulo, formatos }.
     const arq = r.arquivo;
@@ -86,7 +90,7 @@
     }
     // Rascunho (Maia v2, fase 4): { tipo, titulo, texto, sms? }. O SMS cabe em 160 caracteres.
     const doc = r.documento;
-    if (doc !== undefined && !(doc && TIPOS_DOCUMENTO.includes(doc.tipo) && textoAte(doc.titulo, 160) && textoAte(doc.texto, 6000) && (doc.sms === undefined || textoAte(doc.sms, 160)) && (doc.curto === undefined || textoAte(doc.curto, 280)))) erros.push('documento inválido');
+    if (doc !== undefined && !(doc && TIPOS_DOCUMENTO.includes(doc.tipo) && textoAte(doc.titulo, 160) && textoAte(doc.texto, 6000) && (doc.sms === undefined || textoAte(doc.sms, 160)))) erros.push('documento inválido');
     // Memória do turno (Maia v2, fase 2): o que a IA entendeu, para a próxima pergunta continuar desta.
     // { tema: id ou null, bairros: ids (até 5), periodo: null ou { id, rotulo, dias? } }.
     const mem = r.memoria;

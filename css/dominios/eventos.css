@@ -17,7 +17,7 @@
 .evento-frentes li.pendente { border-left-color: var(--media); }
 .evento-frentes li.atrasado { border-left-color: var(--critica); }
 .evento-frentes small { display: block; font-size: 12px; color: var(--suave); }
-.ev-sit { font-style: normal; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--positivo); }
+.ev-sit { font-style: normal; font-size: 11px; font-weight: 700; color: var(--positivo); }
 .ev-sit.pendente { color: var(--media-texto); }
 .ev-sit.atrasado { color: var(--critica); }
 
@@ -32,7 +32,7 @@
   border: 0; background: none; padding: 6px; border-radius: 8px; font: inherit; font-size: 13px; color: var(--texto); cursor: pointer; text-align: left;
 }
 .w-ev-lista button:hover { background: var(--sup-2); }
-.w-ev-lista .sit { margin-top: 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; color: #fff; border-radius: 10px; padding: 1px 0; text-align: center; }
+.w-ev-lista .sit { margin-top: 2px; font-size: 12px; font-weight: 700; color: #fff; border-radius: 10px; padding: 1px 0; text-align: center; }
 .w-ev-lista .sit.critica { background: var(--critica); }
 .w-ev-lista .sit.atencao { background: var(--media); color: var(--texto); }
 .w-ev-lista .sit.ok { background: var(--positivo); }

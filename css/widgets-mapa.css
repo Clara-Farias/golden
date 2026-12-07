@@ -29,7 +29,7 @@
   max-width: calc(100% - 2 * var(--wm-esq) - 2 * 300px);
 }
 /* Embaixo, o cartão fica baixo (está sobre a cidade) e rola por dentro (o cabeçalho nunca some). */
-.wm-lugar[data-lugar="baixo"] > .w-fixo { display: flex; flex-direction: column; max-height: min(28vh, 240px); }
+.wm-lugar[data-lugar="baixo"] > .w-fixo { display: flex; flex-direction: column; max-height: min(calc(28 * var(--vh)), 240px); }
 /* Um painel da doca aberto (Resumo do dia, da semana, Desde a última visita) ocupa o mesmo lugar: a faixa sai
    da frente até ele fechar, em vez de ficar escondida por baixo. */
 body:has(.doca-btn[aria-expanded="true"]) .wm-lugar[data-lugar="baixo"] { display: none; }
@@ -66,7 +66,7 @@ body:has(.doca-btn[aria-expanded="true"]) .wm-lugar[data-lugar="baixo"] { displa
 .widget.w-fixo.wm-p { width: 264px; }
 .widget.w-fixo.wm-m { width: 330px; }
 .widget.w-fixo.wm-l { width: 420px; }
-.w-fixo.wm-m .w-corpo, .w-fixo.wm-l .w-corpo { max-height: 44vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.w-fixo.wm-m .w-corpo, .w-fixo.wm-l .w-corpo { max-height: calc(44 * var(--vh)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .w-fixo > header { display: flex; align-items: center; gap: 2px; margin: 0 0 6px; }
 .w-fixo > header h3 {
   flex: 1; min-width: 0; margin: 0 0 0 2px; font-size: 13px; display: flex; align-items: center; gap: 6px;
@@ -125,7 +125,7 @@ body:has(.doca-btn[aria-expanded="true"]) .wm-lugar[data-lugar="baixo"] { displa
 .widgets-mapa.wm-arrastando [data-lugar="dir-cima"] { bottom: max(272px, calc(50% + 6px)); }
 .widgets-mapa.wm-arrastando [data-lugar="esq-baixo"], .widgets-mapa.wm-arrastando [data-lugar="dir-baixo"] { max-height: calc(50% - var(--wm-base) - 6px); }
 .widgets-mapa.wm-arrastando .wm-lugar.wm-alvo { outline-color: var(--acao); background: color-mix(in srgb, var(--acao) 12%, transparent); }
-.widgets-mapa.wm-arrastando .wm-lugar:not(:has(> *))::after {
+.widgets-mapa.wm-arrastando .wm-lugar:empty::after {
   content: attr(data-rotulo); margin: auto; padding: 0 12px; text-align: center;
   font-size: 12px; font-weight: 600; color: var(--navy);
 }
@@ -135,7 +135,7 @@ body:has(.doca-btn[aria-expanded="true"]) .wm-lugar[data-lugar="baixo"] { displa
 }
 .widget.w-fixo.wm-voando {
   position: fixed; left: 0; top: 0; z-index: 3000; pointer-events: none; cursor: grabbing;
-  box-shadow: 0 18px 40px rgba(11, 29, 34, 0.28); opacity: 0.94;
+  box-shadow: 0 18px 40px rgba(20, 22, 28, 0.28); opacity: 0.94;
 }
 body:has(.wm-voando) { cursor: grabbing; user-select: none; }
 
@@ -170,9 +170,9 @@ body.telao-ativo .widgets-mapa, body.tela-aberta .widgets-mapa { display: none !
     overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; align-items: flex-end;
   }
   .wm-lugar { display: contents; }
-  .widget.w-fixo { display: flex; flex-direction: column; max-height: 38vh; }
+  .widget.w-fixo { display: flex; flex-direction: column; max-height: calc(38 * var(--vh)); }
   .widget.w-fixo > .w-corpo { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
-  .widget.w-fixo.wm-p, .widget.w-fixo.wm-m, .widget.w-fixo.wm-l { width: min(300px, calc(100vw - 48px)); }
+  .widget.w-fixo.wm-p, .widget.w-fixo.wm-m, .widget.w-fixo.wm-l { width: min(300px, calc(calc(100 * var(--vw)) - 48px)); }
   .w-fixo .wm-alca, .wm-lugares, .wm-aj-dica, .wm-aj-lugar { display: none; }
   .w-fixo > header h3 { cursor: default; }
 }

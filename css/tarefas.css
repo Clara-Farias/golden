@@ -2,7 +2,6 @@
    "Passar tarefa" (folha lateral na tela #/demandas, no lugar nos blocos) e a tela #/tarefas. Os formulários e o
    bloco reaproveitam css/cobrancas.css (cb-form, cb-bloco).
    Cores: vermelho só para atrasada; cobrada (falta responder) e "vence hoje" em laranja (--alta). */
-.tf-bloco { border-left-color: var(--primaria); }
 .tf-bloco .cb-bloco-cab h3 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tf-bloco .cb-bloco-cab .btn-sec { font-size: 12px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .tf-lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -14,11 +13,9 @@
 .tf-fechadas summary { cursor: pointer; color: var(--suave); }
 
 /* Cartão */
-.tf-cartao { position: relative; min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--borda); border-left: 4px solid var(--borda-forte); border-radius: 10px; padding: 10px 12px; background: var(--cartao); }
-.tf-cartao.fazendo { border-left-color: var(--andamento, var(--acao)); }
-.tf-cartao.atrasada { border-left-color: var(--critica); }
-.tf-cartao.cobrada { border-left-color: var(--alta, var(--critica)); }
-.tf-cartao.feita { border-left-color: var(--positivo); }
+.tf-cartao { position: relative; min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; background: var(--cartao); }
+.tf-cartao.atrasada { border-left: 3px solid var(--critica); }
+.tf-cartao.cobrada { border-left: 3px solid var(--alta, var(--critica)); }
 .tf-cartao.cancelada { opacity: 0.65; }
 .tf-cartao.destaque { box-shadow: 0 0 0 2px var(--acao); }
 .tf-cartao-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; min-height: 26px; }
@@ -195,7 +192,7 @@ button.tf-ctx:focus-visible { outline: 2px solid var(--acao); outline-offset: 2p
 
 /* Grupos por urgência */
 .tf-grupo { margin: 0 0 18px; }
-.tf-grupo h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--suave); }
+.tf-grupo h3 { margin: 0 0 6px; font-size: 13px; color: var(--suave); }
 .tf-grupo.atrasada h3 { color: var(--critica-texto); }
 .tf-grupo.hoje h3 { color: var(--alta-texto, var(--texto)); }
 .tf-grupo h3 small { font-size: 12px; margin-left: 4px; }
@@ -232,3 +229,31 @@ button.tf-ctx:focus-visible { outline: 2px solid var(--acao); outline-offset: 2p
 .tf-local { margin: 2px 0; font-size: 13px; color: var(--texto); display: flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
 .tf-local .ti { color: var(--acao); flex: none; }
 .tf-detalhe { margin: 2px 0 4px; font-size: 13px; color: var(--suave); overflow-wrap: anywhere; }
+
+/* ---------- Do campo (portal do servidor, spec 2026-11-18): chegada, fotos, roteiro e pendência ---------- */
+.tf-sit.feita.pendencia { background: var(--alta-fundo); color: var(--alta-texto); }
+.tf-cartao.pendencia { border-left: 3px solid var(--alta); }
+.tf-campo { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--sup-2); border: 1px solid var(--borda); display: grid; gap: 6px; font-size: 12.5px; }
+.tf-campo p { margin: 0; }
+.tf-campo .ti { font-size: 14px; }
+.tf-campo-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.tf-campo-cab > span { color: var(--suave); }
+.tf-campo-chegada { color: var(--positivo); font-weight: 600; }
+.tf-campo-chegada.simulado { color: var(--andamento); }
+.tf-campo-sem, .tf-campo-sem-foto { color: var(--suave); }
+.tf-campo-fotos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 14px; }
+.tf-campo-momento { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tf-campo-momento > small { color: var(--suave); font-weight: 600; margin-right: 2px; }
+.tf-campo-foto { width: 56px; height: 42px; padding: 0; border: 1px solid var(--borda); border-radius: 6px; overflow: hidden; background: var(--sup-3); cursor: zoom-in; display: inline-grid; place-items: center; color: var(--suave); }
+.tf-campo-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tf-campo-foto.grande { width: min(320px, 100%); height: auto; cursor: zoom-out; }
+.tf-campo-foto.grande img { height: auto; }
+.tf-campo-pendencia { color: var(--alta-texto); }
+
+/* "Passar demanda" aberto por um aviso da Maia (js/ia/sinais.js, abrirDemandaSinal em js/app/telas.js): a folha mora
+   no <body>, então sobe acima das telas de #sobre (1500) e da barra de baixo do celular (o menu, 2000). */
+#sinal-demanda .tf-passar.tf-em-folha { z-index: 2010; }
+
+/* "Gera gasto?" (DEA): o custo da ordem no cartão; sem orçamento em pílula pêssego (estado que pede atenção) */
+.tf-custo-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 12px; color: var(--suave); }
+.tf-sem-orcamento { display: inline-block; padding: 1px 8px; border-radius: var(--r-pilula); background: var(--pessego); color: #14161c; font-weight: 600; font-size: 11px; }

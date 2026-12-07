@@ -11,7 +11,7 @@
 .w-barras i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--v); border-radius: 4px; background: var(--primaria); }
 .w-barras b { text-align: right; font-variant-numeric: tabular-nums; }
 .w-vmc { background: var(--sup-2); border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-.w-vmc.subindo { border-left: 4px solid var(--critica); }
+.w-vmc.subindo { border-left: 3px solid var(--critica); }
 .w-vmc h4 { margin: 0; }
 .w-vmc p { margin: 0; font-size: 13px; color: var(--suave); }
 .w-vmc-num b { font-size: 24px; color: var(--texto); margin-right: 4px; }

@@ -1,0 +1,91 @@
+/* ---------- gaveta Visualizações (js/filtros.js; a base continua em css/v3.css) ----------
+   Escura (tinta), como a gaveta Widgets e a da Maia: sobre o Início claro fica claro o que é a grade e o que é
+   a ferramenta. Leva data-tema="escuro" no index.html (os tokens do escuro valem só dentro dela); os apelidos de
+   styles.css e premium.css, resolvidos no :root, são refeitos aqui. Peças da v2: a em uso numa placa, as listas
+   em placas de canto --r-m com o ícone num círculo, "Em uso" em pílula, ações em círculo, campo e botão em
+   pílula, menu ⋯ opaco. */
+#gaveta-vistas {
+  --navy: var(--titulo); --sombra: var(--elev-1);
+  --divisor: color-mix(in srgb, var(--borda) 85%, transparent);
+  --tela: #101216; --cartao: #1d2027; --sup-2: #16181d; --sup-3: #262a33; --borda: #2c3039;
+  --vidro: #23262e; --vidro-borda: #353a45;
+  background: var(--tela); color: var(--texto);
+}
+/* Com o painel escuro, a gaveta fica um tom mais clara que ele (como a Widgets). */
+html[data-tema="escuro"] #gaveta-vistas {
+  --tela: #2a2e37; --cartao: #343944; --sup-2: #23262e; --sup-3: #3d434f; --borda: #444a56;
+  --vidro: #3a3f4b; --vidro-borda: #4b515e;
+}
+
+/* Cabeçalho */
+#gaveta-vistas .gaveta-cab h2, #gaveta-vistas .gaveta-cab h2 .ti { color: var(--titulo); }
+#gaveta-vistas .gaveta-cab p { color: var(--suave); }
+#gaveta-vistas .gaveta-x { color: var(--texto); background: var(--sup-3); }
+#gaveta-vistas .gaveta-x:hover { background: color-mix(in srgb, var(--texto) 16%, var(--sup-3)); }
+
+/* Botões e links */
+#gaveta-vistas .btn-sec { border-radius: var(--r-pilula); background: var(--cartao); color: var(--texto); border-color: var(--borda-forte); }
+#gaveta-vistas .btn-sec:hover { background: var(--sup-3); }
+#gaveta-vistas .btn-sec.principal { background: var(--acao); color: var(--sobre-acao); border-color: var(--acao); }
+#gaveta-vistas .btn-sec.principal:hover { background: var(--acao-hover); }
+#gaveta-vistas .link-acao { color: var(--titulo); text-decoration-color: color-mix(in srgb, var(--titulo) 45%, transparent); text-underline-offset: 3px; }
+#gaveta-vistas .link-acao:hover { text-decoration-color: currentColor; }
+#gaveta-vistas :is(button, input):focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; }
+
+/* A em uso: placa um tom acima, com "Alterada" em pílula pêssego. */
+#gaveta-vistas .vista-cartao { padding: 14px 16px; border-radius: var(--r-l); border: 1px solid var(--borda); background: var(--cartao); }
+#gaveta-vistas .vista-cartao.alterada { border-color: color-mix(in srgb, var(--g-media) 55%, var(--borda)); }
+#gaveta-vistas .vc-rotulo { font-family: var(--fonte-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.04em; }
+/* O pêssego claro fixo: dentro do data-tema="escuro", o --pessego vira o tom escuro e o texto tinta sumiria. */
+#gaveta-vistas .vc-alterada { padding: 2px 9px 2px 7px; border-radius: var(--r-pilula); background: #ffd9c7; color: #14161c; font-family: var(--fonte-texto); font-weight: 600; }
+#gaveta-vistas .vc-alterada .ponto { background: var(--g-media); }
+#gaveta-vistas .vc-nome { margin-top: 6px !important; font-family: var(--fonte-titulo); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--titulo); align-items: center; gap: 8px; }
+#gaveta-vistas .vc-nome .vista-emoji { margin-top: 0; }
+#gaveta-vistas .vc-enq { border-top-color: var(--borda); }
+
+/* Títulos das seções, com o contador em pílula */
+#gaveta-vistas .vl-secao { color: var(--suave); font-weight: 600; }
+#gaveta-vistas .vl-secao small { background: var(--sup-3); color: var(--texto); }
+#gaveta-vistas .vl-vazio { border: 0; border-radius: var(--r-m); background: var(--sup-2); color: var(--suave); padding: 12px 14px; line-height: 1.45; }
+
+/* Listas: placas com o ícone num círculo neutro */
+#gaveta-vistas .vistas-lista { gap: 8px; }
+#gaveta-vistas .vistas-lista li { border-radius: var(--r-m); border-color: var(--borda); background: var(--cartao); padding: 4px 8px 4px 4px; }
+#gaveta-vistas .vistas-lista li:hover { border-color: var(--borda-forte); }
+#gaveta-vistas .vistas-lista li.atual { border-color: var(--acao); box-shadow: none; }
+#gaveta-vistas .vistas-lista li.recem { border-color: var(--acao); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acao) 25%, transparent); }
+#gaveta-vistas .vista-aplicar { border-radius: calc(var(--r-m) - 4px); }
+#gaveta-vistas button.vista-aplicar:hover { background: var(--sup-3); }
+#gaveta-vistas button.vista-aplicar:hover b { color: var(--titulo); }
+#gaveta-vistas .vista-nome-linha { gap: 10px; }
+#gaveta-vistas .vista-nome-linha b { color: var(--titulo); font-weight: 600; }
+#gaveta-vistas .vista-aplicar small { padding-left: 42px; }
+#gaveta-vistas .vista-emoji { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--sup-3); color: var(--titulo); font-size: 16px; }
+#gaveta-vistas .vista-editar small { color: var(--suave); }
+#gaveta-vistas .vista-renomear { border-radius: var(--r-pilula); padding: 7px 14px; background: var(--sup-2); color: var(--texto); border-color: var(--acao); outline-color: color-mix(in srgb, var(--acao) 25%, transparent); }
+
+/* "Em uso" em pílula clara com o visto; as ações em círculo */
+#gaveta-vistas .vista-em-uso { padding: 3px 9px 3px 7px; border-radius: var(--r-pilula); background: var(--acao); color: var(--sobre-acao); }
+#gaveta-vistas .vistas-lista .icone { border-radius: 50%; color: var(--suave); }
+#gaveta-vistas .vistas-lista .icone:hover, #gaveta-vistas .vistas-lista .icone[aria-expanded="true"] { background: var(--sup-3); color: var(--titulo); }
+
+/* Menu ⋯: opaco (o vidro claro sumia no escuro) */
+#gaveta-vistas .vista-menu.vidro { background: var(--vidro); border: 1px solid var(--vidro-borda); border-radius: var(--r-m); box-shadow: var(--sombra-3); backdrop-filter: none; -webkit-backdrop-filter: none; }
+#gaveta-vistas .vista-menu hr { border-top-color: var(--vidro-borda); }
+#gaveta-vistas .vm-rotulo { font-family: var(--fonte-mono); font-weight: 500; letter-spacing: 0.04em; }
+#gaveta-vistas .vm-emoji { border-radius: 50%; }
+#gaveta-vistas .vm-emoji:hover, #gaveta-vistas .vm-item:hover:not(:disabled) { background: color-mix(in srgb, var(--texto) 10%, transparent); }
+#gaveta-vistas .vm-emoji.ativo { border-color: var(--acao); background: color-mix(in srgb, var(--acao) 14%, transparent); }
+#gaveta-vistas .vm-item { border-radius: var(--r-s); }
+#gaveta-vistas .vm-item.perigo:hover { background: color-mix(in srgb, var(--critica) 16%, transparent); }
+
+/* Pé: salvar o que está na tela */
+#gaveta-vistas .vista-form.gaveta-pe { background: var(--sup-2); border-top-color: var(--borda); gap: 8px; }
+#gaveta-vistas .vista-form-linha { gap: 8px; }
+#gaveta-vistas .vista-form-linha .btn-sec { justify-content: center; text-align: center; }
+#gaveta-vistas .vista-form-linha input { border-radius: var(--r-pilula); padding: 8px 14px; background: var(--cartao); color: var(--texto); border-color: var(--borda-forte); }
+#gaveta-vistas .vista-form-linha input::placeholder { color: var(--suave); }
+#gaveta-vistas .vista-form-linha input:focus { outline: none; border-color: var(--acao); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acao) 22%, transparent); }
+#gaveta-vistas .vista-enq { color: var(--suave); }
+#gaveta-vistas .vista-enq input { accent-color: var(--acao); }
+#gaveta-vistas .vista-erro { color: var(--critica); }

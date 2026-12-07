@@ -37,6 +37,22 @@
     'acidente': r('via_bloqueada E veiculos_envolvidos >= 2', ['Central de tráfego', 'Guarda Municipal'], 3),
     // Agenda de entregas (fase 3): medida pelas obras, desligada de fábrica (medir: false), 0 disparos no histórico.
     'entrega em risco': Object.assign(r('obra.esperado_pct - obra.avanco_pct > 15', ['Medições das obras', 'Agenda de entregas'], 0), { area: 'infraestrutura' }),
+    // Contratos e orçamento (fase 3): medidas nos contratos e na execução, desligadas de fábrica (medir: false), 0 disparos
+    // no histórico (o painel não muda). Sem pasta na regra (só a cidade muda); o alerta nasce na pasta do contrato ou do
+    // programa.
+    'contrato vencendo sem decisão': r('contrato.dias_para_vencer <= 60 E contrato.sem_encaminhamento', ['Cadastro de contratos'], 0),
+    'contrato fora do SLA': r('contrato.meses_fora_sla >= 2', ['Fiscalização dos contratos'], 0),
+    'aditivo perto do limite': r('contrato.aditivo_pct >= 22', ['Cadastro de contratos', 'Aditivos'], 0),
+    'execução abaixo do esperado': r('orcamento.esperado_pct - orcamento.pago_pct >= 15', ['Execução do orçamento'], 0),
+    // Recursos de fora e licitações (melhorias de 23/11, fase 1): no mesmo molde, desligadas de fábrica. Os limites dos
+    // recursos são os de GC.orcamento.LIMITES_RECURSO (js/data-orcamento.js): a tela e o alerta concordam.
+    'contrato sem licitação a tempo': r('contrato.dias_para_vencer <= 90 E NÃO contrato.coberto', ['Cadastro de contratos', 'Licitações'], 0),
+    'recurso em risco de devolução': r('recurso.dias_para_prazo <= 90 E recurso.executado_pct < 70', ['Convênios e transferências'], 0),
+    'recurso em atenção': r('recurso.dias_para_prazo <= 180 E recurso.executado_pct < 50', ['Convênios e transferências'], 0),
+    // Despesa de exercícios anteriores (spec 2026-12-01, fase 3): no mesmo molde, desligadas de fábrica. O risco é o
+    // riscoDea de GC.contratos (o mesmo do bloco de #/orcamento e do sinal da Maia).
+    'contrato pode virar DEA': r('contrato.risco_dea > 0', ['Cadastro de contratos', 'Execução da despesa'], 0),
+    'DEA acima do comum': r('programa.dea_pct >= 2', ['Execução da despesa'], 0),
   };
 
   // A mesma regra em linguagem de gente (é o que o prefeito lê; a expressão fica em "ver regra técnica").
@@ -63,6 +79,15 @@
     'surto': 'Casos suspeitos acima do dobro do normal para a época',
     'acidente': 'Via bloqueada por acidente com 2 ou mais veículos',
     'entrega em risco': 'Obra com o feito mais de 15 pontos abaixo do esperado pelo tempo que já passou',
+    'contrato vencendo sem decisão': 'Contrato a 60 dias ou menos do fim da vigência sem decisão de prorrogar, licitar ou encerrar',
+    'contrato fora do SLA': 'Contrato com o SLA abaixo da meta por 2 meses seguidos',
+    'aditivo perto do limite': 'Contrato com 22% ou mais de aditivos de valor (o limite da lei é 25%)',
+    'execução abaixo do esperado': 'Programa com o pago 15 pontos ou mais abaixo do esperado até o mês',
+    'contrato sem licitação a tempo': 'Contrato a 90 dias ou menos do fim sem licitação que termine antes, nem decisão de prorrogar, contratar em emergência ou encerrar',
+    'recurso em risco de devolução': 'Recurso de fora a 90 dias ou menos do prazo para gastar, com menos de 70% executado',
+    'recurso em atenção': 'Recurso de fora a 180 dias ou menos do prazo para gastar, com menos de 50% executado',
+    'contrato pode virar DEA': 'Contrato cujo serviço segue sem cobertura até 31/12: o que for feito vira dívida do ano que vem',
+    'DEA acima do comum': 'Programa com 2% ou mais da dotação gastos com dívida de anos anteriores',
   };
   Object.entries(TEXTOS).forEach(([tipo, texto]) => { if (regras[tipo]) regras[tipo].texto = texto; });
 
@@ -93,6 +118,15 @@
     'surto': [[c('casos_vs_media_sazonal', '>', 2)]],
     'acidente': [[sim('via_bloqueada'), c('veiculos_envolvidos', '>=', 2)]],
     'entrega em risco': [[c('atraso_ritmo_pp', '>', 15)]],
+    'contrato vencendo sem decisão': [[c('contrato_vence_dias', '<=', 60)]],
+    'contrato fora do SLA': [[c('contrato_meses_fora_sla', '>=', 2)]],
+    'aditivo perto do limite': [[c('aditivo_pct', '>=', 22)]],
+    'execução abaixo do esperado': [[c('execucao_atraso_pp', '>=', 15)]],
+    'contrato sem licitação a tempo': [[sim('contrato_sem_cobertura')]],
+    'recurso em risco de devolução': [[c('recurso_prazo_dias', '<=', 90), c('recurso_executado_pct', '<', 70)]],
+    'recurso em atenção': [[c('recurso_prazo_dias', '<=', 180), c('recurso_executado_pct', '<', 50)]],
+    'contrato pode virar DEA': [[c('risco_dea_mi', '>', 0)]],
+    'DEA acima do comum': [[c('dea_pct', '>=', 2)]],
   };
   Object.entries(CONDICOES).forEach(([tipo, [condicoes, combinar]], i) => {
     if (regras[tipo]) Object.assign(regras[tipo], { condicoes, combinar: combinar || 'E', ordem: (i + 1) * 10 });

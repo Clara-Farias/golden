@@ -21,8 +21,9 @@
     const s = document.createElement('div');
     s.className = 'ga-feito-selo';
     s.innerHTML = CHECK;
-    s.style.left = `${Math.round(rect.left + rect.width / 2)}px`;
-    s.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+    const z = (GC.escalaTela ? GC.escalaTela() : 1); // pixels da tela → medida de CSS
+    s.style.left = `${Math.round((rect.left + rect.width / 2) / z)}px`;
+    s.style.top = `${Math.round((rect.top + rect.height / 2) / z)}px`;
     document.body.appendChild(s);
     setTimeout(() => s.remove(), 1100);
   }

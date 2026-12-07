@@ -2,7 +2,7 @@
 /* ---- Leitos (Fase 1 do workshop de 04/11): pino no mapa, popup e widget ---- */
 .marcador-leito {
   display: flex; align-items: center; gap: 3px; padding: 2px 7px 2px 4px; border-radius: 14px;
-  background: var(--cartao); border: 2px solid var(--positivo); box-shadow: 0 2px 6px rgba(11, 29, 34, 0.25);
+  background: var(--cartao); border: 2px solid var(--positivo); box-shadow: 0 2px 6px rgba(20, 22, 28, 0.25);
   font-size: 12px; line-height: 20px; white-space: nowrap; cursor: pointer;
 }
 .marcador-leito b { font-variant-numeric: tabular-nums; color: var(--positivo); }

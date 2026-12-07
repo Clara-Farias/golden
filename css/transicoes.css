@@ -1,0 +1,44 @@
+/* Transições da zona de trabalho (identidade-visual/proposta-v2.md). Só transform e opacity,
+   salvo a altura do acordeão, que o navegador anima sem JS. Com reduzir movimento, tudo direto. */
+
+/* 29 · Algarismo que troca (js/transicoes.js, GC.trocarNumero): o antigo sai, o novo entra no mesmo lugar. */
+.tr-num { font-variant-numeric: tabular-nums; }
+.tr-dig { position: relative; display: inline-block; }
+.tr-dig > span {
+  display: inline-block;
+  animation: tr-dig-entra var(--dur-media, 300ms) var(--ease-sai, ease-out) var(--tr-atraso, 0ms) both;
+}
+.tr-dig::before {
+  content: attr(data-antes); position: absolute; inset: 0; text-align: center; pointer-events: none;
+  animation: tr-dig-sai var(--dur-curta, 200ms) var(--ease-entra, ease-in) var(--tr-atraso, 0ms) both;
+}
+.tr-dig.desce > span { --tr-de: -0.5em; }
+.tr-dig.desce::before { --tr-para: 0.5em; }
+@keyframes tr-dig-entra { from { opacity: 0; transform: translateY(var(--tr-de, 0.5em)); } }
+@keyframes tr-dig-sai { to { opacity: 0; transform: translateY(var(--tr-para, -0.5em)); } }
+
+/* 31 · Acordeão: todo <details> abre e fecha pela altura (navegador com interpolate-size; nos outros, de estalo).
+   Os menus de "⋯" (summary só com ícone) ficam de fora pela marca data-flutua no <details>: o menu deles flutua
+   e não pode ser cortado. Nada de :has() aqui: preso a um pseudo-elemento, ele fazia o Chrome recalcular o estilo
+   da página inteira a cada elemento inserido em qualquer lugar (100 ms ou mais por mudança; o
+   tests/desempenho-css.test.js cobra). */
+@supports (interpolate-size: allow-keywords) {
+  details { interpolate-size: allow-keywords; }
+  details:not([data-flutua])::details-content {
+    block-size: 0; overflow-y: clip; opacity: 0;
+    transition: block-size var(--dur-curta, 200ms) var(--ease-entra, ease-in),
+      opacity var(--dur-curta, 200ms) var(--ease-entra, ease-in),
+      content-visibility var(--dur-curta, 200ms) allow-discrete;
+  }
+  details[open]:not([data-flutua])::details-content {
+    block-size: auto; opacity: 1;
+    transition-duration: var(--dur-media, 300ms);
+    transition-timing-function: var(--ease-move, ease);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-dig > span, .tr-dig::before { animation: none; }
+  .tr-dig::before { content: none; }
+  details::details-content { transition: none !important; }
+}

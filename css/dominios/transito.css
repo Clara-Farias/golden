@@ -29,7 +29,7 @@
   border: 0; background: none; padding: 5px 6px; border-radius: 8px; font: inherit; font-size: 13px; color: var(--texto); cursor: pointer; text-align: left;
 }
 .w-transito-lista button:hover { background: var(--sup-2); }
-.w-transito-lista .sit { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #fff; border-radius: 10px; padding: 1px 0; text-align: center; }
+.w-transito-lista .sit { font-size: 12px; font-weight: 700; color: #fff; border-radius: 10px; padding: 1px 0; text-align: center; }
 .w-transito-lista .sit.critica { background: var(--critica); }
 .w-transito-lista .sit.atencao { background: var(--media); }
 .w-transito-lista .sit.ok { background: var(--positivo); }

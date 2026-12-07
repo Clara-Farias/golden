@@ -6,7 +6,7 @@
 
 .w-saz-alerta {
   display: flex; align-items: flex-start; gap: 10px;
-  background: var(--critica-fundo); border: 1px solid var(--critica-borda); border-left: 4px solid var(--critica); border-radius: 10px; padding: 10px 12px;
+  background: var(--critica-fundo); border: 1px solid var(--critica-borda); border-left: 3px solid var(--critica); border-radius: 10px; padding: 10px 12px;
 }
 .w-saz-alerta b { display: block; color: var(--critica-texto); font-size: 14px; }
 .w-saz-alerta small { font-size: 13px; color: var(--texto); }
@@ -37,7 +37,7 @@
 .w-saz-item { border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .w-saz-item header b { display: block; font-size: 14px; }
 .w-saz-item header small { display: block; font-size: 12px; color: var(--suave); }
-.w-saz-tag { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; color: var(--suave); }
+.w-saz-tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--suave); }
 .w-saz-item.pico .w-saz-tag, .w-saz-item.temporada .w-saz-tag { color: var(--primaria); }
 .w-saz-item.preparo .w-saz-tag { color: var(--acao); }
 .w-saz-acoes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; width: 100%; }
@@ -54,8 +54,8 @@
 .tz-lista .ti { color: #93c5fd; }
 .tz-lista li.tz-curso .ti { color: #60a5fa; }
 .tz-atrasadas { margin-top: 18px; padding-top: 12px; border-top: 1px dashed rgba(255, 255, 255, 0.16); }
-.tz-atrasadas .ti { color: #fdba74; }
-.tz-atrasadas time { color: #fdba74; font-weight: 800; font-size: var(--tv-rotulo); }
+.tz-atrasadas .ti { color: var(--g-media); }
+.tz-atrasadas time { color: var(--g-media); font-weight: 700; font-size: var(--tv-rotulo); }
 
 /* Linha "Época do ano" no Resumo da semana (js/resumo-semana.js) */
 .rs-epoca { margin: 4px 0 0; font-size: 13px; color: var(--texto); line-height: 1.45; }
@@ -64,3 +64,27 @@ a.rd-link { text-decoration: none; }
 
 .w-saz-abrir { align-self: flex-start; font-size: 13px; font-weight: 600; color: var(--acao); text-decoration: none; }
 .w-saz-abrir:hover { text-decoration: underline; }
+
+/* Resumo do cartão (identidade v2): uma linha por temporada em curso ou a preparar; o detalhe abre no modal,
+   que já mostra os cartões completos (então o resumo some lá). */
+.w-saz-resumo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.w-saz-resumo li { display: grid; grid-template-columns: 116px 1fr auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-m); background: var(--tela); }
+.w-saz-resumo .w-saz-tag { font-family: var(--fonte-mono); font-size: 11px; font-weight: 500; color: var(--suave); }
+.w-saz-resumo li:is(.pico, .temporada) .w-saz-tag { color: var(--texto); }
+.w-saz-resumo .nome { font-size: 14px; font-weight: 600; color: var(--texto); min-width: 0; }
+.w-saz-resumo .nome small { display: block; font-size: 12px; font-weight: 400; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-saz-atraso { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--texto); white-space: nowrap; }
+.w-saz-atraso::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--g-alta); }
+.w-modal .w-saz-resumo { display: none; }
+@media (max-width: 520px) { .w-saz-resumo li { grid-template-columns: 1fr auto; } .w-saz-resumo .w-saz-tag { grid-column: 1 / -1; } }
+/* A faixa do widget na v2 (só o widget; a tela #/sazonal tem a dela): temporada em tinta (mais forte no pico), preparo em hachura (o que ainda vai acontecer). */
+.w-saz .w-saz-faixa .cel i { height: 12px; border-radius: var(--r-pilula); background: var(--nevoa); }
+.w-saz .w-saz-faixa .cel i.em { background: var(--texto); opacity: calc(0.25 + var(--i, 1) * 0.6); }
+.w-saz .w-saz-faixa .cel i.pico { box-shadow: none; background: var(--texto); opacity: 1; }
+.w-saz .w-saz-faixa .cel i.prep { background: var(--nevoa) repeating-linear-gradient(45deg, color-mix(in srgb, var(--texto) 45%, transparent) 0 2px, transparent 2px 5px); opacity: 1; }
+.w-saz .w-saz-faixa .cel i.hoje { outline: 0; box-shadow: inset 0 0 0 1.5px var(--clima, var(--acao)); }
+.w-saz .w-saz-legenda i { border-radius: var(--r-pilula); }
+.w-saz .w-saz-legenda i.em { background: var(--texto); opacity: 0.55; }
+.w-saz .w-saz-legenda i.pico { background: var(--texto); box-shadow: none; }
+.w-saz .w-saz-legenda i.prep { background: var(--nevoa) repeating-linear-gradient(45deg, color-mix(in srgb, var(--texto) 45%, transparent) 0 2px, transparent 2px 5px); }
+.w-saz .w-saz-cab .cel span { font-family: var(--fonte-mono); font-size: 10.5px; }

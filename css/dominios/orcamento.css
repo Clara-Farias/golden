@@ -20,3 +20,26 @@
 .orc-areas li { display: flex; justify-content: space-between; gap: 10px; }
 .orc-areas b { font-variant-numeric: tabular-nums; }
 .popup-orcamento .orc-destaque { font-weight: 600; color: var(--texto); }
+
+/* Widget "Limites legais" (js/widgets/limites.js), como o cartão de limite da tela #/orcamento (css/orcamento.css):
+   aplicado em tinta, projeção em hachura, a linha do limite com contorno e a situação em .v2-sit. */
+.w-lim-lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.w-lim { display: flex; flex-direction: column; gap: 6px; }
+.w-lim-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.w-lim .v2-sit { height: 24px; font-size: 11px; }
+.w-lim small { font-size: 12px; color: var(--suave); }
+.w-lim-regua { position: relative; display: block; height: 10px; border-radius: var(--r-pilula, 999px); background: var(--nevoa, var(--sup-2)); }
+.w-lim-regua i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--v); border-radius: inherit; }
+.w-lim-regua i.projetado, .w-lim-projetado { background: var(--viz-hachura, repeating-linear-gradient(45deg, var(--apagado) 0 2px, transparent 2px 5px)); }
+.w-lim-regua i.aplicado, .w-lim-aplicado { background: var(--texto); }
+.w-lim-regua i.aplicado { z-index: 1; }
+.w-lim-regua em { position: absolute; top: -4px; bottom: -4px; left: var(--m); width: 3px; border-radius: 2px; background: var(--critica); box-shadow: 0 0 0 2px var(--cartao); z-index: 2; }
+.w-lim-regua em.alerta { background: var(--g-media, var(--media)); }
+
+/* Widget "Exercícios anteriores" (DEA, js/widgets/dea.js) */
+.w-dea-lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.w-dea-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; font-size: 13px; }
+.w-dea-lista a { color: var(--texto); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-dea-lista a:hover { text-decoration: underline; }
+.w-dea-lista small { grid-column: 1; color: var(--suave); font-size: 12px; }
+.w-dea-lista b { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-variant-numeric: tabular-nums; }

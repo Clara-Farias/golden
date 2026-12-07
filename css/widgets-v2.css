@@ -1,0 +1,450 @@
+/* Widgets de domínio na identidade v2 (1º/12/2026)
+   A casca comum dos widgets de js/widgets/ e js/widgets-extra.js na grade do Início, na gaveta de Indicadores,
+   no "Ver detalhes" (.w-modal, que vira a folha à direita mais abaixo) e nos widgets fixados sobre o mapa
+   (.widgets-mapa, com a forma compacta no fim; .wm-voando é o cartão que voa pelo body no arraste).
+   As regras aqui vencem as de css/indicadores-premium.css, css/widgets-mapa.css e css/dominios/ (uma classe a
+   mais ou carregadas depois). Os blocos do Início (inicio_*) têm forma própria em css/inicio-base.css.
+   O que muda, pela regra das coleções (identidade-visual/aplicacao-v2.md, §6):
+   - o cartão é o mesmo dos blocos v2: branco, canto 28, margem 24, título de 17 px;
+   - número grande em tinta; a situação vira uma bolinha no canto da placa (nunca a faixa colorida no alto
+     nem o número pintado);
+   - variação em pílula (menta melhorou, pêssego piorou), como o .tend;
+   - aviso numa placa neutra com o ícone na cor da urgência (nunca a caixa vermelha);
+   - o que é previsão vai em hachura;
+   - "Ver detalhes" e os links do pé viram a pílula com a seta num círculo, no canto. */
+
+/* ---------- o cartão ---------- */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando):not([data-widget^="inicio_"]) {
+  border: 1px solid var(--borda); border-radius: var(--r-l); padding: 22px 24px 24px;
+  background: var(--cartao); box-shadow: var(--sombra-1);
+}
+:is(.dashboard, .ind-fora, .w-modal) .widgets:not(.editando) > .widget:not([data-widget^="inicio_"]):hover { box-shadow: var(--sombra-2); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando):not([data-widget^="inicio_"]) > header { margin-bottom: 18px; gap: 10px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando):not([data-widget^="inicio_"]) h3 {
+  font: 600 17px/1.3 var(--fonte-titulo); letter-spacing: -0.01em; color: var(--texto); gap: 10px; min-width: 0;
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando):not([data-widget^="inicio_"]) h3 .w-ladrilho {
+  width: 34px; height: 34px; border-radius: 50%; flex: none; font-size: 17px;
+  background: var(--nevoa); box-shadow: none; color: var(--texto);
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando):not([data-widget^="inicio_"]) > .w-corpo > p.w-legenda:first-child { margin: -6px 0 14px; font-size: 13px; }
+
+/* ---------- placas de número (w-num de todos os domínios e o Pulso das secretarias) ---------- */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-numeros { gap: 12px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulsos { gap: 12px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-num, .pulso) {
+  --sit-ponto: transparent; position: relative; /* fora do Início (janela, mapa) a placa não vem posicionada */
+  border: 0; border-radius: var(--r-m); background: var(--tela); box-shadow: none;
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-num { padding: 16px 16px 14px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulso { padding: 14px 14px 12px; }
+/* Sai o filete colorido do alto; a situação é uma bolinha no canto. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-num, .pulso)::before {
+  content: ""; position: absolute; left: auto; right: 14px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--sit-ponto);
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-num.critica, :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulso.status-critico { --sit-ponto: var(--g-alta); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-num.alerta, :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulso.status-atencao { --sit-ponto: var(--g-media); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-num.bom, :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulso { --sit-ponto: var(--g-ok); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-num.andamento { --sit-ponto: var(--andamento); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulso:hover { transform: none; box-shadow: inset 0 0 0 1px var(--linha); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-num:is([data-destaque], [data-camada]):hover { box-shadow: inset 0 0 0 1px var(--linha); }
+/* O número fica em tinta: quem diz a situação é a bolinha e a palavra ao lado. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-num, .pulso) b { color: var(--texto); font-weight: 500; letter-spacing: -0.03em; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-num b { font-size: 26px; padding-right: 14px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulso b { font-size: 24px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-num small { color: var(--suave); font-size: 12.5px; }
+/* O rótulo do Pulso quebra a linha em vez de cortar ("Deslocamento médio"). */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulso-rotulo { white-space: normal; overflow: visible; text-overflow: clip; padding-right: 14px; line-height: 1.3; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulso-rotulo * { white-space: normal; }
+
+/* ---------- variação em pílula ---------- */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulso-var {
+  padding: 3px 9px; border-radius: var(--r-pilula); font-size: 12px; font-weight: 600;
+  background: var(--nevoa); color: var(--texto-2);
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulso-var.melhor { background: var(--menta); color: #0d4a39; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .pulso-var.pior { background: var(--pessego); color: #7a2810; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-vmc-num, .w-frota-disp) :is(.ruim, .bom) {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: var(--r-pilula); font-size: 12px; font-weight: 600; vertical-align: middle;
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-vmc-num, .w-frota-disp) .ruim { background: var(--pessego); color: #7a2810; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-vmc-num, .w-frota-disp) .bom { background: var(--menta); color: #0d4a39; }
+[data-tema="escuro"] :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.pulso-var.melhor, :is(.w-vmc-num, .w-frota-disp) .bom) { color: var(--positivo); }
+[data-tema="escuro"] :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.pulso-var.pior, :is(.w-vmc-num, .w-frota-disp) .ruim) { color: var(--alta-texto); }
+
+/* ---------- avisos: placa neutra, o ícone na cor da urgência ---------- */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-obras-alertas, .w-risco-alerta, .w-saz-alerta, .w-frota-cobrar) {
+  background: var(--tela); border: 0; border-radius: var(--r-m); color: var(--texto);
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-obras-alertas { padding: 12px 16px; gap: 6px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-risco-alerta, .w-saz-alerta) { padding: 14px 16px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-frota-cobrar { padding: 10px 14px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-risco-alerta, .w-saz-alerta) b { color: var(--texto); font-weight: 600; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-obras-alertas, .w-risco-alerta, .w-saz-alerta, .w-frota-cobrar) .ic-alerta { color: var(--critica); }
+/* Sem ícone próprio, o pedido de cobrança da frota ganha a bolinha. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-frota-cobrar::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--g-alta); vertical-align: 1px;
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-frota-cobrar b.ruim { color: var(--texto); }
+/* Cartão de dentro (violência contra a mulher): placa neutra, sem sombra nem filete; subindo, a bolinha.
+   A frota tem forma própria (css/dominios/frota.css). */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-vmc { background: var(--tela); border: 0; box-shadow: none; border-radius: var(--r-m); padding: 16px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-vmc.subindo { position: relative; padding-left: 34px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-vmc.subindo::before {
+  content: ''; position: absolute; left: 16px; top: 21px; width: 8px; height: 8px; border-radius: 50%; background: var(--g-alta);
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-vmc-bairros li { border-color: var(--linha); border-radius: var(--r-pilula); }
+
+/* ---------- a Maia dentro do widget (previsão de remédios) ---------- */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-med-ia {
+  padding: 14px 16px; border-radius: 22px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ia) 3%, var(--cartao)), var(--ia-fundo)); border: 1px solid var(--ia-borda);
+}
+
+/* ---------- previsão em hachura (chuva prevista) ---------- */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-chuva i {
+  color: var(--andamento); opacity: 1; border-radius: 8px 8px 3px 3px;
+  background-color: color-mix(in srgb, var(--andamento) 14%, transparent);
+  background-image: repeating-linear-gradient(45deg, color-mix(in srgb, currentColor 55%, transparent) 0 2px, transparent 2px 6px);
+}
+
+/* ---------- barras de nota (satisfação, leitos, segurança): os tons da v2 ---------- */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-satisf, .w-barras) i { background: var(--nevoa); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-satisf, .w-barras) i::after { background: var(--g-ok); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-satisf, .w-barras) i.medio::after { background: var(--g-baixa); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-satisf, .w-barras) i.ruim::after { background: var(--g-alta); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-satisf .w-satisf-linha, :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-satisf button { border-radius: var(--r-s); }
+
+/* ---------- o pé: pílula com a seta num círculo, no canto ---------- */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-mais, .w-link, .w-saz-abrir, .w-ent-abrir) {
+  display: inline-flex; align-items: center; gap: 10px; width: auto; min-height: 0;
+  margin: 18px 0 0 auto; padding: 5px 5px 5px 16px;
+  border: 1px solid var(--linha); border-radius: var(--r-pilula); background: transparent; box-shadow: none;
+  font: 600 13px/1.2 var(--fonte-texto); color: var(--texto); text-decoration: none; cursor: pointer;
+  transition: background-color var(--t-micro) var(--e-sai), border-color var(--t-micro) var(--e-sai);
+}
+/* Fora de um flex, o margin-left: auto não empurra: o pé vira um bloco que encolhe e vai para a direita.
+   O "Ver detalhes" é filho do cartão (js/widgets.js); os links da agenda e do calendário ficam numa coluna flex. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-mais, .w-link, .w-saz-abrir, .w-ent-abrir) { display: flex; width: fit-content; align-self: flex-end; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-mais, .w-link, .w-saz-abrir, .w-ent-abrir):hover { background: var(--tela); border-color: var(--borda); text-decoration: none; }
+/* A seta: no "Ver detalhes" é o ícone do próprio botão; nos links, o mesmo ícone do Tabler pelo ::after. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-mais .ti,
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-link, .w-saz-abrir, .w-ent-abrir)::after {
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: var(--acao); color: var(--sobre-acao); font-size: 15px;
+  transition: transform var(--t-media) var(--e-mola);
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-link, .w-saz-abrir, .w-ent-abrir)::after {
+  content: '\ea24'; font-family: 'tabler-icons', sans-serif; font-weight: 400; font-style: normal; line-height: 1; speak: never;
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-mais:hover .ti,
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-link, .w-saz-abrir, .w-ent-abrir):hover::after { transform: rotate(45deg); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-mais, .w-link, .w-saz-abrir, .w-ent-abrir):focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-mais .ti,
+  :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-link, .w-saz-abrir, .w-ent-abrir)::after { transition: none; }
+}
+
+/* Placa estreita (quatro numa linha): o número encolhe em vez de quebrar ("R$ 85,4 mi"). */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-num { container-type: inline-size; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-num b { white-space: nowrap; }
+@container (max-width: 150px) {
+  :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-num b { font-size: 21px; }
+}
+
+/* ---------- situação nas listas: bolinha + palavra ----------
+   As etiquetas cheias de cor com texto branco das listas dos domínios (escolas, rotas, linhas, UBS, obras, áreas
+   de risco, trânsito, habitação, eventos, economia, prédios) e da agenda de entregas viram a bolinha da v2 com a
+   palavra em tinta, no cartão e no "Ver detalhes" (.w-modal). A coluna de cada lista continua a do domínio. */
+:is(.widget, .w-modal) :is(.w-edu-lista, .w-obras-lista, .w-hab-lista, .w-predios-lista, .w-transito-lista, .w-ev-lista, .w-eco-lista, .w-risco-areas, .wx-lista) :is(.sit, .nivel),
+:is(.widget, .w-modal) .w-ent-sit {
+  --sit-ponto: var(--apagado);
+  display: inline-flex; align-items: center; gap: 6px; justify-self: start; align-self: center;
+  padding: 0; border: 0; border-radius: 0; background: transparent;
+  font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--texto); text-align: left; white-space: nowrap;
+}
+:is(.widget, .w-modal) :is(.w-edu-lista, .w-obras-lista, .w-hab-lista, .w-predios-lista, .w-transito-lista, .w-ev-lista, .w-eco-lista, .w-risco-areas, .wx-lista) :is(.sit, .nivel)::before,
+:is(.widget, .w-modal) .w-ent-sit::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--sit-ponto);
+}
+:is(.widget, .w-modal) :is(.sit, .nivel):is(.critica, .paralisada, .atrasada, .alto),
+:is(.widget, .w-modal) .w-ent-sit.parada { --sit-ponto: var(--g-alta); }
+:is(.widget, .w-modal) :is(.sit, .nivel):is(.atencao, .medio, .alerta),
+:is(.widget, .w-modal) .w-ent-sit.atrasada { --sit-ponto: var(--g-media); }
+:is(.widget, .w-modal) .nivel.baixo,
+:is(.widget, .w-modal) .w-ent-sit.em_risco { --sit-ponto: var(--g-baixa); }
+:is(.widget, .w-modal) .sit:is(.ok, .concluida, .em_dia),
+:is(.widget, .w-modal) .w-ent-sit:is(.entregue, .no_prazo) { --sit-ponto: var(--g-ok); }
+:is(.widget, .w-modal) .w-ent-sit:is(.no_prazo, .realizado), :is(.widget, .w-modal) .sit:is(.neutro, .realizado) { color: var(--suave); }
+/* Linhas das listas: canto e fundo do mouse da v2. */
+:is(.widget, .w-modal) :is(.w-edu-lista, .w-obras-lista, .w-hab-lista, .w-predios-lista, .w-transito-lista, .w-ev-lista, .w-eco-lista, .w-risco-areas, .wx-lista) button { border-radius: var(--r-s); }
+:is(.widget, .w-modal) :is(.w-edu-lista, .w-obras-lista, .w-hab-lista, .w-predios-lista, .w-transito-lista, .w-ev-lista, .w-eco-lista, .w-risco-areas, .wx-lista) button:hover { background: var(--tela); }
+
+/* ---------- "Ver detalhes": a folha à direita da v2 ----------
+   O <dialog id="w-modal"> (index.html, aberto por js/widgets.js) deixa de ser a caixa no meio da tela: no
+   computador vira a folha que entra pela direita, como a GC.pecasV2.folha (css/colecoes.css), com o fundo leve;
+   no celular continua cobrindo a tela (css/v3.css). O widget de dentro (.w-no-modal) não tem moldura. */
+.w-modal { background: var(--cartao); color: var(--texto); }
+.w-modal::backdrop { background: rgba(20, 22, 28, 0.18); }
+.w-modal .w-modal-cab { padding: 20px 20px 16px 24px; border-bottom: 0; background: var(--cartao); }
+.w-modal .w-modal-cab h2 { font: 600 22px/1.2 var(--fonte-titulo); letter-spacing: -0.03em; color: var(--texto); gap: 12px; }
+.w-modal .w-modal-cab h2 > .ti, .w-modal .w-modal-cab h2 > .w-ladrilho {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%;
+  background: var(--nevoa); color: var(--texto); font-size: 19px;
+}
+.w-modal .w-modal-corpo { padding: 4px 24px 28px; }
+.w-modal .widget.w-no-modal { border: 0; border-radius: 0; box-shadow: none; padding: 0; background: transparent; }
+.w-modal .w-corpo h4 { font-size: 14px; font-weight: 600; color: var(--texto); }
+@media (min-width: 721px) {
+  .w-modal {
+    inset: 14px 14px 14px auto; margin: 0; height: auto; max-height: none;
+    width: min(760px, calc(calc(100 * var(--vw)) - 28px)); max-width: none;
+    border-radius: var(--r-l); box-shadow: var(--sombra-3);
+  }
+  .w-modal[open] { animation: w-folha-entra var(--t-longa, 0.45s) var(--e-sai, ease-out); }
+}
+@keyframes w-folha-entra { from { transform: translateX(calc(100% + 30px)); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .w-modal[open] { animation: none; } }
+/* No celular, a folha cobre a tela: margem lateral de 16 px e a lista de obras com a barra mais curta (as quatro
+   colunas de css/dominios/obras.css passavam da largura em 375 px). */
+@media (max-width: 720px) {
+  .w-modal .w-modal-cab { padding: 16px 16px 12px; }
+  .w-modal .w-modal-corpo { padding: 4px 16px 24px; }
+  :is(.widget, .w-modal) .w-obras-lista button { grid-template-columns: 76px minmax(0, 1fr) 64px 38px; }
+}
+
+/* ---------- widgets que entram pela gaveta (fora do painel de fábrica) ----------
+   O que a casca de cima não cobre, widget por widget. Mesma regra: situação em bolinha, número em tinta, aviso em
+   placa neutra, nada de faixa de cor pintando a linha. */
+/* Habitação e Vigilância em Saúde: o aviso do alto entra na placa neutra (como Risco e Sazonal). */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-hab-alerta, .w-vig-alerta) {
+  background: var(--tela); border: 0; border-radius: var(--r-m); padding: 14px 16px; color: var(--texto);
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-hab-alerta, .w-vig-alerta) b { color: var(--texto); font-weight: 600; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.w-hab-alerta, .w-vig-alerta) .ic-alerta { color: var(--critica); }
+
+/* Desempenho · 30 dias: placas sem borda, tabela da v2 (o cabeçalho que ordena sem cara de botão do navegador) e a
+   secretaria abaixo da meta com a bolinha, não com a linha inteira em rosa. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-kpis { gap: 12px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-kpis > div { background: var(--tela); border: 0; border-radius: var(--r-m); padding: 14px 10px 12px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-kpis b { font-size: 24px; font-weight: 500; letter-spacing: -0.03em; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-ruim { background: var(--tela); border: 0; border-radius: var(--r-m); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-tabela th { font-size: 12px; font-weight: 600; color: var(--suave); padding: 8px 6px; border-bottom: 1px solid var(--borda); vertical-align: bottom; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-tabela th button {
+  all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: normal; line-height: 1.25;
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-tabela th button:focus-visible { outline: 2px solid var(--acao); outline-offset: 2px; border-radius: 4px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-tabela th:is([aria-sort="ascending"], [aria-sort="descending"]) { color: var(--texto); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-tabela td { padding: 9px 6px; border-top: 0; border-bottom: 1px solid var(--linha); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-tabela tbody tr:hover td { background: var(--tela); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-tabela tr.pior td { background: transparent; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-tabela tr.pior td:first-child { font-weight: 600; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-tabela tr.pior td:first-child::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--g-alta); vertical-align: 1px;
+}
+
+/* Metas em risco: a linha vira placa neutra com a bolinha da situação, sem o filete à esquerda. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-metas button {
+  position: relative; background: var(--tela); border: 0; border-radius: var(--r-m); padding: 12px 14px 12px 32px;
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-metas button::before {
+  content: ''; position: absolute; left: 14px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--g-alta);
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-metas button.sit-atencao::before { background: var(--g-media); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-metas button:hover { background: var(--nevoa); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-metas-valor b { color: var(--texto); font-weight: 600; }
+
+/* Placar de metas: bolinha + número em tinta, sem o filete colorido nem o número pintado. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-placar-lista li { position: relative; border-left: 0; padding-left: 18px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-placar-lista li::before {
+  content: ''; position: absolute; left: 0; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--c);
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-placar-lista li.ok { --c: var(--g-ok); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-placar-lista li.atencao { --c: var(--g-media); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-placar-lista li.critico { --c: var(--g-alta); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-placar-lista a b { color: var(--texto); font-weight: 600; }
+
+/* Gabinete de crise: cada gabinete é o cartão escuro da v2 (como a faixa da sala de crise). */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-crise button {
+  background: #16181d; color: #fff; border: 0; border-radius: var(--r-m); padding: 14px 16px;
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-crise button:hover { background: #22252c; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-crise b, :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-crise b .ti { color: #fff; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-crise small { color: rgba(255, 255, 255, 0.66); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-crise .wx-progresso { background: rgba(255, 255, 255, 0.14); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-crise .wx-progresso i { background: #fff; }
+[data-tema="escuro"] :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-crise .wx-progresso i { background: var(--texto); }
+[data-tema="escuro"] :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-crise button { background: var(--tela); box-shadow: inset 0 0 0 1px var(--linha); }
+
+/* Previsão 48 h: a janela acima do limite em placa pêssego, sem contorno; temperatura em tinta. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-prev > div.alerta { background: var(--pessego); color: #14161c; box-shadow: none; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-prev > div.alerta :is(b, .ti) { color: #14161c; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-prev > div.alerta small { color: #5b4a40; }
+[data-tema="escuro"] :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-prev > div.alerta :is(b, .ti, small) { color: var(--texto); }
+
+/* Comparar bairros: melhor e pior nos tons da tendência (menta e pêssego), cabeçalho em tinta. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-comp thead th { color: var(--texto); font-weight: 600; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-comp :is(th, td) { border-bottom-color: var(--linha); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-comp td.bom { background: var(--menta); color: #0d4a39; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-comp td.ruim { background: var(--pessego); color: #7a2810; }
+[data-tema="escuro"] :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-comp td.bom { color: var(--positivo); }
+[data-tema="escuro"] :is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-comp td.ruim { color: var(--alta-texto); }
+
+/* Indicador em destaque: placa neutra, número grande em tinta e a situação em bolinha + palavra. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-kpi { background: var(--tela); border: 0; border-radius: var(--r-m); padding: 16px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-kpi:hover { box-shadow: inset 0 0 0 1px var(--linha); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-kpi-valor b { color: var(--texto); font-weight: 500; letter-spacing: -0.03em; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-kpi .sec-status {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0; background: transparent; color: var(--texto);
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-kpi .sec-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--g-ok); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-kpi .sec-status.st-atencao::before { background: var(--g-media); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-kpi .sec-status.st-critico::before { background: var(--g-alta); }
+
+/* Cartões de dentro (.painel-card do Desempenho: ranking e resolvidas recentemente): sem moldura dentro do cartão;
+   o "O que está ruim" segue em placa neutra. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .painel-card:not(.desemp-ruim) { box-shadow: none; border: 0; background: transparent; padding: 0; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .desemp-ruim { box-shadow: none; padding: 14px 16px; }
+
+/* Listas em placa (Decisões pendentes, Resumo da Maia, contratos): placa neutra sem borda, canto da v2; no Resumo,
+   a situação de cada linha é a bolinha à esquerda (o --c que já vinha do domínio). */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.wx-lista button, .wx-resumo li > *, .w-linha-simples) {
+  background: var(--tela); border: 0; border-radius: var(--r-m); padding: 10px 14px;
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) :is(.wx-lista button, .wx-resumo li > *):hover { background: var(--nevoa); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-resumo li > * { position: relative; padding-left: 32px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-resumo li > *::before {
+  content: ''; position: absolute; left: 14px; top: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--apagado));
+}
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-resumo li.ok { --c: var(--g-ok); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-resumo li.critico { --c: var(--g-alta); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-resumo li.atencao { --c: var(--g-media); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-resumo li.info { --c: var(--andamento); }
+/* Linhas corridas (Ocorrências ao vivo, Custo por serviço): fio da v2 e o mouse na placa neutra. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-feed li + li,
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-custos li { border-color: var(--linha); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-feed button { border-radius: var(--r-s); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-feed button:hover { background: var(--tela); }
+/* Bairro em foco: o nome do bairro em tinta. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-bairro h4 .w-link-btn { color: var(--texto); font-weight: 600; }
+
+/* Voz do cidadão: o sentimento nas cores da v2 (verde e vermelho de preenchimento, neutro em névoa). */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-sentimento .pos { background: var(--g-ok); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-sentimento .neg { background: var(--g-alta); }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-sentimento .neu { background: var(--nevoa); }
+
+/* Links de nome dentro do cartão (bairros da Iluminação, colunas do Comparar bairros) e o campo de escolha: tinta e
+   pílula da v2, não o azul sublinhado. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-link-btn { color: var(--texto); text-decoration: none; font-weight: 600; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-link-btn:hover { text-decoration: underline; text-underline-offset: 2px; }
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .wx-campo select { border-color: var(--linha); border-radius: var(--r-pilula); padding: 6px 12px; }
+/* Economia local: o gargalo é um aviso, na placa neutra com o texto em tinta. */
+:is(:is(.dashboard, .ind-fora, .w-modal, .widgets-mapa) .widget, .widget.wm-voando) .w-eco-gargalo { background: var(--tela); border-radius: var(--r-m); padding: 12px 16px; color: var(--texto); }
+
+/* ---------- widgets fixados sobre o mapa (#widgets-mapa, css/widgets-mapa.css) ----------
+   A casca de cima já vale lá dentro (e no cartão que voa pelo body durante o arraste, .wm-voando). Aqui fica só
+   a forma compacta do cartão flutuante: vidro da v2 sem o filete colorido no alto, canto 20, título de 14 px com ícone de 24 px,
+   placas de número baixas e os botões do cabeçalho em círculo. */
+:is(.widgets-mapa .widget.w-fixo, .widget.w-fixo.wm-voando) {
+  border: 1px solid var(--vidro-borda); border-top-width: 1px; border-radius: var(--r-m); padding: 10px 12px 12px;
+  background: var(--vidro); box-shadow: var(--sombra-2);
+}
+:is(.widgets-mapa .widget.w-fixo, .widget.w-fixo.wm-voando) > header { margin: 0 0 10px; gap: 2px; }
+:is(.widgets-mapa .widget.w-fixo, .widget.w-fixo.wm-voando) h3 { font-size: 14px; gap: 6px; }
+:is(.widgets-mapa .widget.w-fixo, .widget.w-fixo.wm-voando) h3 .w-ladrilho { width: 24px; height: 24px; font-size: 14px; }
+:is(.widgets-mapa .widget.w-fixo, .widget.w-fixo.wm-voando) > .w-corpo > p.w-legenda:first-child { margin: -4px 0 10px; font-size: 12px; }
+:is(.widgets-mapa .w-fixo, .w-fixo.wm-voando) .w-numeros { gap: 8px; }
+:is(.widgets-mapa .w-fixo, .w-fixo.wm-voando) .w-num { padding: 10px 12px 9px; border-radius: var(--r-s); }
+:is(.widgets-mapa .w-fixo, .w-fixo.wm-voando) .w-num::before { top: 10px; right: 10px; }
+:is(.widgets-mapa .w-fixo, .w-fixo.wm-voando) .w-num b { font-size: 19px; line-height: 1.2; padding-right: 10px; }
+:is(.widgets-mapa .w-fixo, .w-fixo.wm-voando) .w-num small { font-size: 11px; line-height: 1.3; }
+:is(.widgets-mapa .w-fixo, .w-fixo.wm-voando) :is(.w-obras-alertas, .w-risco-alerta, .w-saz-alerta, .w-frota-cobrar, .w-hab-alerta, .w-vig-alerta, .w-vmc, .w-med-ia) { border-radius: var(--r-s); padding: 10px 12px; }
+:is(.widgets-mapa .w-fixo, .w-fixo.wm-voando) :is(.w-mais, .w-link, .w-saz-abrir, .w-ent-abrir) { margin-top: 12px; }
+/* Botões do cabeçalho (arrastar, ajustes, detalhes, soltar do mapa): círculos de 26 px, como antes, para o título caber. */
+:is(.widgets-mapa, .wm-voando) .w-fixo-btn { width: 26px; height: 26px; border-radius: 50%; color: var(--suave); }
+:is(.widgets-mapa, .wm-voando) .w-fixo-btn:hover { background: var(--nevoa); color: var(--texto); }
+:is(.widgets-mapa, .wm-voando) .w-fixo-btn.ativo { background: var(--acao); color: var(--sobre-acao); }
+/* O alfinete aceso (o cartão está fixado) é só o ícone em tinta: o círculo cheio fica para o ajuste aberto. */
+:is(.widgets-mapa, .wm-voando) .w-fixo-btn[data-fixar].ativo { background: transparent; color: var(--texto); }
+.widgets-mapa .wm-alca { border-radius: var(--r-pilula); }
+/* Ajustes (tamanho e lugar) numa placa neutra; o minimapa dos lugares com os cantos da v2. */
+.widgets-mapa .wm-ajustes { background: var(--tela); border-radius: var(--r-s); padding: 10px 12px; }
+.widgets-mapa .wm-lugares { border: 1px solid var(--linha); border-radius: 10px; background: var(--cartao); }
+.widgets-mapa .wm-lugares button { border-radius: 4px; background: var(--nevoa); }
+.widgets-mapa .wm-lugares button:hover { background: color-mix(in srgb, var(--acao) 35%, var(--nevoa)); }
+.widgets-mapa .wm-lugares button.ativo { background: var(--acao); }
+/* "Mais N" da coluna cheia: pílula da v2. */
+.widgets-mapa .wm-mais { border: 1px solid var(--linha); background: var(--cartao); color: var(--texto); box-shadow: var(--sombra-2); padding: 6px 12px; }
+.widgets-mapa .wm-mais:hover { color: var(--texto); background: var(--tela); }
+/* Arrastando: os alvos e o marcador com os cantos da v2. */
+.widgets-mapa.wm-arrastando .wm-lugar { border-radius: var(--r-l); }
+.widgets-mapa.wm-arrastando .wm-lugar:empty::after { color: var(--texto); }
+.widgets-mapa .wm-marcador { border-radius: var(--r-m); }
+.widget.w-fixo.wm-voando { box-shadow: var(--sombra-3); }
+/* Tamanho P, M, L: o seletor em pílula da v2 (como o .wx-seg). */
+.widgets-mapa .wm-ajustes .w-tam { padding: 3px; gap: 2px; border-radius: var(--r-pilula); background: var(--nevoa); }
+.widgets-mapa .wm-ajustes .w-tam button { border-radius: var(--r-pilula); }
+.widgets-mapa .wm-ajustes .w-tam button.ativo { background: var(--cartao); color: var(--texto); box-shadow: var(--sombra-1); }
+
+/* ---------- gaveta Widgets (o catálogo do Personalizar, css/widgets-extra.css) ----------
+   Continua escura (tinta), como decidido; aqui ela ganha as peças da v2: abas, busca e filtro em pílula, foco na
+   cor de ação (não o azul fixo), itens em placa de canto 20 sem o filete azul, ícones em círculo neutro, contadores
+   em pílula, as sugestões como fala da Maia e o pé com o link em tinta. */
+#gaveta-widgets .w-abas { padding: 4px; gap: 4px; border-radius: var(--r-pilula); background: var(--sup-2); box-shadow: inset 0 0 0 1px var(--borda); }
+#gaveta-widgets .w-aba { border-radius: var(--r-pilula); }
+#gaveta-widgets .w-aba:hover { color: var(--titulo); }
+#gaveta-widgets .w-aba.ativo { background: var(--cartao); color: var(--titulo); box-shadow: var(--sombra-1); }
+#gaveta-widgets :is(.w-aba small, .w-secao h3 small, .w-grupo h4 small) { border-radius: var(--r-pilula); background: var(--sup-3); color: var(--texto); }
+#gaveta-widgets .w-busca { border-bottom-color: var(--borda); }
+#gaveta-widgets :is(.w-busca-campo, .w-cat-campo) { border-radius: var(--r-pilula); border-color: var(--borda); }
+#gaveta-widgets .w-busca-campo { padding: 0 14px; }
+#gaveta-widgets .w-cat-campo { padding-left: 12px; }
+#gaveta-widgets :is(.w-busca-campo, .w-cat-campo):focus-within { border-color: var(--acao); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acao) 22%, transparent); }
+#gaveta-widgets .w-cats .chip { border-color: var(--borda); }
+#gaveta-widgets .w-cats .chip.ativo { background: var(--acao); border-color: var(--acao); color: var(--sobre-acao); }
+#gaveta-widgets .w-grupo h4 { color: var(--titulo); font-weight: 600; }
+/* Itens do catálogo e do "No painel": placa de canto 20, sem o filete azul do ligado. */
+#gaveta-widgets .w-lista > li.w-item { border-radius: var(--r-m); border-color: var(--borda); }
+#gaveta-widgets .w-lista > li.w-item.ligado { border-left-width: 1px; border-left-color: var(--borda); }
+#gaveta-widgets .w-lista > li.w-item:hover, #gaveta-widgets .w-item.ligado.aberto { box-shadow: none; border-color: var(--borda-forte); }
+#gaveta-widgets .w-lista > li.w-item.w-alvo-antes::before, #gaveta-widgets .w-lista > li.w-item.w-alvo-depois::after { border-radius: var(--r-m); }
+#gaveta-widgets .w-item-txt .w-pos { color: var(--suave); font-family: var(--fonte-mono); font-weight: 500; }
+/* Ícone da categoria em círculo neutro; os da Maia, na cor dela. */
+#gaveta-widgets .w-ladrilho { border-radius: 50%; color: var(--titulo); background: var(--sup-3); box-shadow: none; }
+#gaveta-widgets .w-item > .w-ladrilho { width: 34px; height: 34px; }
+#gaveta-widgets :is(.w-secao-ia, .w-sugestoes) .w-ladrilho { background: color-mix(in srgb, var(--ia) 30%, var(--cartao)); color: #fff; }
+/* Botões de ícone e "mais ações": círculos; aceso, na cor de ação. */
+#gaveta-widgets :is(.w-item-acoes .icone, .w-mais-acoes) { border-radius: 50%; }
+#gaveta-widgets :is(.w-item-acoes .icone.ativo, .w-mais-acoes.ativo) { background: color-mix(in srgb, var(--acao) 22%, transparent); color: var(--titulo); }
+#gaveta-widgets .w-item-acoes .icone.perigo { border-radius: var(--r-pilula); }
+#gaveta-widgets .w-acoes-rot .btn-sec.ativo { color: var(--titulo); border-color: var(--acao); }
+#gaveta-widgets .w-add.w-no-painel { color: var(--positivo); }
+#gaveta-widgets .w-selo-mapa { color: var(--titulo); }
+/* Tamanho P, M, L e largura: o seletor em pílula. */
+#gaveta-widgets :is(.w-tam, .w-larg) { padding: 3px; gap: 2px; border-radius: var(--r-pilula); background: var(--sup-2); }
+#gaveta-widgets .w-tam button { border-radius: var(--r-pilula); }
+#gaveta-widgets .w-tam button.ativo { background: var(--cartao); color: var(--titulo); box-shadow: var(--sombra-1); }
+#gaveta-widgets .w-sub-campo select { border-radius: var(--r-pilula); border-color: var(--borda); padding: 6px 12px; }
+/* Sugestões de agora e "Criados pela Maia": a fala da Maia (cor dela, sem o gradiente azul fixo). */
+#gaveta-widgets .w-sugestoes { border-radius: var(--r-m); padding: 12px 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ia) 16%, var(--cartao)), color-mix(in srgb, var(--ia) 8%, var(--cartao)));
+  border-color: color-mix(in srgb, var(--ia) 34%, transparent); }
+#gaveta-widgets :is(.w-vazio-lista, .w-previa) { border-radius: var(--r-m); border-color: var(--borda); }
+#gaveta-widgets .w-previa::after { border-radius: var(--r-pilula); font-family: var(--fonte-mono); font-weight: 500; }
+/* Pé: "Restaurar padrão" e os outros links em tinta, sublinhados só no mouse. */
+#gaveta-widgets .w-link-btn { color: var(--titulo); font-weight: 600; text-decoration: none; }
+#gaveta-widgets .w-link-btn:hover { text-decoration: underline; text-underline-offset: 2px; }
+#gaveta-widgets .gaveta-pe { background: var(--sup-2); border-top-color: var(--borda); }
+
+/* Aviso com Desfazer da gaveta: o mesmo do resto do painel (css/desfazer.css), tinta com o botão contornado. */
+.w-toast { border-radius: var(--r-m); background: #16181d; box-shadow: var(--sombra-3); padding: 9px 10px 9px 16px; }
+.w-toast button { color: #fff; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: var(--r-pilula); padding: 4px 12px; }
+.w-toast button:hover, .w-toast button:focus-visible { background: rgba(255, 255, 255, 0.14); }
+.w-toast .w-toast-x { border: 0; color: rgba(255, 255, 255, 0.7); padding: 4px 8px; }
+/* Celular: a linha do widget "No painel" não cabe com a largura ao lado do nome (passava 90 px de 375). O seletor de
+   largura desce para uma linha própria e os quadradinhos dividem a largura toda. */
+@media (max-width: 720px) {
+  #gaveta-widgets .w-lista > li.w-item.ligado { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "alca ic txt mais" "tam tam tam tam"; row-gap: 8px; }
+  #gaveta-widgets .w-item.ligado > .w-larg { display: flex; width: 100%; box-sizing: border-box; }
+  #gaveta-widgets .w-item.ligado > .w-larg button { flex: 1; width: auto; min-width: 0; }
+}

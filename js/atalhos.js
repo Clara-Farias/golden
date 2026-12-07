@@ -55,8 +55,9 @@
       const s = document.createElement('kbd');
       s.className = 'atalho-selo';
       s.textContent = tecla;
-      s.style.left = `${Math.round(r.left + r.width / 2)}px`;
-      s.style.top = `${Math.round(r.top)}px`;
+      const z = (GC.escalaTela ? GC.escalaTela() : 1);
+      s.style.left = `${Math.round((r.left + r.width / 2) / z)}px`;
+      s.style.top = `${Math.round(r.top / z)}px`;
       camada.appendChild(s);
     });
     const quadro = document.createElement('div');

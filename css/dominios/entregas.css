@@ -13,7 +13,7 @@ button.w-ent-item:hover { background: var(--sup-2); }
 .w-ent-item .nome small { display: block; font-size: 12px; color: var(--suave); }
 .w-ent-data { display: flex; flex-direction: column; align-items: center; line-height: 1.05; border: 1px solid var(--borda); border-radius: 8px; padding: 3px 0; }
 .w-ent-data b { font-size: 15px; font-variant-numeric: tabular-nums; }
-.w-ent-data small { font-size: 10px; text-transform: uppercase; color: var(--suave); }
+.w-ent-data small { font-size: 10px; color: var(--suave); }
 .w-ent-vazio { margin: 0; font-size: 13px; color: var(--suave); }
 .w-ent-abrir { align-self: flex-start; font-size: 13px; font-weight: 600; color: var(--acao); text-decoration: none; }
 .w-ent-abrir:hover { text-decoration: underline; }

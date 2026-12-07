@@ -2,7 +2,7 @@
 /* ---- Coleta de lixo (pedido do workshop de 04/11): caminhão, popup e widget ---- */
 .marcador-caminhao {
   width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; cursor: pointer;
-  background: var(--cartao); border: 2px solid var(--media); color: var(--media-texto); box-shadow: 0 2px 6px rgba(11, 29, 34, 0.3);
+  background: var(--cartao); border: 2px solid var(--media); color: var(--media-texto); box-shadow: 0 2px 6px rgba(20, 22, 28, 0.3);
 }
 .marcador-caminhao.atrasada { border-color: var(--critica); color: var(--critica); background: var(--critica-fundo); }
 .popup .sev.coleta-atrasada { background: var(--critica); }

@@ -20,7 +20,7 @@
 .w-vig h4 small { display: block; font-weight: 400; font-size: 12px; color: var(--suave); }
 .w-vig-alerta {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  background: var(--critica-fundo); border: 1px solid var(--critica-borda); border-left: 4px solid var(--critica); border-radius: 10px; padding: 10px 12px;
+  background: var(--critica-fundo); border: 1px solid var(--critica-borda); border-left: 3px solid var(--critica); border-radius: 10px; padding: 10px 12px;
 }
 .w-vig-alerta b { display: block; color: var(--critica); font-size: 14px; }
 .w-vig-alerta small { font-size: 13px; color: var(--texto); }

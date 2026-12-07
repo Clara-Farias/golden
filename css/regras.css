@@ -1,7 +1,7 @@
 /* Tela "Regras de alerta" (#/regras) e editor (js/tela-regras.js). */
 #tela-regras .sec-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 #tela-regras .sec-acoes .btn-primario,
-#tela-regras .sec-acoes .btn-sec { width: auto; margin: 0; padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; cursor: pointer; }
+#tela-regras .sec-acoes .btn-sec { width: auto; margin: 0; padding: 9px 16px; border-radius: var(--r-pilula); display: inline-flex; align-items: center; gap: 6px; text-decoration: none; cursor: pointer; }
 .rg-perigo { color: var(--critica-texto); }
 .rg-voltar { display: inline-block; margin-bottom: 4px; font-size: 13px; color: var(--acao); text-decoration: none; }
 .rg-voltar:hover { text-decoration: underline; }
@@ -12,13 +12,13 @@
 .rg-nota code { font-size: 12px; }
 
 /* lista */
-/* Números do topo: cada um filtra pela situação (o visual de botão vem de .au-kpi, css/conta.css). */
-.rg-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+/* Números do topo: placas pastel que filtram pela situação (peças au-* da v2, css/conta.css). */
+.rg-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 .rg-kpi { min-width: 0; }
-.rg-kpi-dica { display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; font-size: 11.5px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rg-kpi[aria-pressed="true"] .rg-kpi-dica { color: var(--secundaria-texto); font-weight: 600; }
-.rg-kpi-alerta b { color: var(--alta-texto); }
-.rg-filtros { margin-top: 12px; }
+.rg-kpi-dica { display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; font-size: 12px; color: color-mix(in srgb, currentColor 72%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rg-kpi[aria-pressed="true"] .rg-kpi-dica { color: inherit; font-weight: 600; }
+.rg-filtros { margin-top: 16px; }
+#tela-regras .rg-filtros .au-linha { align-items: flex-end; } /* a busca na linha dos campos, que têm rótulo em cima */
 .rg-filtros .au-linha > label:not(.au-busca) { flex: 0 1 220px; }
 .rg-lista { margin-top: 12px; padding-top: 4px; }
 .rg-tabela td { vertical-align: top; }
@@ -137,7 +137,7 @@
 .rg-seg label span { display: inline-block; padding: 5px 12px; border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--cartao); color: var(--texto); }
 .rg-seg input:checked + span { background: var(--primaria); border-color: var(--primaria); color: #fff; font-weight: 600; }
 .rg-seg input:focus-visible + span { outline: 2px solid var(--acao); outline-offset: 2px; }
-.rg-conector { display: flex; align-items: center; gap: 8px; margin: -2px 0; padding-left: 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--primaria); }
+.rg-conector { display: flex; align-items: center; gap: 8px; margin: -2px 0; padding-left: 14px; font-size: 11px; font-weight: 700; color: var(--primaria); }
 .rg-conector::after { content: ""; flex: 1; border-top: 1px dashed var(--borda-forte); }
 .rg-conector span { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--primaria) 12%, transparent); }
 .rg-campo-janela { padding: 2px 6px; border: 1px dashed var(--borda-forte); border-radius: 8px; color: var(--suave); }
@@ -154,7 +154,7 @@
 .rg-opcao b { display: block; font-size: 13px; color: var(--texto); }
 .rg-opcao small { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; font-size: 12px; color: var(--suave); line-height: 1.4; }
 .rg-opcao:has(input:checked) { border-color: var(--primaria); box-shadow: inset 0 0 0 1px var(--primaria); background: color-mix(in srgb, var(--primaria) 5%, var(--cartao)); }
-.rg-opcao:has(input:checked) > .ti { color: var(--primaria); }
+.rg-opcao > input:checked ~ .ti { color: var(--primaria); }
 .rg-opcao:has(input:focus-visible) { outline: 2px solid var(--acao); outline-offset: 2px; }
 .rg-tudo:disabled .rg-opcao { cursor: default; }
 .rg-esc { padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }

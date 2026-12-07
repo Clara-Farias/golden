@@ -43,7 +43,7 @@
         id: 'gestao.desempenho_30d',
         nome: 'Desempenho das secretarias (30 dias)',
         descricao: 'Resolvidas, % no prazo e tempo médio por secretaria nos últimos 30 dias (com as resoluções da demonstração).',
-        colunas: [col('secretaria', 'área'), col('resolvidas', 'ocorrências resolvidas'), col('no_prazo_pct', '% resolvidas dentro do prazo'), col('tempo_medio_h', 'tempo médio até resolver, em horas'), col('atrasadas_agora', 'ocorrências com prazo estourado agora')],
+        colunas: [col('secretaria', 'área'), col('resolvidas', 'ocorrências resolvidas'), col('no_prazo_pct', '% resolvidas dentro do prazo'), col('tempo_medio_h', 'tempo médio até resolver, em horas'), col('atrasadas_agora', 'ocorrências fora do prazo agora')],
         linhas: desemp.map((s) => [area(s.area).nome, s.resolvidas, s.noPrazoPct, s.tempoMedioH, s.atrasadas]),
       },
       {

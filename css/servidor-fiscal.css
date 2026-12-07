@@ -1,0 +1,20 @@
+/* O fiscal do contrato no portal do servidor (js/servidor/fiscal.js). Usa os botões, campos e formulários do portal
+   (sv-btn, sv-campo, sv-form, sv-cartao) e acrescenta só o que é dele (classes fs-). */
+.fs-tipo { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--suave); }
+.fs-pend { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--media-texto); background: var(--media-fundo); border-radius: 999px; padding: 2px 8px; }
+.fs-sla { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 12px 0 4px; }
+.fs-sla span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: var(--r-s); background: var(--sup-2); border: 1px solid var(--borda); }
+.fs-sla span.abaixo { background: var(--alta-fundo); border-color: transparent; }
+.fs-sla span.abaixo b { color: var(--alta-texto); }
+.fs-sla span.lancado { box-shadow: inset 0 0 0 2px var(--acao); }
+.fs-sla b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.fs-sla small { font-size: 11px; color: var(--suave); }
+.fs-acoes { margin: 12px 0; }
+.fs-form select, .fs-form input[type="number"] { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: var(--r-s); background: var(--cartao); color: var(--texto); min-height: 44px; }
+.fs-grav { border: 0; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.fs-grav legend { font-size: 13px; font-weight: 600; color: var(--suave); margin-bottom: 6px; }
+.fs-grav label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; }
+.fs-msg { margin: 10px 0; font-weight: 600; font-size: 14px; }
+.fs-msg.ok { color: var(--positivo); }
+.fs-msg.erro { color: var(--critica-texto, var(--critica)); }
+.fs-msg:focus { outline: none; }

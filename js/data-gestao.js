@@ -13,21 +13,22 @@
   const bairroN = (k) => { const b = (GC.data && GC.data.bairros) || []; return b.length ? b[k % b.length] : { id: `b${k}`, nome: `Bairro ${k + 1}` }; };
 
   // ---- Orçamento: previsto × empenhado × pago, por secretaria (R$ milhões, ano corrente) ----
-  const ORC = [
-    ['saude', 'Saúde', 310, 78, 64], ['educacao', 'Educação', 290, 81, 70], ['infraestrutura', 'Infraestrutura', 140, 66, 41],
-    ['seguranca', 'Segurança', 62, 74, 61], ['mobilidade', 'Mobilidade', 58, 69, 52], ['limpeza', 'Limpeza Urbana', 74, 83, 72],
-    ['defesa_civil', 'Defesa Civil', 18, 58, 37], ['assistencia', 'Assistência Social', 46, 76, 63],
-  ];
-  function orcamento({ mesDoAno = 10 } = {}) {
-    const esperadoPct = Math.round((mesDoAno / 12) * 100);
-    const areas = ORC.map(([id, nome, prev, emp, pago]) => {
-      const previsto = mi(prev);
-      return { id, nome, previstoMi: previsto, empenhadoPct: emp, pagoPct: pago, empenhadoMi: Math.round(previsto * emp) / 100, pagoMi: Math.round(previsto * pago) / 100, atrasada: pago < esperadoPct - 15 };
-    });
-    const previstoMi = Math.round(areas.reduce((s, a) => s + a.previstoMi, 0) * 10) / 10;
-    const empenhadoMi = Math.round(areas.reduce((s, a) => s + a.empenhadoMi, 0) * 10) / 10;
-    const pagoMi = Math.round(areas.reduce((s, a) => s + a.pagoMi, 0) * 10) / 10;
-    return { previstoMi, empenhadoMi, pagoMi, empenhadoPct: pct(empenhadoMi, previstoMi), pagoPct: pct(pagoMi, previstoMi), esperadoPct, areas, atrasadas: areas.filter((a) => a.atrasada) };
+  // Adaptador sobre a fonte única (GC.orcamento.execucao(), js/data-orcamento.js): mesmo formato de antes, com o
+  // "esperado até agora" pelo mês do cenário (GC.relogio), não pelo relógio do navegador. previstoMi é a dotação
+  // atual; liquidado (o "executado" da página da secretaria) vem junto.
+  function orcamento() {
+    const ex = GC.orcamento.execucao();
+    const areas = ex.areas.map((a) => ({
+      id: a.id, nome: a.nome, pasta: a.pasta, previstoMi: a.dotacaoAtualMi,
+      empenhadoPct: Math.round(a.empenhadoPct), liquidadoPct: Math.round(a.liquidadoPct), pagoPct: Math.round(a.pagoPct),
+      empenhadoMi: a.empenhadoMi, liquidadoMi: a.liquidadoMi, pagoMi: a.pagoMi, atrasada: a.atrasada,
+    }));
+    const c = ex.cidade;
+    return {
+      previstoMi: c.dotacaoAtualMi, empenhadoMi: c.empenhadoMi, liquidadoMi: c.liquidadoMi, pagoMi: c.pagoMi,
+      empenhadoPct: c.empenhadoPct, liquidadoPct: c.liquidadoPct, pagoPct: c.pagoPct, esperadoPct: ex.esperadoPct,
+      areas, atrasadas: areas.filter((a) => a.atrasada),
+    };
   }
 
   // ---- Arrecadação própria: mês e ano × meta (R$ milhões) ----
@@ -42,18 +43,12 @@
   }
 
   // ---- Contratos e SLA ----
-  const CONTR = [
-    { id: 'ct-lixo', nome: 'Coleta e destinação de resíduos', empresa: 'LimpaMais Ambiental', area: 'limpeza', valorMi: 38, venceDias: 74, slaPct: 93, metaSlaPct: 95, multaMil: 41 },
-    { id: 'ct-luz', nome: 'Manutenção da iluminação pública', empresa: 'Luz da Cidade S.A.', area: 'infraestrutura', valorMi: 12, venceDias: 22, slaPct: 81, metaSlaPct: 90, multaMil: 18 },
-    { id: 'ct-merenda', nome: 'Merenda escolar', empresa: 'Nutrir Alimentos', area: 'educacao', valorMi: 21, venceDias: 190, slaPct: 98, metaSlaPct: 97, multaMil: 0 },
-    { id: 'ct-vigil', nome: 'Vigilância patrimonial', empresa: 'Guarda Forte', area: 'seguranca', valorMi: 9, venceDias: 48, slaPct: 96, metaSlaPct: 95, multaMil: 0 },
-    { id: 'ct-ti', nome: 'Sistemas de gestão (ERP)', empresa: 'GovTech Brasil', area: null, valorMi: 6, venceDias: 12, slaPct: 99, metaSlaPct: 99, multaMil: 0 },
-    { id: 'ct-poda', nome: 'Poda e roçada', empresa: 'Verde Vivo', area: 'infraestrutura', valorMi: 4, venceDias: 130, slaPct: 84, metaSlaPct: 90, multaMil: 9 },
-  ];
-  function contratos(agora = Date.now()) {
-    const lista = CONTR.map((c) => Object.assign({}, c, {
-      valorMi: mi(c.valorMi), multaMil: inteiro(c.multaMil), vence: new Date(agora + c.venceDias * DIA).toISOString().slice(0, 10),
-      foraSla: c.slaPct < c.metaSlaPct, vencendo: c.venceDias <= 60,
+  // Adaptador sobre o registro de contratos (GC.contratos.lista(), js/data-contratos.js): os de serviço, fornecimento
+  // e a concessão de ônibus (as obras ficam na tela Contratos), no formato de antes. multaMil é a do último mês.
+  function contratos() {
+    const lista = GC.contratos.lista().filter((c) => c.tipo !== 'obra' && c.situacao !== 'encerrado').map((c) => ({
+      id: c.id, nome: c.objeto, empresa: c.empresa, area: c.area, valorMi: c.valorAtualMi, venceDias: c.diasParaVencer, vence: c.fimVigencia,
+      slaPct: c.slaPct, metaSlaPct: c.metaSlaPct, multaMil: c.multaMesMil, foraSla: c.foraSla, vencendo: c.diasParaVencer <= 60,
     })).sort((a, b) => (b.foraSla - a.foraSla) || (a.venceDias - b.venceDias));
     return { lista, foraSla: lista.filter((c) => c.foraSla), vencendo: lista.filter((c) => c.vencendo), multaMil: lista.reduce((s, c) => s + c.multaMil, 0) };
   }
@@ -152,7 +147,7 @@
       { tipo: 'evento', titulo: 'Mutirão de saúde da mulher', quando: em(5, 8), local: 'UBS Bela Vista' },
       { tipo: 'prazo', titulo: 'Prestação de contas ao TCE', quando: em(9, 18), local: 'Controladoria' },
     ];
-    contratos(agora).lista.filter((c) => c.venceDias <= dias).forEach((c) => itens.push({ tipo: 'contrato', titulo: `Vence: ${c.nome}`, quando: em(c.venceDias, 23), local: c.empresa, alvo: c.id }));
+    contratos().lista.filter((c) => c.venceDias >= 0 && c.venceDias <= dias).forEach((c) => itens.push({ tipo: 'contrato', titulo: `Vence: ${c.nome}`, quando: em(c.venceDias, 23), local: c.empresa, alvo: c.id }));
     const previstas = entregas
       ? entregas.filter((e) => e.situacao !== 'entregue').map((e) => ({ tipo: e.tipo === 'obra' ? 'obra' : 'entrega', nome: e.titulo, data: e.dataAtual, local: e.empresa, alvo: e.origem.obra || e.id }))
       : obras.filter((o) => o.previsaoAtual && o.situacao !== 'concluida').map((o) => ({ tipo: 'obra', nome: o.nome, data: o.previsaoAtual, local: o.empresa || '', alvo: o.id }));

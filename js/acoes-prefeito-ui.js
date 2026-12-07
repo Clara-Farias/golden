@@ -32,6 +32,10 @@
     const ap = reg();
     const s = (classe, texto) => `<span class="cb-selo ${classe}">${texto}</span>`;
     if (ap.vencida(r)) return s('vencida', 'Sem resposta');
+    // A secretaria respondeu e espera o prefeito.
+    if (ap.esperaPrefeito(r)) return s('espera', r.tipo === 'adiamento' ? 'Pede retomada' : r.tipo === 'agenda' ? 'Outro horário' : 'Contestada');
+    if (r.tipo === 'agenda' && r.estado === 'marcada' && r.confirmadaEm) return s('ok', 'Confirmada');
+    if (r.tipo === 'reconhecimento' && r.repassadoEm) return s('ok', 'Repassado');
     const MAPA = {
       delegacao: { ativa: ['espera', 'Delegada'], concluida: ['ok', 'Com retorno'], retomada: ['andamento', 'Retomada'], encerrada: ['andamento', 'Encerrada'] },
       explicacao: { aberta: ['aberta', 'Aguardando'], respondida: ['espera', 'Respondida'], encerrada: ['ok', 'Lida'] },
@@ -40,6 +44,7 @@
       aviso: { publicado: ['espera', 'No portal'], retirado: ['andamento', 'Retirado'] },
       reconhecimento: { enviado: ['ok', 'Enviado'] },
       agenda: { marcada: ['aberta', 'Marcada'], feita: ['ok', 'Feita'], cancelada: ['andamento', 'Cancelada'] },
+      contestacao: { aceita: ['ok', 'Reaberta'], mantida: ['andamento', 'Mantido'] },
     };
     const [classe, texto] = (MAPA[r.tipo] || {})[r.estado] || ['andamento', 'Encerrado'];
     return s(classe, r.tipo === 'adiamento' && r.estado === 'ativo' && !ap.ativa(r) ? 'Acabou' : texto);
@@ -53,6 +58,7 @@
     aviso: () => '📢 Aviso à população',
     reconhecimento: (r) => `👏 Reconhecimento à ${esc(sec(r.area))}`,
     agenda: (r) => `📅 ${esc(GC.FORMAS_AGENDA[r.forma] || 'Agenda')} · ${esc(GC.quandoAgenda(r.quando))}`,
+    contestacao: (r) => `🚫 ${esc(sec(r.area))} contesta o falso alarme`,
   };
 
   // O que foi pedido, na abertura do registro.
@@ -63,7 +69,8 @@
     if (r.tipo === 'orgao') return linha('Pedido', r.texto);
     if (r.tipo === 'aviso') return linha('Texto', r.texto);
     if (r.tipo === 'reconhecimento') return linha('Mensagem', r.texto);
-    if (r.tipo === 'agenda') return linha('Assunto', r.texto);
+    if (r.tipo === 'agenda') return linha('Assunto', r.texto) + linha('Pauta da secretaria', r.pauta);
+    if (r.tipo === 'contestacao') return linha('Marcado como', (GC.MOTIVOS_FALSO_ALARME || {})[r.motivoFalso] || 'falso alarme') + linha('Por que não é', r.texto);
     return linha('Motivo', `${GC.MOTIVOS_ADIAMENTO[r.motivo]}${r.texto ? ` · ${r.texto}` : ''}`);
   }
 
@@ -81,7 +88,16 @@
       retirado: '<b>Aviso retirado do portal</b>',
       feita: `✅ <b>Feita</b>${extra}`,
       cancelada: '<b>Cancelada</b>',
-      encerrada: '<b>A ocorrência foi encerrada</b>',
+      encerrada: p.texto ? `<b>A ocorrência ${esc(p.texto)}</b>` : '<b>A ocorrência foi encerrada</b>',
+      retomada_pedida: `<b>Pediu para retomar</b>${extra}`,
+      mantido: `<b>O prefeito manteve o adiamento</b>${extra}`,
+      confirmada: '✅ <b>Confirmou a presença</b>',
+      outro_horario: `<b>Pediu outro horário</b>${extra}`,
+      pauta: `<b>Mandou a pauta</b>${extra}`,
+      remarcada: `<b>O prefeito remarcou para ${esc(p.texto || '')}</b>`,
+      contestacao_aceita: `✅ <b>O prefeito aceitou e reabriu a ocorrência</b>${extra}`,
+      contestacao_mantida: `<b>O prefeito manteve o falso alarme</b>${extra}`,
+      repassado: '✅ <b>Repassou à equipe pelo mural dos servidores</b>',
     }[p.tipo] || esc(p.tipo);
     return `<li><span>${ha(p.em)}${p.quem ? ` · ${esc(p.quem)}` : ''}</span><p>${o}${sim}</p></li>`;
   }
@@ -104,35 +120,81 @@
       if (pode('retomar', r)) botao('data-ap="retomar"', 'Retomar a decisão');
     }
     if (r.tipo === 'explicacao' && r.estado === 'aberta' && pode('responder', r)) {
-      botao('data-ap-form="responder"', 'Explicar', true);
+      botao('data-ap-form="responder"', 'Escrever a explicação', true);
       f.push(`<form class="cb-form" data-ap-tipo="responder" data-ap-id="${id}" hidden><p class="cb-form-tit">Sua explicação ao prefeito</p>
-        <label class="cb-campo">Explicação<textarea name="texto" rows="3" maxlength="600" placeholder="O que aconteceu, o que já foi feito e o que falta"></textarea></label>${rodape('Enviar')}</form>`);
+        <label class="cb-campo">Explicação<textarea name="texto" rows="3" maxlength="600" placeholder="O que aconteceu, o que já foi feito e o que falta"></textarea></label>${rodape('Enviar explicação')}</form>`);
     }
     if (r.tipo === 'explicacao' && r.estado === 'respondida') {
-      if (pode('lida', r)) botao('data-ap="lida"', '✓ Entendido', true);
+      if (pode('lida', r)) botao('data-ap="lida"', 'Marcar como lida', true);
       if (pode('perguntar', r)) {
         botao('data-ap-form="perguntar"', 'Perguntar de novo');
         f.push(`<form class="cb-form" data-ap-tipo="perguntar" data-ap-id="${id}" hidden><p class="cb-form-tit">O que ainda falta saber?</p>
           <label class="cb-campo">Pergunta<textarea name="texto" rows="2" maxlength="400"></textarea></label>${rodape('Perguntar')}</form>`);
       }
     }
-    if (r.tipo === 'adiamento' && ap.ativa(r) && pode('desfazer', r)) botao('data-ap="desfazer"', 'Desfazer o adiamento');
+    if (r.tipo === 'adiamento' && ap.ativa(r)) {
+      // O prefeito: com o pedido da secretaria, decidir é o principal (desfazer ou manter).
+      if (pode('desfazer', r)) botao('data-ap="desfazer"', 'Desfazer o adiamento', !!r.retomadaPedida);
+      if (r.retomadaPedida && pode('manter', r)) botao('data-ap="manter"', 'Manter o adiamento');
+      // A secretaria: tem informação nova? Pede para retomar (o adiamento vale até o prefeito decidir).
+      if (!r.retomadaPedida && pode('pedir_retomada', r)) {
+        botao('data-ap-form="pedir_retomada"', 'Pedir para retomar');
+        f.push(`<form class="cb-form" data-ap-tipo="pedir_retomada" data-ap-id="${id}" hidden><p class="cb-form-tit">O que mudou desde o adiamento?</p>
+          <label class="cb-campo">Motivo para o prefeito<textarea name="texto" rows="2" maxlength="400" placeholder="Ex.: a chuva parou e a equipe pode entrar hoje"></textarea></label>
+          <p class="op-nota">O adiamento continua até o prefeito decidir.</p>${rodape('Pedir ao prefeito')}</form>`);
+      }
+    }
     if (r.tipo === 'orgao' && r.estado === 'aguardando' && pode('retorno_orgao', r)) {
       botao('data-ap-form="retorno_orgao"', 'Registrar o retorno', ap.vencida(r));
       f.push(`<form class="cb-form" data-ap-tipo="retorno_orgao" data-ap-id="${id}" hidden><p class="cb-form-tit">O que ${esc(r.orgaoNome)} respondeu?</p>
-        <label class="cb-campo">Retorno<textarea name="texto" rows="2" maxlength="400" placeholder="Ex.: equipe da concessionária no local às 14 h"></textarea></label>${rodape('Registrar')}</form>`);
+        <label class="cb-campo">Retorno<textarea name="texto" rows="2" maxlength="400" placeholder="Ex.: equipe da concessionária no local às 14 h"></textarea></label>${rodape('Registrar retorno')}</form>`);
     }
     if (r.tipo === 'aviso' && r.estado === 'publicado' && pode('retirar_aviso', r)) botao('data-ap="retirar_aviso"', 'Retirar do portal');
-    if (r.tipo === 'agenda' && r.estado === 'marcada' && pode('agenda_feita', r)) {
-      botao('data-ap="agenda_feita"', 'Foi feita', GC.agora() > r.quando);
-      botao('data-ap="agenda_cancelar"', 'Cancelar');
+    if (r.tipo === 'agenda' && r.estado === 'marcada') {
+      // A secretaria: confirmar, pedir outro horário ou mandar a pauta.
+      if (pode('agenda_confirmar', r)) {
+        if (!r.confirmadaEm && !r.outroHorario) botao('data-ap="agenda_confirmar"', 'Confirmar presença', true);
+        if (!r.outroHorario) {
+          botao('data-ap-form="agenda_outro"', 'Pedir outro horário');
+          f.push(`<form class="cb-form" data-ap-tipo="agenda_outro" data-ap-id="${id}" hidden><p class="cb-form-tit">Por que este horário não dá?</p>
+            <label class="cb-campo">Motivo e horários que servem<textarea name="texto" rows="2" maxlength="300" placeholder="Ex.: estou na vistoria da ponte; amanhã às 9 h ou às 14 h"></textarea></label>${rodape('Pedir outro horário')}</form>`);
+        }
+        botao('data-ap-form="agenda_pauta"', r.pauta ? 'Mudar a pauta' : 'Mandar a pauta');
+        f.push(`<form class="cb-form" data-ap-tipo="agenda_pauta" data-ap-id="${id}" hidden><p class="cb-form-tit">O que você vai levar para a conversa?</p>
+          <label class="cb-campo">Pauta<textarea name="texto" rows="3" maxlength="600" placeholder="Ex.: o que já foi feito, o que falta e o que depende do gabinete">${esc(r.pauta || '')}</textarea></label>${rodape('Mandar a pauta')}</form>`);
+      }
+      // O prefeito: remarcar (o principal quando a secretaria pediu outro horário), feita ou cancelar.
+      if (pode('agenda_remarcar', r)) {
+        const hs = horarios();
+        botao('data-ap-form="agenda_remarcar"', 'Remarcar', !!r.outroHorario);
+        f.push(`<form class="cb-form" data-ap-tipo="agenda_remarcar" data-ap-id="${id}" hidden><p class="cb-form-tit">Novo horário</p>
+          ${radios('quando', hs.map(([t, rot]) => [String(t), rot]), hs[0] ? String(hs[0][0]) : '')}${rodape('Remarcar')}</form>`);
+      }
+      if (pode('agenda_feita', r)) {
+        botao('data-ap="agenda_feita"', 'Marcar como feita', GC.agora() > r.quando && !r.outroHorario);
+        botao('data-ap="agenda_cancelar"', 'Cancelar a agenda');
+      }
+    }
+    if (r.tipo === 'contestacao' && r.estado === 'aberta') {
+      if (pode('aceitar_contestacao', r)) botao('data-ap="aceitar_contestacao"', 'Reabrir a ocorrência', true);
+      if (pode('manter_falso', r)) {
+        botao('data-ap-form="manter_falso"', 'Manter o falso alarme');
+        f.push(`<form class="cb-form" data-ap-tipo="manter_falso" data-ap-id="${id}" hidden><p class="cb-form-tit">Manter o falso alarme</p>
+          <label class="cb-campo">Resposta à secretaria (opcional)<textarea name="texto" rows="2" maxlength="300" placeholder="Ex.: a vistoria de ontem não achou o vazamento"></textarea></label>${rodape('Manter')}</form>`);
+      }
+    }
+    if (r.tipo === 'reconhecimento' && !r.repassadoEm && pode('repassar', r)) {
+      botao('data-ap-form="repassar"', 'Repassar à equipe', true);
+      f.push(`<form class="cb-form" data-ap-tipo="repassar" data-ap-id="${id}" hidden><p class="cb-form-tit">Repassar o reconhecimento à equipe</p>
+        <label class="cb-campo">Mensagem no mural dos servidores<textarea name="texto" rows="3" maxlength="600">${esc(`O prefeito reconheceu o trabalho da equipe em “${r.retrato.titulo}”: ${r.texto}`)}</textarea></label>
+        <p class="op-nota">Vai para o mural dos servidores da ${esc(sec(r.area))} por 7 dias.</p>${rodape('Publicar no mural')}</form>`);
     }
     return (b.length ? `<div class="cb-botoes">${b.join('')}</div>` : '') + f.join('');
   }
 
   // Um registro: o que é, a situação, o pedido, o histórico e as ações. comTitulo: na lista da aba.
   function item(r, { comTitulo = false } = {}) {
-    const alerta = reg().vencida(r) || (r.tipo === 'explicacao' && r.estado === 'respondida');
+    const alerta = reg().vencida(r) || reg().esperaPrefeito(r) || (r.tipo === 'explicacao' && r.estado === 'respondida');
     const resumo = r.tipo === 'delegacao' && r.estado === 'ativa' ? '' : GC.resumoAcaoPrefeito(r).replace(/^\S+ /, '');
     return `<article class="ap-item ap-${r.tipo}${alerta ? ' pede' : ''}" data-ap-caixa="${esc(r.id)}"${comTitulo ? ` data-ap-abrir="${esc(r.ocorrenciaId)}" data-abre-gaveta tabindex="0"` : ''}>
       <div class="cb-item-topo"><h4>${comTitulo ? `${esc(r.retrato.titulo)} · ` : ''}${TITULO[r.tipo] ? TITULO[r.tipo](r) : esc(r.tipo)}</h4>${selo(r)}</div>
@@ -151,7 +213,8 @@
     const ap = reg();
     const lista = ap.daOcorrencia(o.id).filter((r) => r.tipo !== 'acompanhamento').sort((a, b) => b.em - a.em);
     if (!lista.length) return '';
-    const vivo = (r) => ap.ativa(r) || ap.vencida(r) || (r.tipo === 'explicacao' && r.estado === 'respondida');
+    const vivo = (r) => ap.ativa(r) || ap.vencida(r) || (r.tipo === 'explicacao' && r.estado === 'respondida')
+      || (r.tipo === 'reconhecimento' && !r.repassadoEm && pode('repassar', r));
     const agora = lista.filter(vivo);
     const antes = lista.filter((r) => !vivo(r));
     return `
@@ -183,6 +246,8 @@
     }
     if (pode('reconhecer', o) && !ap.daOcorrencia(o.id).some((x) => x.tipo === 'reconhecimento')) r.push('reconhecer');
     if (pode('reabrir', o)) r.push('reabrir');
+    // A secretaria contesta o falso alarme (uma vez por marcação); o prefeito decide.
+    if (o.falsoAlarme && pode('contestar', o) && !ap.daOcorrencia(o.id).some((x) => x.tipo === 'contestacao' && x.falsoEm === o.falsoAlarme.t)) r.push('contestar');
     return r;
   };
 
@@ -192,7 +257,7 @@
     priorizar: { grupo: 0, rotulo: '⚡ Priorizar', dica: 'O tempo que falta cai pela metade', loja: true },
     explicar: { grupo: 0, rotulo: '❓ Pedir explicação', dica: 'Pergunta sem cobrar; o prazo não muda' },
     gabinete: { grupo: 0, rotulo: '🚨 Gabinete de crise', dica: 'Reúne as secretarias com tarefas', loja: true },
-    adiar: { grupo: 0, rotulo: '🕰 Adiar com motivo', dica: 'Sai de "Precisam de você" até a hora' },
+    adiar: { grupo: 0, rotulo: '🕰 Adiar com motivo', dica: 'Sai de "Pendentes" até a hora' },
     delegar: { grupo: 1, rotulo: '👤 Delegar a…', dica: 'Outra pessoa decide e dá o retorno' },
     definir_pasta: { grupo: 1, rotulo: '🧭 Definir a pasta responsável', dica: 'Encerra o empurra-empurra entre pastas' },
     orgao: { grupo: 1, rotulo: '🏢 Acionar órgão de fora', dica: 'Ofício com prazo para o retorno' },
@@ -201,6 +266,7 @@
     reconhecer: { grupo: 2, rotulo: '👏 Reconhecer a equipe', dica: 'Mensagem para a secretaria' },
     falso_alarme: { grupo: 3, rotulo: '🚫 Marcar como falso alarme', dica: 'Fecha sem contar como resolvida' },
     reabrir: { grupo: 3, rotulo: '🔓 Reabrir', dica: 'Volta para a mesma pasta' },
+    contestar: { grupo: 3, rotulo: '🚫 Contestar o falso alarme', dica: 'O prefeito decide se reabre' },
   };
   const GRUPOS = ['Cobrar e decidir', 'Encaminhar', 'Comunicar', 'Encerrar'];
 
@@ -227,7 +293,7 @@
       f.push(form('delegar', id, 'Delegar a decisão sobre esta ocorrência',
         `<label class="cb-campo">A quem<select name="para"><option value="">Escolha</option>${pessoas}</select></label>
         <label class="cb-campo">Orientação (opcional)<textarea name="texto" rows="2" maxlength="300" placeholder="Ex.: veja com a Defesa Civil se dá para interditar a rua"></textarea></label>`,
-        'Sai de “Precisam de você” e vai para quem recebe, que dá o retorno aqui. Você pode retomar a qualquer hora.', 'Delegar'));
+        'Sai de “Pendentes” e vai para quem recebe, que dá o retorno aqui. Você pode retomar a qualquer hora.', 'Delegar'));
     }
     if (novas.includes('explicar')) {
       const prazo = GC.tempoTexto((GC.PRAZO_RESPOSTA_MIN || {})[o.severidade] || 120);
@@ -240,7 +306,7 @@
         `<p class="cb-campo-rot">Por quanto tempo</p>${radios('horas', GC.HORAS_ADIAMENTO.map((h) => [String(h), ROTULO_HORAS[h] || `${h} h`]), String(GC.HORAS_ADIAMENTO[0]))}
         <label class="cb-campo">Motivo<select name="motivo">${opcoes(GC.MOTIVOS_ADIAMENTO)}</select></label>
         <label class="cb-campo">Detalhe (obrigatório em “Outro motivo”)<input type="text" name="texto" maxlength="200" placeholder="Ex.: a obra da companhia de água termina sexta"></label>`,
-        'Sai de “Precisam de você” até lá e volta sozinha. O prazo da secretaria não muda, e ela vê o motivo.', 'Adiar'));
+        'Sai de “Pendentes” até lá e volta sozinha. O prazo da secretaria não muda, e ela vê o motivo.', 'Adiar'));
     }
     if (novas.includes('definir_pasta')) {
       const pastas = GC.data.areas.map((a) => `<option value="${a.id}"${a.id === o.area ? ' selected' : ''}>${esc(a.secretaria.nome)}${a.id === o.area ? ' (a atual)' : ''}</option>`).join('');
@@ -270,12 +336,12 @@
         `${radios('forma', Object.entries(GC.FORMAS_AGENDA), 'conversa')}
         <p class="cb-campo-rot">Quando</p>${radios('quando', hs.map(([t, r]) => [String(t), r]), hs[0] ? String(hs[0][0]) : '')}
         <label class="cb-campo">Assunto (opcional)<input type="text" name="texto" maxlength="200" placeholder="Ex.: plano para a fila da UBS"></label>`,
-        `Entra na agenda do gabinete, e a ${esc(sec(o.area))} recebe o convite. Enquanto estiver marcada, a ocorrência desce em “Precisam de você”.`, 'Agendar'));
+        `Entra na agenda do gabinete, e a ${esc(sec(o.area))} recebe o convite. Enquanto estiver marcada, a ocorrência desce em “Pendentes”.`, 'Agendar'));
     }
     if (novas.includes('reconhecer')) {
       f.push(form('reconhecer', id, 'Reconhecer a equipe',
         `<label class="cb-campo">Mensagem<textarea name="texto" rows="2" maxlength="300">Bom trabalho em “${esc(o.titulo)}”. Obrigado pela resposta.</textarea></label>`,
-        `Vai para a ${esc(sec(o.area))} e entra na pauta da reunião de resultados.`, 'Enviar'));
+        `Vai para a ${esc(sec(o.area))} e entra na pauta da reunião de resultados.`, 'Enviar reconhecimento'));
     }
     if (novas.includes('falso_alarme')) {
       const n = GC.falsosAlarmes && GC.storeAtual ? (GC.falsosAlarmes(GC.storeAtual)[o.regraId || o.tipo] || 0) : 0;
@@ -290,6 +356,13 @@
         `<label class="cb-campo">Motivo<select name="motivo">${opcoes(GC.MOTIVOS_REABRIR)}</select></label>
         <label class="cb-campo">Detalhe (obrigatório em “Outro motivo”)<input type="text" name="texto" maxlength="200" placeholder="Ex.: a foto é de outro trecho da rua"></label>`,
         `Volta para a ${esc(sec(o.area))}, sem equipe. O prazo para resolver continua contando de quando o alerta abriu.`, 'Reabrir'));
+    }
+    if (novas.includes('contestar')) {
+      const fa = o.falsoAlarme || {};
+      f.push(form('contestar', id, 'Contestar o falso alarme',
+        `<p class="op-nota">Marcado por ${esc(fa.quem || 'o gabinete')}: ${esc((GC.MOTIVOS_FALSO_ALARME || {})[fa.motivo] || 'falso alarme')}${fa.texto ? ` · ${esc(fa.texto)}` : ''}.</p>
+        <label class="cb-campo">Por que não é falso alarme<textarea name="texto" rows="3" maxlength="400" placeholder="Ex.: a equipe confirmou o vazamento no local hoje de manhã"></textarea></label>`,
+        'Vai para o prefeito, que decide se reabre a ocorrência. Até lá, ela continua fechada.', 'Mandar ao prefeito'));
     }
     return f.join('');
   }
@@ -346,7 +419,7 @@
   };
   // Acompanhada: uma linha só (abre o detalhe).
   const itemAcompanhado = (r) => `<article class="ap-item ap-acompanhamento" data-ap-caixa="${esc(r.id)}" data-ap-abrir="${esc(r.ocorrenciaId)}" data-abre-gaveta tabindex="0">
-      <div class="cb-item-topo"><h4>⭐ ${esc(r.retrato.titulo)}</h4><button type="button" class="alerta-ver" data-ap-abrir="${esc(r.ocorrenciaId)}">Ver</button></div>
+      <div class="cb-item-topo"><h4>⭐ ${esc(r.retrato.titulo)}</h4><button type="button" class="alerta-ver" data-ap-abrir="${esc(r.ocorrenciaId)}">Abrir alerta</button></div>
       <div class="cb-item-meta">${esc(bairro(r.retrato.bairroId).nome)} · desde ${ha(r.em).replace('há ', '')}</div></article>`;
 
   // Quantos esperam quem vê (contador da aba Cobranças).

@@ -7,7 +7,7 @@
 .popup .sev.predio-critica { background: var(--critica); }
 .popup .sev.predio-atencao { background: var(--media); }
 .popup .sev.predio-ok { background: var(--positivo); }
-.popup-predio .predio-tit { margin: 8px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.02em; color: var(--suave); }
+.popup-predio .predio-tit { margin: 8px 0 4px; font-size: 12px; color: var(--suave); }
 .popup-predio .predio-vazio { margin: 0; font-size: 12px; color: var(--positivo); }
 .predio-chamados, .predio-vistorias { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--texto); }
 .predio-chamados li { display: grid; grid-template-columns: 48px 1fr; gap: 8px; align-items: start; }
@@ -32,7 +32,7 @@
   border: 0; background: none; padding: 5px 6px; border-radius: 8px; font: inherit; font-size: 13px; color: var(--texto); cursor: pointer; text-align: left;
 }
 .w-predios-lista button:hover { background: var(--sup-2); }
-.w-predios-lista .sit { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #fff; border-radius: 10px; padding: 1px 0; text-align: center; }
+.w-predios-lista .sit { font-size: 12px; font-weight: 700; color: #fff; border-radius: 10px; padding: 1px 0; text-align: center; }
 .w-predios-lista .sit.critica { background: var(--critica); }
 .w-predios-lista .sit.atencao { background: var(--media); }
 .w-predios-lista .sit.ok { background: var(--positivo); }

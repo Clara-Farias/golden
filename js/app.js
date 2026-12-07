@@ -105,14 +105,25 @@
       get mapa() { return mapa; }, get gavetas() { return gavetas; }, get chat() { return chat; }, get gaveta() { return gaveta; },
       get decisao() { return decisao; }, // gaveta Alertas (abas Precisam de você, Todos ativos, Cobranças)
       get dashboard() { return dashboard; }, get widgetsUI() { return widgetsUI; }, get linhaTempo() { return linhaTempo; },
-      get telao() { return telao; }, get rotas() { return rotas; }, get telas() { return telas; }, get doca() { return doca; },
+      get telao() { return telao; }, get ronda() { return ronda; }, entrarNaRonda: () => entrarNaRonda(),
+      rondaNaEntradaPossivel: () => rondaNaEntradaPossivel(), rondaNaEntrada: () => rondaNaEntrada(), get rotas() { return rotas; }, get telas() { return telas; }, get doca() { return doca; },
       // Modo de crise (js/app/modo-crise.js): guarda o estado de antes e aplica a vista "Sala de crise".
       estadoAtual: () => estadoAtual(), aplicarEstado: (e) => aplicarEstado(e),
+      // Jeito de usar (js/app/telas.js): muda os widgets e guarda na visualização pelo caminho do Personalizar.
+      guardarWidgets: (w, o) => { aplicarEstado({ filtros: estadoFiltros(), widgets: w }); return guardarWidgetsNaVista(o); },
       get modoCrise() { return modoCrise; },
+      // Visualizações do mapa para o hub do Início (js/tela-inicio.js): lista, a atual e aplicar uma.
+      vistas: () => vistas.lista(),
+      vistaAtual: () => (vistas.atual() || {}).id || null,
+      // Trocar no meio do Personalizar conclui antes (e guarda a arrumação): nada se perde em silêncio.
+      aplicarVista: (id) => {
+        if (widgetsUI && widgetsUI.editando()) widgetsUI.alternarEdicao(false);
+        const e = vistas.selecionar(id);
+        if (e) aplicarEstado(e);
+      },
     };
     // Desfazer e confirmar: cada ação passa por desfazerApp.com; as críticas, antes, por desfazerApp.confirmarAntes.
     const desfazerApp = GC.criarAppDesfazer ? GC.criarAppDesfazer(app) : { com: (fn) => fn(), confirmarAntes: () => null };
-    GC.appAtual = app; // telas e cartões montados fora do app.js usam as mesmas ações
     const tituloDe = (o) => { if (!o) return ''; const b = GC.data.bairros.find((x) => x.id === o.bairroId); return `${o.titulo}${b ? ` (${b.nome})` : ''}`; };
     // Rótulo do aviso "Desfazer": o nome da ação na auditoria e o alvo ("Priorizou a ocorrência: Buraco… (Centro)").
     const rotuloAcao = (chaveAuditoria, alvo) => `${((GC.ACOES_AUDITORIA || {})[chaveAuditoria] || { nome: 'Ação feita' }).nome}${alvo ? `: ${alvo}` : ''}`;
@@ -176,9 +187,11 @@
       // A tabela do "Comparar" em coluna à direita (js/modos-mapa.js) também ocupa o lado direito.
       const lateral = caixa(document.querySelector('.lt-comp.lateral'));
       const dir = Math.max(gavetas.largura(), fixosDir, lateral ? palco.right - lateral.left : 0);
-      const m = { top: topo + n, right: dir + n, bottom: Math.max(baixo, fixosBaixo) + n, left: esq + n };
+      // As medidas acima são em pixels da tela; o mapa conta em pixels de CSS (o painel tem zoom: GC.escalaTela).
+      const z = GC.escalaTela ? GC.escalaTela() : 1;
+      const m = { top: topo / z + n, right: dir / z + n, bottom: Math.max(baixo, fixosBaixo) / z + n, left: esq / z + n };
       // Pouca área sobrando: melhor enquadrar no palco inteiro do que num buraco.
-      if (m.left + m.right > palco.width * 0.75 || m.top + m.bottom > palco.height * 0.75) return GC.mapaLogica.margensUniformes(n);
+      if (m.left + m.right > palco.width / z * 0.75 || m.top + m.bottom > palco.height / z * 0.75) return GC.mapaLogica.margensUniformes(n);
       return m;
     };
 
@@ -210,6 +223,8 @@
       const tela = $('carregando');
       if (!tela || tela.classList.contains('saindo')) return;
       tela.classList.add('saindo');
+      if (performance.mark) performance.mark('abertura-saiu'); // para medir no DevTools (Desempenho)
+      if (GC.abertura) GC.abertura.saiu(); // a entrada do Início começa junto com o esmaecer
       setTimeout(() => tela.remove(), 600);
     }
     if (GC.cidade && $('carregando-nome')) $('carregando-nome').textContent = GC.cidade.nome;
@@ -240,6 +255,34 @@
     // sem querer não pode zerar os números do topo). Filtrar é o botão "Filtrar o painel por este bairro".
     // Clicar de novo no mesmo bairro fecha o painel.
     function clicarBairro(id) {
+      // Com o painel da v2, o bairro abre na ficha à direita (como o pino), não na gaveta antiga. Ela devolve false
+      // na Ronda, no telão, na linha do tempo e com tela aberta: aí fica a gaveta de sempre.
+      let v2 = null;
+      try { v2 = camadas.painelV2 ? camadas.painelV2() : null; } catch (e) { v2 = null; } // antes de montar as camadas
+      const resumo = () => GC.resumoBairro(id, {
+        ocorrencias: store.ocorrencias(),
+        leitos: GC.leitos ? GC.leitos.resumo().unidades : [],
+        escolas: GC.educacao ? GC.educacao.resumo().escolas : [],
+        obras: GC.obras ? GC.obras.resumo().obras : [],
+      });
+      const naFicha = v2 && v2.abrirBairro && v2.abrirBairro(id, {
+        resumo,
+        filtrado: () => bairros.length === 1 && bairros[0] === id,
+        filtrar: () => {
+          const filtrado = bairros.length === 1 && bairros[0] === id;
+          definirBairros(filtrado ? [] : [id]);
+          if (filtrado) mapa.destacarBairro([id]);
+        },
+        perguntar: (nome) => { abrirCopiloto(); perguntar(`Como está o bairro ${nome}?`); },
+        detalhar: (oid) => detalhar(oid),
+        aoFechar: () => { if (!bairros.includes(id)) mapa.destacarBairro(bairros); },
+      });
+      if (naFicha) {
+        if (infoBairro && infoAtual === infoBairro) gavetas.fechar('info');
+        // Depois da ficha entrar: o enquadramento do bairro já desconta a largura dela.
+        if (naFicha === 'abriu' && !bairros.includes(id)) setTimeout(() => mapa.destacarBairro([id]), 80);
+        return;
+      }
       if (infoBairro && infoAtual === infoBairro && infoBairro.id === id) { gavetas.fechar('info'); return; }
       abrirInfoBairro(id); // primeiro a gaveta: o enquadramento do bairro já desconta a largura dela
       if (!bairros.includes(id)) mapa.destacarBairro([id]);
@@ -348,6 +391,42 @@
         && (!recorte || (RECORTE_TELAO[recorte] && RECORTE_TELAO[recorte](o))) && porSeveridade([o]).length > 0;
     };
     const gabinetesNoTelao = () => telas.gabinetes.ativos().filter(telas.gabineteDaPasta).sort((a, b) => b.abertoEm - a.abertoEm);
+    // O cartão do telão e o da Ronda (js/ronda.js) dizem o prazo de forma explícita ("a equipe deve chegar em até…"):
+    // o "faltam 2 h" do resto do app não dizia faltam para quê.
+    function descreverTelao(o) {
+      const area = GC.data.areas.find((a) => a.id === o.area) || {};
+      const restante = GC.prazoRestanteMin(o);
+      const acao = { cobrar: '📣 Prefeito cobrou', priorizar: '⚡ Prefeito priorizou', gabinete: '🚨 Gabinete convocado' }[o.acaoPrefeito] || '';
+      let prazo;
+      if (o.status === 'em_campo') prazo = { estado: 'campo', texto: 'Equipe já está no local' };
+      else if (GC.estourada(o)) prazo = { estado: 'atrasada', rotulo: 'Equipe atrasada há',tempo: GC.tempoTexto(-restante), detalhe: `prazo para chegar era ${GC.tempoTexto(o.prazoMin)}` };
+      else prazo = { estado: 'correndo', rotulo: 'Equipe deve chegar em até', tempo: GC.tempoTexto(restante), usadoPct: Math.min(100, Math.max(0, (GC.tempoDePrazoMin(o) / o.prazoMin) * 100)) };
+      return {
+        gravidade: GC.NOME_URGENCIA[o.severidade],
+        onde: (GC.data.bairros.find((b) => b.id === o.bairroId) || {}).nome || '',
+        area: `${area.emoji || ''} ${area.secretaria ? area.secretaria.nome : area.nome || ''}`.trim(),
+        afetados: o.afetados || 0,
+        // O prazo já tem o seu bloco: os motivos aqui são os outros (várias secretarias, caso repetido).
+        motivos: GC.motivosAtencao(o).filter((m) => m.tipo !== 'prazo').map((m) => m.texto),
+        acao,
+        prazo,
+      };
+    }
+    // O que as cenas do telão (js/telao/) leem: as ativas com pino, todas (abertas e resolvidas), o
+    // desempenho de 30 dias e as resolvidas na última hora, tudo dentro dos filtros do mapa.
+    function dadosTelao() {
+      const agora = GC.agora();
+      return {
+        agora,
+        ativas: noMapaAgora(),
+        todas: store.todas().filter(noFiltroTelao),
+        desempenho: store.desempenho(bairros, filtroAreas()),
+        resolvidas: store.todas().filter((o) => o.status === 'resolvida' && o.resolvidaEm && agora - o.resolvidaEm <= 3600000 && noFiltroTelao(o))
+          .sort((a, b) => b.resolvidaEm - a.resolvidaEm),
+        // Gabinetes de crise ativos (da pasta do perfil), o mais recente primeiro, já com o resumo das tarefas.
+        gabinetes: gabinetesNoTelao().map((g) => telas.gabinetes.resumo(g.id)).filter(Boolean),
+      };
+    }
     const telao = GC.criarTelao({
       mapa,
       // As que precisam do prefeito primeiro; sem nenhuma, as críticas ativas. O total é o de verdade:
@@ -365,21 +444,7 @@
       },
       // Só as ativas e visíveis: uma resolvida (ou filtrada) no meio do ciclo sai da fila.
       buscar: (id) => noMapaAgora().find((o) => o.id === id) || null,
-      // O que as cenas do telão (js/telao/) leem: as ativas com pino, todas (abertas e resolvidas), o
-      // desempenho de 30 dias e as resolvidas na última hora, tudo dentro dos filtros do mapa.
-      dados: () => {
-        const agora = GC.agora();
-        return {
-          agora,
-          ativas: noMapaAgora(),
-          todas: store.todas().filter(noFiltroTelao),
-          desempenho: store.desempenho(bairros, filtroAreas()),
-          resolvidas: store.todas().filter((o) => o.status === 'resolvida' && o.resolvidaEm && agora - o.resolvidaEm <= 3600000 && noFiltroTelao(o))
-            .sort((a, b) => b.resolvidaEm - a.resolvidaEm),
-          // Gabinetes de crise ativos (da pasta do perfil), o mais recente primeiro, já com o resumo das tarefas.
-          gabinetes: gabinetesNoTelao().map((g) => telas.gabinetes.resumo(g.id)).filter(Boolean),
-        };
-      },
+      dados: dadosTelao,
       crises: () => gabinetesNoTelao().map((g) => g.titulo),
       noFiltro: (o) => noFiltroTelao(o),
       // Rodapé do telão: as mais recentes da cidade (abertas e resolvidas), dentro dos filtros.
@@ -390,27 +455,7 @@
       },
       // Rótulo do filtro ativo, para o telão dizer por que algumas ocorrências não aparecem.
       filtro: () => GC.resumoFiltros(areasPerfil ? Object.assign(estadoFiltros(), { areas: [] }) : estadoFiltros()).join(' · '),
-      // O cartão do telão mostra o prazo de forma explícita ("a equipe deve chegar em até…"): o
-      // "faltam 2 h" do resto do app não dizia faltam para quê.
-      descrever: (o) => {
-        const area = GC.data.areas.find((a) => a.id === o.area) || {};
-        const restante = GC.prazoRestanteMin(o);
-        const acao = { cobrar: '📣 Prefeito cobrou', priorizar: '⚡ Prefeito priorizou', gabinete: '🚨 Gabinete convocado' }[o.acaoPrefeito] || '';
-        let prazo;
-        if (o.status === 'em_campo') prazo = { estado: 'campo', texto: 'Equipe já está no local' };
-        else if (GC.estourada(o)) prazo = { estado: 'atrasada', rotulo: 'Equipe atrasada há',tempo: GC.tempoTexto(-restante), detalhe: `prazo para chegar era ${GC.tempoTexto(o.prazoMin)}` };
-        else prazo = { estado: 'correndo', rotulo: 'Equipe deve chegar em até', tempo: GC.tempoTexto(restante), usadoPct: Math.min(100, Math.max(0, (GC.tempoDePrazoMin(o) / o.prazoMin) * 100)) };
-        return {
-          gravidade: { critica: 'Crítica', alta: 'Alta', media: 'Média' }[o.severidade],
-          onde: (GC.data.bairros.find((b) => b.id === o.bairroId) || {}).nome || '',
-          area: `${area.emoji || ''} ${area.secretaria ? area.secretaria.nome : area.nome || ''}`.trim(),
-          afetados: o.afetados || 0,
-          // O prazo já tem o seu bloco: os motivos aqui são os outros (várias secretarias, caso repetido).
-          motivos: GC.motivosAtencao(o).filter((m) => m.tipo !== 'prazo').map((m) => m.texto),
-          acao,
-          prazo,
-        };
-      },
+      descrever: descreverTelao,
       aoMudar: (ligado) => {
         if (ligado) { gavetas.fechar(); if (telas.tela() !== 'painel') rotas.ir({ tela: 'painel' }); if (linhaTempo.aberta()) linhaTempo.fechar(); }
       },
@@ -421,15 +466,62 @@
       aoEntrar: (novos) => { telao.ajustar(novos); telao.entrar(); },
     });
     $('btn-telao').addEventListener('click', () => ajustesTelao.abrir());
-    // Dados (as tabelas por trás do painel) é só do gestor geral: a porta fica no menu ⋯.
-    $('btn-dados').hidden = !!(GC.perfil && !GC.pode('dados.ver'));
-    $('btn-dados').addEventListener('click', () => rotas.ir({ tela: 'dados', tabela: null }));
+    // Ronda (js/ronda.js): o roteiro do telão no painel, para decidir. Passa por todos os de Pendentes com pino
+    // no mapa, na ordem da gaveta Alertas, com o cartão do telão (descreverTelao) e as cenas de abertura (dadosTelao).
+    const listaRonda = () => {
+      const naTela = new Set(noMapaAgora().map((o) => o.id));
+      return porSeveridade(store.atencao(filtroAreas(), bairros, recorte).todas).filter((o) => naTela.has(o.id)).map((o) => o.id);
+    };
+    const ronda = GC.criarRonda ? GC.criarRonda({
+      mapa,
+      lista: () => listaRonda(),
+      buscar: (id) => noMapaAgora().find((o) => o.id === id) || null,
+      buscarQualquer: (id) => store.buscar(id),
+      descrever: descreverTelao,
+      dados: dadosTelao,
+      agir: (id, tipo) => agir(id, tipo),
+      detalhar: (id) => detalhar(id),
+      // Abertura: os destaques do Resumo do dia que não são alerta (a Ronda já passa por eles); o clique sai da Ronda.
+      destaques: () => GC.destaquesDaRonda(doca.dadosResumoDia().destaques),
+      aoDestaque: (d) => doca.abrirDestaque(d),
+      // O detalhe, uma gaveta, um menu ou a janela de confirmar ficam com o Esc e as setas.
+      ocupado: () => !!gaveta.abertaId() || !!gavetas.aberta() || !!document.querySelector('.cf-fundo, .ap-menu:not([hidden])'),
+      aoMudar: (ligado) => {
+        if (ligado) { gavetas.fechar(); if (telas.tela() !== 'painel') rotas.ir({ tela: 'painel' }); if (linhaTempo.aberta()) linhaTempo.fechar(); }
+        else render();
+      },
+      armazenamento: {
+        ler() { try { return JSON.parse(localStorage.getItem('gc.ronda')); } catch (e) { return null; } },
+        gravar(o) { try { localStorage.setItem('gc.ronda', JSON.stringify(o)); } catch (e) { /* sem armazenamento */ } },
+      },
+    }) : null;
+    // Nos modos sem mapa (Cartões), a Ronda abre sobre o mapa em tela cheia, como o telão.
+    const entrarNaRonda = () => {
+      if (!ronda || !GC.rondaDisponivel() || ronda.ativo()) return;
+      rondaJaAbriu = true;
+      if (telao.ativo()) telao.sair();
+      if (document.body.classList.contains('modo-cartoes') && telas.abrirMapa) telas.abrirMapa({ cheio: true, depois: () => ronda.entrar() });
+      else ronda.entrar();
+    };
+    // A Ronda como porta do mapa (preferência "Abrir o mapa na Ronda" do Jeito de usar): uma vez por visita, só com
+    // alerta esperando. Quem chama: a entrada do modo Mapa (GC.cartaoDeEntrada, js/app/doca.js) e o "Mapa em tela
+    // cheia" do Início (js/app/telas.js). Saiu dela, o mapa fica livre até a próxima visita.
+    let rondaJaAbriu = false;
+    const rondaNaEntradaPossivel = () => !rondaJaAbriu && !!ronda && GC.rondaDisponivel()
+      && (GC.usoAtual ? GC.usoAtual().ronda !== false : true) && listaRonda().length > 0;
+    const rondaNaEntrada = () => { if (rondaNaEntradaPossivel()) entrarNaRonda(); };
+    $('btn-ronda').hidden = !(ronda && GC.rondaDisponivel());
+    $('btn-ronda').addEventListener('click', entrarNaRonda);
+    // ?ronda=1 abre o painel já na Ronda (demonstração), depois que o mapa assenta.
+    if (/[?&]ronda=1(&|$)/.test(window.location.search)) setTimeout(entrarNaRonda, 1500);
+    // Dados (as tabelas por trás do painel, só do gestor geral) é a aba Tabelas de "Dados e fontes": a porta é
+    // o item "Dados e fontes" do lançador (#btn-fontes, js/app/telas.js), que abre na aba Fontes.
 
     // O mapa acompanha o próprio tamanho (rolagem encolhendo o palco, janela mudando).
     if (window.ResizeObserver) {
       let espera;
       // No telão, só recalcula: a câmera é dele (reenquadrar a cidade desfazia o voo até o alerta).
-      new ResizeObserver(() => { clearTimeout(espera); espera = setTimeout(() => mapa.redimensionar({ manterCamera: telao.ativo() }), 150); }).observe($('mapa'));
+      new ResizeObserver(() => { clearTimeout(espera); espera = setTimeout(() => mapa.redimensionar({ manterCamera: telao.ativo() || !!(ronda && ronda.ativo()) }), 150); }).observe($('mapa'));
     }
 
     let idsTabelas = null;
@@ -463,6 +555,8 @@
         aoClicarNumero: clicarNumero,
         // Itens do menu que abrem uma gaveta (Alertas): voltam ao mapa e abrem a gaveta.
         aoGaveta: (g) => { if (telas.tela() !== 'painel') rotas.ir({ tela: 'painel' }); subirAoMapa(); gavetas.abrir(g); },
+        // Botão Funções no pé do trilho: o lançador "Todas as funções" (js/lancador.js, ligado em js/app/telas.js).
+        aoFuncoes: (b) => telas.abrirFuncoes(b),
       },
     );
 
@@ -499,7 +593,11 @@
           linhas: GC.frota ? GC.frota.resumo().linhas : [],
           rotas: GC.coleta ? GC.coleta.resumo().rotas : [],
           riscos: GC.risco ? GC.risco.resumo(store.ocorrencias()).areas : [],
+          // As funções são as do lançador "Todas as funções" (uma lista só, já no recorte do perfil).
+          funcoes: telas && telas.funcoesDaBusca ? telas.funcoesDaBusca() : null,
         })),
+        // A conversa continua no campo da Maia (o painel de comando já fechou).
+        aoPerguntar: (texto) => { abrirCopiloto(); perguntar(texto); const c = $('chat-input'); if (c) c.focus({ preventScroll: true }); },
         aoEscolher: (r) => {
           if (r.tipo === 'tela') return rotas.ir(r.rota);
           if (r.tipo === 'secretaria') return rotas.ir({ tela: 'secretaria', area: r.id });
@@ -528,6 +626,36 @@
       gavetas.abrir('vistas');
       vistasUI.focarNome();
     }
+    // Concluir o Personalizar guarda a arrumação sozinho: na visualização salva em uso ou, numa pronta, numa cópia
+    // ("Meu Início" ou "Meu painel"), que passa a ser a em uso. Só os widgets: filtros e camadas mudados fora dali
+    // ficam como estão. A vista da sala de crise é da crise e não vai para a visualização da pessoa.
+    function guardarWidgetsNaVista({ noInicio = true, silencioso = false } = {}) {
+      if (modoCrise && modoCrise.naVista && modoCrise.naVista()) return;
+      const atual = vistas.atual();
+      if (!atual) return;
+      const antes = GC.normalizarEstado(atual);
+      const widgets = GC.normalizarEstado({ widgets: widgetsCfg }).widgets;
+      if (JSON.stringify(antes.widgets) === JSON.stringify(widgets)) return;
+      const novo = Object.assign({}, antes, { widgets });
+      const voltar = () => aplicarEstado({ filtros: estadoFiltros(), widgets: antes.widgets });
+      const aviso = (rotulo, desfazer) => { if (!silencioso && GC.mostrarDesfazer) GC.mostrarDesfazer({ rotulo, semAtalho: true }, desfazer); };
+      if (vistas.sobrescrever(atual.id, novo)) {
+        atualizarVista(); render();
+        const desfazer = () => { vistas.sobrescrever(atual.id, antes); voltar(); };
+        aviso(`Arrumação guardada em “${atual.nome}”`, desfazer);
+        return { nome: atual.nome, desfazer };
+      }
+      const base = noInicio ? 'Meu Início' : 'Meu painel';
+      const nomes = vistas.lista().map((v) => v.nome);
+      let nome = base;
+      for (let n = 2; nomes.includes(nome); n++) nome = `${base} ${n}`;
+      const v = vistas.salvarComo(nome, novo);
+      if (!v) return;
+      atualizarVista(); render();
+      const desfazer = () => { vistas.remover(v.id); vistas.selecionar(atual.id); voltar(); };
+      aviso(`Arrumação guardada na visualização “${nome}”`, desfazer);
+      return { nome, desfazer };
+    }
     const widgetsUI = GC.criarWidgetsUI(
       { area: $('widgets'), mapa: $('widgets-mapa'), gaveta: $('gaveta-widgets'), escopo: $('dash-escopo'), botaoEditar: $('dash-editar'), aoConfigurar: () => gavetas.abrir('widgets'), aoFecharGaveta: () => gavetas.fechar('widgets') },
       {
@@ -552,9 +680,11 @@
         aoMudarLugares: () => { if (!bairros.length) setTimeout(() => mapa.redimensionar(), 300); },
         aoFechar: () => gavetas.fechar(),
         aoSalvarVista: salvarVista,
+        aoConcluir: (info) => guardarWidgetsNaVista(info),
         aoAbrirSecretaria: (a) => rotas.ir({ tela: 'secretaria', area: a }),
         aoVerResolvida: (r) => { if (r && typeof r.lat === 'number') noPainel(() => { subirAoMapa(); mapa.mostrarResolvida(r); }); },
-        aoSelecionarBairro: (id) => { selecionarBairro(id); subirAoMapa(); },
+        // Do Painel no Início (modos sem mapa), o mapa abre ao lado já no bairro.
+        aoSelecionarBairro: (id) => noPainel(() => { selecionarBairro(id); subirAoMapa(); }),
         // Item de um widget de domínio (data-camada + data-id): liga a camada e abre o ponto, sem tirar a camada
         // da IA nem o filtro de setor das obras (o widget continua mostrando o mesmo recorte).
         aoAbrirCamada: (nome, id) => { abrirCamada(nome, id, { manter: true }); marcarCamadas(); },
@@ -589,6 +719,10 @@
         },
       },
     );
+    // Fechou ou recarregou a página no meio do Personalizar: a arrumação fica guardada assim mesmo.
+    window.addEventListener('pagehide', () => {
+      if (widgetsUI.editando()) guardarWidgetsNaVista({ noInicio: !!$('widgets').closest('[data-painel-slot]'), silencioso: true });
+    });
     // Widget novo da Maia entra ligado, no topo do dashboard.
     function ligarWidgetIA(id) {
       if (widgetsCfg.ativos.includes(id)) return render();
@@ -597,18 +731,25 @@
     // "Ver no dashboard": abre "Indicadores" e leva até o widget, com um destaque rápido.
     function verWidgetIA(id) {
       if (!widgetsCfg.ativos.includes(id)) ligarWidgetIA(id);
+      const destacar = () => setTimeout(() => {
+        const alvo = document.querySelector(`[data-widget="${id}"]`);
+        if (!alvo) return;
+        alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        alvo.classList.remove('w-ia-novo');
+        void alvo.offsetWidth; // reinicia a animação
+        alvo.classList.add('w-ia-novo');
+      }, 350);
+      // Nos modos sem mapa, o Painel mora no Início.
+      if (corpo.classList.contains('modo-cartoes') && !corpo.classList.contains('modo-lista') && $('tela-inicio')) {
+        if (telas.tela() !== 'inicio') rotas.ir({ tela: 'inicio' });
+        destacar();
+        return;
+      }
       noPainel(() => {
         if (doca.abaDash() === 'metas') rotas.ir({ tela: 'painel' });
         doca.abrirDashboard(true);
         doca.escolherAba('widgets');
-        setTimeout(() => {
-          const alvo = document.querySelector(`[data-widget="${id}"]`);
-          if (!alvo) return;
-          alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          alvo.classList.remove('w-ia-novo');
-          void alvo.offsetWidth; // reinicia a animação
-          alvo.classList.add('w-ia-novo');
-        }, 350);
+        destacar();
       });
     }
     // Alertas com uma tela aberta: volta ao mapa (a gaveta fala do mapa).
@@ -672,6 +813,8 @@
         aoRealcar: (id) => mapa.acender(id || gaveta.abertaId()),
         aoFechar: () => gavetas.fechar('atencao'),
         aoAbrirCentral: () => rotas.ir({ tela: 'alertas' }),
+        aoRonda: () => entrarNaRonda(),
+        temRonda: () => !!ronda && GC.rondaDisponivel(),
       },
     );
 
@@ -714,7 +857,9 @@
       vistasUI.atualizar();
       marcarVistaNoBotao();
       dashboard.marcarRecorte(recorte);
-      dashboard.atualizarFaixa(store.kpis(fa, bairros));
+      // Números do topo (placas sobre o mapa): os mesmos pinos à vista, com todos os filtros (urgência, situação,
+      // origem, tempo, secretaria e bairro), como no protótipo docs/propostas/v2/mapa.html.
+      dashboard.atualizarFaixa({ abertas: visiveis.length, estouradas: visiveis.filter((o) => GC.estourada(o)).length });
       // Risco climático: recalculado com as ocorrências ativas (resolver um alagamento tira o "atingida").
       const risco = GC.risco.resumo(store.ocorrencias());
       mapa.atualizarRisco(risco);
@@ -755,17 +900,16 @@
       telas.atualizar();
       doca.atualizar();
       const totalPerfil = store.atencao(areasPerfil).todas.length;
-      dashboard.marcarContadorAlertas(totalPerfil);
       const at = store.atencao(fa, bairros, recorte);
       const todas = porSeveridade(at.todas);
       const temFiltro = GC.contarFiltrosEstado(estadoFiltros()) > 0;
       decisao.atualizar({ todas, ativos: visiveis }, { cidade: store.atencao().todas.length, temFiltro, modoCrise: modoCrise ? modoCrise.modo() : null });
       cabecalho.marcarBotaoAlertas(todas, temFiltro, totalPerfil, decisao.pendentesCobranca());
+      // O item Alertas do menu usa a mesma conta de "N precisam de você" (Pendentes + Cobranças).
+      dashboard.marcarContadorAlertas(totalPerfil + decisao.pendentesCobranca());
       // A gaveta aberta também acompanha o relógio (prazo estoura sem evento da própria ocorrência).
       if (gaveta.abertaId()) gaveta.atualizar(store.buscar(gaveta.abertaId()));
-      const criticas = {};
-      store.ocorrencias().filter((o) => o.severidade === 'critica').forEach((o) => { criticas[o.area] = (criticas[o.area] || 0) + 1; });
-      dashboard.atualizarBadges(criticas);
+      if (ronda && ronda.ativo()) { if (telas.tela() !== 'painel') ronda.sair(); else ronda.atualizar(); }
     }
 
     // Ação do prefeito numa exceção (cartão, popup, gaveta ou Maia). Ação fora de hora é ignorada.
@@ -777,11 +921,20 @@
       return desfazerApp.com(() => agirDeVez(id, tipo), {
         rotulo: rotuloAcao(`ocorrencia_${tipo}`, tituloDe(o)),
         ocorrencias: [id],
+        operacao: tipo === 'priorizar', // desfeito aqui, desfaz também na aba da pasta
         depois: tipo === 'gabinete' ? () => { if (telas.tela() === 'crise') rotas.ir({ tela: 'painel' }); } : null,
       });
     }
     function agirDeVez(id, tipo) {
-      const ok = store.agir(id, tipo);
+      const t = GC.agora();
+      const ok = store.agir(id, tipo, t);
+      // Priorizar viaja pelo registro da operação: a aba da pasta encurta o mesmo prazo e avisa (js/app/simulacao.js).
+      if (ok && tipo === 'priorizar' && GC.operacao) {
+        const o = store.buscar(id);
+        const u = GC.usuarioAtual ? GC.usuarioAtual() : null;
+        const gravado = GC.operacao.registrar({ tipo: 'priorizar', oid: id, area: o.area, titulo: o.titulo, tipoOcorrencia: o.tipo, quem: u ? u.nome : 'Prefeito(a)', t });
+        if (gravado) opAplicados.add(gravado.id);
+      }
       if (ok && GC.auditar) {
         const o = store.buscar(id);
         const b = GC.data.bairros.find((x) => x.id === o.bairroId);
@@ -977,16 +1130,23 @@
       orgao: 'prefeito_orgao', retorno_orgao: 'orgao_retorno', avisar: 'prefeito_aviso', retirar_aviso: 'prefeito_retirar_aviso',
       reconhecer: 'prefeito_reconhecer', agendar: 'prefeito_agendar', agenda_feita: 'agenda_feita', agenda_cancelar: 'agenda_cancelar',
       seguir: 'acompanhar',
+      // o retorno da secretaria e a decisão do prefeito sobre ele
+      agenda_confirmar: 'agenda_confirmar', agenda_outro: 'agenda_outro_horario', agenda_pauta: 'agenda_pauta', agenda_remarcar: 'agenda_remarcar',
+      pedir_retomada: 'adiamento_pedir_retomada', manter: 'adiamento_manter',
+      contestar: 'falso_alarme_contestar', aceitar_contestacao: 'contestacao_aceitar', manter_falso: 'contestacao_manter',
+      repassar: 'reconhecimento_repassar',
     };
-    const NA_OCORRENCIA = ['delegar', 'explicar', 'adiar', 'definir_pasta', 'reabrir', 'falso_alarme', 'orgao', 'avisar', 'reconhecer', 'agendar', 'seguir'];
+    const NA_OCORRENCIA = ['delegar', 'explicar', 'adiar', 'definir_pasta', 'reabrir', 'falso_alarme', 'orgao', 'avisar', 'reconhecer', 'agendar', 'seguir', 'contestar'];
     const DA_STORE = ['definir_pasta', 'reabrir', 'falso_alarme'];
+    // Também gravam no registro da operação (aceitar a contestação reabre a ocorrência).
+    const COM_OPERACAO = [...DA_STORE, 'aceitar_contestacao'];
     // Antes de abrir a confirmação: o formulário está completo? (senão a janela abriria para nada)
     function faltaNaAcao(acao, d) {
       const t = String(d.texto || '').trim();
       if (acao === 'definir_pasta') return !d.para ? 'para' : !t ? 'texto' : null;
       if (acao === 'falso_alarme' || acao === 'reabrir') return !d.motivo ? 'motivo' : d.motivo === 'outro' && !t ? 'texto' : null;
       if (acao === 'orgao') return !d.orgao ? 'orgao' : d.orgao === 'outro' && !String(d.nomeOrgao || '').trim() ? 'nome_orgao' : !t ? 'texto' : !(d.dias > 0) ? 'dias' : null;
-      if (acao === 'avisar') return !t ? 'texto' : null;
+      if (acao === 'avisar' || acao === 'contestar') return !t ? 'texto' : null;
       return null;
     }
     function agirNaAcaoPrefeito(acao, id, dados = {}) {
@@ -1002,7 +1162,7 @@
       return desfazerApp.com(() => agirNaAcaoPrefeitoDeVez(acao, id, dados), {
         rotulo: acao === 'seguir' ? `${seguindo ? 'Deixou de acompanhar' : 'Passou a acompanhar'}: ${tituloDe(x)}` : rotuloAcao(AUDITORIA_ACAO_PREFEITO[acao], x ? (naOc ? tituloDe(x) : x.retrato.titulo) : ''),
         ocorrencias: [x ? (naOc ? x.id : x.ocorrenciaId) : null],
-        operacao: DA_STORE.includes(acao),
+        operacao: COM_OPERACAO.includes(acao),
       });
     }
     // Gestos do gabinete que mudam a ocorrência: aplicados aqui e gravados no registro da operação (as outras abas aplicam).
@@ -1043,7 +1203,34 @@
       else if (acao === 'responder') r = ap.explicar(id, dados.texto, quem);
       else if (acao === 'perguntar') r = ap.perguntarDeNovo(id, dados.texto, quem);
       else if (acao === 'lida') r = ap.darPorExplicada(id, quem);
-      else r = ap.desfazerAdiamento(id, quem);
+      else if (acao === 'agenda_confirmar') r = ap.confirmarAgenda(id, quem);
+      else if (acao === 'agenda_outro') r = ap.pedirOutroHorario(id, dados.texto, quem);
+      else if (acao === 'agenda_pauta') r = ap.mandarPauta(id, dados.texto, quem);
+      else if (acao === 'agenda_remarcar') r = ap.remarcarAgenda(id, dados.quando, quem);
+      else if (acao === 'pedir_retomada') r = ap.pedirRetomada(id, dados.texto, quem);
+      else if (acao === 'manter') r = ap.manterAdiamento(id, dados.texto, quem);
+      else if (acao === 'contestar') r = ap.contestarFalsoAlarme(alvo, dados.texto, de);
+      else if (acao === 'manter_falso') r = ap.decidirContestacao(id, false, dados.texto, quem);
+      else if (acao === 'aceitar_contestacao') {
+        // Fecha a contestação como aceita e reabre pela operação (as outras abas aplicam). Nessa ordem: reabrir
+        // dispara o aoReabrir, que fecharia a contestação antes da decisão.
+        const o = store.buscar(alvo.ocorrenciaId);
+        if (!o || !o.falsoAlarme || o.status !== 'resolvida') return { ok: false, motivo: 'estado' };
+        r = ap.decidirContestacao(id, true, dados.texto, quem);
+        if (!r.ok) return r;
+        const pasta = (GC.data.areas.find((y) => y.id === alvo.area) || { secretaria: { nome: 'secretaria' } }).secretaria.nome;
+        const reab = gestoDoGabinete('reabrir', o, { motivo: 'outro', texto: `a ${pasta} contestou o falso alarme: ${alvo.texto}` }, quem);
+        if (!reab.ok) return reab;
+      } else if (acao === 'repassar') {
+        // O reconhecimento vira um comunicado no mural dos servidores da pasta (js/comunicados.js).
+        if (!GC.comunicados) return { ok: false, motivo: 'estado' };
+        const pub = GC.comunicados.publicar({
+          titulo: `O prefeito reconheceu a equipe: ${alvo.retrato.titulo}`.slice(0, 100), texto: dados.texto || alvo.texto,
+          categoria: 'aviso', publico: { tipo: 'pastas', areas: [alvo.area] }, validoAte: GC.agora() + 7 * 86400000,
+        }, { id: u ? u.id : null, nome: quem, area: alvo.area });
+        if (!pub.ok) return { ok: false, motivo: 'texto' };
+        r = ap.marcarRepassado(id, pub.comunicado.id, quem);
+      } else r = ap.desfazerAdiamento(id, quem);
       if (!r.ok) return r;
       const x = r.registro;
       const b = GC.data.bairros.find((y) => y.id === x.retrato.bairroId);
@@ -1073,6 +1260,10 @@
       });
       // Resolvida (ou juntada): a delegação e o adiamento acabam; o pedido de explicação continua devido.
       store.assinar((e) => { if (e.ocorrencia && e.ocorrencia.status === 'resolvida') GC.acoesPrefeito.fecharDaOcorrencia(e.ocorrencia.id); });
+      // Passada a outra pasta pelo prefeito: a delegação ao secretário da pasta que saiu acaba.
+      store.assinar((e) => { if (e.ocorrencia && e.acao === 'definir_pasta') GC.acoesPrefeito.aoMudarPasta(e.ocorrencia.id, e.de, e.ocorrencia.area); });
+      // Reaberta (pelo menu ou em outra aba): a contestação do falso alarme que ainda esperava perde o sentido.
+      store.assinar((e) => { if (e.ocorrencia && e.acao === 'reabrir') GC.acoesPrefeito.aoReabrir(e.ocorrencia.id); });
     }
 
     if (GC.operacao) {
@@ -1173,6 +1364,7 @@
       else if (acao.tipo === 'agirLote') {
         const feitas = (p.ocorrenciaIds || []).filter((id) => GC.acoesDisponiveis(store.buscar(id)).includes(p.acao));
         feitas.forEach((id) => agir(id, p.acao));
+        if (feitas.length && GC.auditar) GC.auditar('maia_acao', { alvo: p.acao === 'cobrar' ? 'Cobrança em lote' : 'Prioridade em lote', detalhe: `${feitas.length} ${feitas.length === 1 ? 'ocorrência' : 'ocorrências'}` });
         const feito = p.acao === 'cobrar' ? '📣 Cobrança enviada' : '⚡ Prioridade dada';
         chat.ia({ texto: feitas.length
           ? `${feito} para ${feitas.length === 1 ? '1 ocorrência' : `${feitas.length} ocorrências`}. As secretarias respondem por aqui${feitas.length < p.ocorrenciaIds.length ? `; ${p.ocorrenciaIds.length - feitas.length} já tinham recebido uma ação ou foram resolvidas` : ''}.`
@@ -1183,6 +1375,7 @@
       else if (acao.tipo === 'perguntar') perguntar(p.texto, p.tema ? { tema: p.tema, rotulo: acao.rotulo } : undefined);
       else if (acao.tipo === 'abrirCamada') abrirCamada(p.camada, p.id);
       else if (acao.tipo === 'abrirTela') rotas.ir(p.rota);
+      else if (GC.acaoChatUso && GC.acaoChatUso(acao.tipo, p)) { /* sugestão do jeito de usar (js/app/telas.js) */ }
       else if (acao.tipo === 'criarAlerta') {
         const r = store.criarRegra(p);
         const regra = r.id && store.regrasAlerta ? store.regrasAlerta.buscar(r.id) : null;
@@ -1194,6 +1387,7 @@
             : regra.rascunho ? `🔔 Rascunho salvo: "${p.nome}". O painel não mede "${p.expressao}" sozinho: escolha o tipo de alerta e as condições para ativar.`
               : `🔔 Regra ativa: "${regra.nome}" (${regra.palavras}). Ela lê ${GC.FONTES_MEDIDAS[GC.fonteDaRegra(regra)].nome} a cada passo${agora.length ? `; agora ${agora.length === 1 ? '1 passa' : `${agora.length} passam`} do limite (${agora.slice(0, 3).map((a) => a.nome).join(', ')})` : ' e, agora, ninguém passa do limite'}. Alerta que já está aberto no mesmo bairro não se repete.`;
         chat.ia({ texto, acoes: ver });
+        if (r.criada && GC.auditar) GC.auditar('maia_acao', { alvo: 'Regra de alerta', detalhe: `${regra && !regra.rascunho ? 'ativa' : 'rascunho'}: ${p.nome}`.slice(0, 140) });
         if (r.criada && GC.auditar) {
           GC.auditar('regra_criada', { alvo: p.nome, areaAlvo: (regra && regra.area) || p.area || null, detalhe: regra && !regra.rascunho ? `Da Maia, ativa e medida: ${regra.palavras}` : `Rascunho da Maia: ${regra ? regra.expressao : p.expressao}` });
         }
@@ -1228,6 +1422,11 @@
         return r;
       });
       chat.ia(resposta).then((r) => {
+        // Registro da resposta (rotina, grupo maia): tema, fontes, confiança e idade do dado; nunca o texto da pergunta.
+        if (r && GC.auditar) {
+          const c = r.confiabilidade || {};
+          GC.auditar('maia_resposta', { alvo: r.cenario || 'sem tema', detalhe: [`${(r.fontes || []).length} ${(r.fontes || []).length === 1 ? 'fonte' : 'fontes'}`, c.nivel ? `confiança ${c.nivel}` : '', c.atualizadoHaMin !== undefined ? `dado de ${c.atualizadoHaMin} min` : ''].filter(Boolean).join(' · ') });
+        }
         if (!r || !r.mapa || telas.tela() !== 'painel') return;
         mapa.mostrarCamada(r.mapa);
         marcarSatisfacao(r.cenario === 'satisfacao');
@@ -1251,7 +1450,15 @@
       if (gavetas.fechar()) { ev.stopImmediatePropagation(); return; }
       // Com o calendário aberto, o Esc fecha só ele; o próximo fecha a linha do tempo.
       if (linhaTempo.aberta()) { if (!linhaTempo.fecharCalendario()) linhaTempo.fechar(); ev.stopImmediatePropagation(); return; }
-      if (telas.tela() !== 'painel') { rotas.ir({ tela: 'painel' }); ev.stopImmediatePropagation(); return; }
+      // Painel do Início em edição (os widgets fora da gaveta): o Esc conclui.
+      if (widgetsUI.editando() && !doca.dashAberto()) { widgetsUI.alternarEdicao(false); ev.stopImmediatePropagation(); return; }
+      // Fichas na tela (#/indicadores nos modos sem mapa): o Esc fecha a ficha antes da tela.
+      if (telas.tela() === 'indicadores' && doca.telaIndicadores.fichaAberta()) { rotas.ir({ tela: 'indicadores', alvo: null }); ev.stopImmediatePropagation(); return; }
+      // No modo Cartões (js/uso.js), a tela volta ao Início; no Início, o Esc não leva a lugar nenhum.
+      if (telas.tela() === 'inicio' || (GC.rotaDeCasa && telas.tela() !== 'painel' && telas.tela() === GC.rotaDeCasa().tela)) return;
+      // O que estiver suspenso na tela aberta (o calendário da Linha do tempo) fecha antes da tela.
+      if (telas.fecharSuspenso && telas.fecharSuspenso()) { ev.stopImmediatePropagation(); return; }
+      if (telas.tela() !== 'painel') { rotas.ir(GC.rotaDeCasa ? GC.rotaDeCasa() : { tela: 'painel' }); ev.stopImmediatePropagation(); return; }
       const { resumoDia, resumoSemana, telaIndicadores, btnDash } = doca;
       const dashAberto = doca.dashAberto();
       if (resumoDia.aberto()) { resumoDia.alternar(true); $('btn-resumo-dia').focus(); ev.stopImmediatePropagation(); return; }
@@ -1281,6 +1488,12 @@
     const iaLigados = widgetsIA ? widgetsIA.ligados().filter((id) => !widgetsCfg.ativos.includes(id)) : [];
     if (iaLigados.length) aplicarEstado({ filtros: estadoFiltros(), widgets: Object.assign({}, widgetsCfg, { ativos: [...iaLigados, ...widgetsCfg.ativos] }) });
     rotas.iniciar();
+    // Sem o mapa à vista (o Início, de fábrica, ou outra tela), a abertura não espera o MapLibre: sai assim que a
+    // tela foi desenhada (dois quadros), depois do mínimo para o logo chegar. O mapa continua carregando por trás.
+    if (telas.tela() !== 'painel') {
+      const ABERTURA_MIN_MS = 700;
+      setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(tirarCarregando)), Math.max(0, ABERTURA_MIN_MS - performance.now()));
+    }
     setTimeout(() => mapa.redimensionar(), 320); // enquadra a cidade depois que o layout assentou
     // Ações prontas na caixa da Maia (js/ia/acoes-prontas.js): seguem o perfil e a tela aberta.
     if (GC.acoesProntasMaia) chat.acoesProntas(() => GC.acoesProntasMaia({ perfil: GC.perfil, foco: GC.focoMaiaAtual ? GC.focoMaiaAtual() : null, sugestoes: GC.ia.sugestoes }));
@@ -1291,11 +1504,11 @@
     const retomou = chat.retomar();
     if (retomou) { /* conversa retomada: sem cumprimento de novo */ } else if (areasPerfil) {
       chat.ia({
-        texto: `${saudacao()}, secretário(a). A ${nomeSecretaria(areasPerfil[0])} tem ${k.criticas} ocorrências críticas e ${k.estouradas} com prazo estourado. Este painel mostra só a sua pasta.`,
+        texto: `${saudacao()}, secretário(a). A ${nomeSecretaria(areasPerfil[0])} tem ${k.criticas} ocorrências críticas e ${k.estouradas} fora do prazo. Este painel mostra só a sua pasta.`,
         acoes: maisAtrasada ? [{ rotulo: 'Ver a mais atrasada', tipo: 'focarOcorrencia', payload: { ocorrenciaId: maisAtrasada.id } }] : [],
       }, { atrasoMs: 1200 });
     } else if (!ehCidadao) chat.ia({
-      texto: `${saudacao()}, prefeito. ${GC.cidade ? GC.cidade.nome : 'Vila Dourada'} tem ${k.criticas} ocorrências críticas e ${k.estouradas} com prazo estourado. As secretarias já recebem tudo automaticamente; em 🔔 Alertas ficam só as que precisam da sua atenção.`,
+      texto: `${saudacao()}, prefeito. ${GC.cidade ? GC.cidade.nome : 'Vila Dourada'} tem ${k.criticas} ocorrências críticas e ${k.estouradas} fora do prazo. As secretarias já recebem tudo automaticamente; em 🔔 Alertas ficam só as que precisam da sua atenção.`,
       acoes: maisAtrasada ? [{ rotulo: 'Ver a mais atrasada', tipo: 'focarOcorrencia', payload: { ocorrenciaId: maisAtrasada.id } }] : [],
     }, { atrasoMs: 1200 });
   });
